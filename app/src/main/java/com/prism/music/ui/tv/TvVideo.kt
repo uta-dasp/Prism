@@ -11,6 +11,7 @@ import androidx.compose.foundation.focusable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
@@ -21,8 +22,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -40,7 +40,6 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -53,6 +52,8 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
@@ -151,27 +152,42 @@ fun TvVideoControls(
         .focusRequester(requesters.getValue(c))
         .onFocusChanged { if (it.isFocused) onFocused(c) }
         .testTag(c.fullTag)
+    val scheme = MaterialTheme.colorScheme
     Column(
-        modifier.fillMaxWidth()
-            .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.85f))))
-            .padding(start = 48.dp, end = 48.dp, top = 72.dp, bottom = 27.dp).testTag(TAG_VIDEO_CONTROLS),
+        modifier.fillMaxWidth().padding(TvSafe)
+            .background(scheme.surface.copy(alpha = 0.96f), TvShapes.panel)
+            .border(1.dp, scheme.borderVariant, TvShapes.panel)
+            .padding(horizontal = 20.dp, vertical = 14.dp)
+            .testTag(TAG_VIDEO_CONTROLS),
     ) {
-        Text(now.title, style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.SemiBold), color = Color.White, maxLines = 1)
-        Text(now.artist, style = MaterialTheme.typography.titleMedium, color = Color.White.copy(alpha = 0.75f), maxLines = 1)
-        Spacer(Modifier.height(10.dp))
+        Column(Modifier.padding(horizontal = 12.dp)) {
+            Text(
+                now.title, style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.SemiBold),
+                color = scheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                now.artist, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant,
+                maxLines = 1, overflow = TextOverflow.Ellipsis,
+            )
+        }
+        Spacer(Modifier.height(6.dp))
         if (TvVideoControl.SEEK in shown) {
             // Down from the line lands on play/pause, whichever button is under it.
             TvSeekLine(now, onSeek, onPlayPause, Modifier.focusProperties { down = requesters.getValue(TvVideoControl.PLAYPAUSE) }.control(TvVideoControl.SEEK))
         } else TvProgress(now.fraction, now.played, now.total, Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp))
-        Spacer(Modifier.height(12.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(18.dp), verticalAlignment = Alignment.CenterVertically) {
+        Spacer(Modifier.height(4.dp))
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             TvIconButton(PrismIcons.Previous, tr(R.string.previous_song), onPrevious, Modifier.control(TvVideoControl.PREVIOUS))
             TvIconButton(
                 if (now.playing) PrismIcons.Pause else PrismIcons.Play, tr(if (now.playing) R.string.widget_pause else R.string.widget_play),
                 onPlayPause, Modifier.control(TvVideoControl.PLAYPAUSE), big = true,
             )
             TvIconButton(PrismIcons.Next, tr(R.string.next_song), onNext, Modifier.control(TvVideoControl.NEXT))
-            Spacer(Modifier.width(12.dp))
+            Spacer(Modifier.weight(1f))
             if (onLyrics != null && TvVideoControl.LYRICS in shown) TvButton(tr(R.string.lyrics), onLyrics, Modifier.control(TvVideoControl.LYRICS), icon = PrismIcons.Lyrics)
             if (onQueue != null) TvButton(tr(R.string.queue), onQueue, Modifier.control(TvVideoControl.QUEUE), icon = PrismIcons.Queue)
             TvButton(tr(R.string.back_to_the_song), onSong, Modifier.control(TvVideoControl.SONG), icon = PrismIcons.Song)
@@ -459,15 +475,28 @@ fun tvVideoStatus(videoItem: Boolean, frames: Boolean, loading: Boolean, failed:
 /** The cover over the video while it has no picture, with a spinner (on its way) or the reason (none, or failed). */
 @Composable
 private fun TvVideoCover(now: TvNow, status: TvVideoStatus) {
-    Box(Modifier.fillMaxSize().background(Color.Black).testTag(TAG_VIDEO_COVER), contentAlignment = Alignment.Center) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Artwork(now.art, Modifier.size(360.dp), shape = TvShapes.art, size = 1080)
-            Spacer(Modifier.height(24.dp))
-            Box(Modifier.height(32.dp), contentAlignment = Alignment.Center) {
+    val scheme = MaterialTheme.colorScheme
+    Box(
+        Modifier.fillMaxSize().background(scheme.background)
+            .testTag(TAG_VIDEO_COVER).padding(TvSafe).padding(bottom = 104.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            Artwork(
+                now.art, Modifier.sizeIn(maxWidth = 232.dp, maxHeight = 232.dp).aspectRatio(1f),
+                shape = TvShapes.art, size = 720,
+            )
+            Box(Modifier.padding(horizontal = 16.dp), contentAlignment = Alignment.Center) {
                 when (status) {
-                    TvVideoStatus.LOADING -> com.prism.music.ui.components.PrismSpinner(Modifier.size(28.dp).testTag(TAG_VIDEO_SPINNER))
-                    TvVideoStatus.NO_VIDEO -> Text(tr(R.string.no_music_video_for_this_song), style = MaterialTheme.typography.titleMedium, color = Color.White.copy(alpha = 0.8f))
-                    TvVideoStatus.FAILED -> Text(tr(R.string.tv_video_failed), style = MaterialTheme.typography.titleMedium, color = Color.White.copy(alpha = 0.8f))
+                    TvVideoStatus.LOADING -> com.prism.music.ui.components.PrismSpinner(Modifier.size(24.dp).testTag(TAG_VIDEO_SPINNER))
+                    TvVideoStatus.NO_VIDEO, TvVideoStatus.FAILED -> Text(
+                        tr(if (status == TvVideoStatus.NO_VIDEO) R.string.no_music_video_for_this_song else R.string.tv_video_failed),
+                        style = MaterialTheme.typography.titleMedium, color = scheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                    )
                     TvVideoStatus.PICTURE -> Unit
                 }
             }

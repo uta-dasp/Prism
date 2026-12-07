@@ -4,8 +4,7 @@ package com.prism.music.ui.tv
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.interaction.collectIsFocusedAsState
-import androidx.compose.foundation.focusable
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -24,20 +23,14 @@ import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.focus.focusRequester
+import androidx.compose.runtime.remember
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
-import androidx.compose.foundation.focusGroup
-import androidx.compose.ui.input.key.key
-import androidx.compose.ui.input.key.onPreviewKeyEvent
-import androidx.compose.ui.input.key.type
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.layoutId
@@ -45,15 +38,11 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import com.prism.music.R
 import com.prism.music.tr
 import com.prism.music.ui.components.Artwork
-import com.prism.music.ui.player.SungLine
-import com.prism.music.ui.player.rememberLyricsLook
-import com.prism.music.ui.theme.LocalAppSettings
 import com.prism.music.ui.theme.PrismIcons
 
 /**
@@ -82,17 +71,37 @@ fun TvNowPlayingScreen(
     val scheme = MaterialTheme.colorScheme
     Box(modifier.fillMaxSize().testTag(TAG_PLAYER)) {
         TvMeshBackdrop(now.art)
-        // Reddit (1.8.1): a two-line title with every row could run past a TV's foot, with large text or a TV that draws
-        // bigger than most. The cover keeps to the room there is; the column's gaps give way, then the column itself.
-        Row(Modifier.fillMaxSize().padding(TvSafe), verticalAlignment = Alignment.CenterVertically) {
-            Artwork(now.art, Modifier.sizeIn(maxWidth = 340.dp, maxHeight = 340.dp).aspectRatio(1f), shape = RoundedCornerShape(18.dp), size = 1080)
-            Spacer(Modifier.width(52.dp))
-            TvFitColumn(Modifier.weight(1f).fillMaxHeight()) {
-                Text(now.title, style = MaterialTheme.typography.displaySmall.copy(fontWeight = FontWeight.SemiBold), color = scheme.onBackground, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                TvFitGap(6.dp)
-                Text(now.artist, style = MaterialTheme.typography.headlineSmall, color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                if (now.album != null) Text(now.album, style = MaterialTheme.typography.titleMedium, color = scheme.onSurfaceVariant.copy(alpha = 0.7f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                TvFitGap(32.dp)
+        Row(
+            Modifier.fillMaxSize().padding(TvSafe),
+            horizontalArrangement = Arrangement.spacedBy(28.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(Modifier.weight(0.8f), contentAlignment = Alignment.Center) {
+                Artwork(
+                    now.art, Modifier.sizeIn(maxWidth = 360.dp, maxHeight = 360.dp).aspectRatio(1f),
+                    shape = TvShapes.art, size = 1080,
+                )
+            }
+            // Keep the cover backdrop visible around the panel. Fit all the controls at larger text sizes.
+            TvFitColumn(
+                Modifier.weight(1.3f).fillMaxHeight()
+                    .background(scheme.surface.copy(alpha = 0.94f), TvShapes.panel)
+                    .border(1.dp, scheme.borderVariant, TvShapes.panel)
+                    .padding(horizontal = 22.dp, vertical = 16.dp),
+            ) {
+                Text(
+                    tr(R.string.now_playing), style = MaterialTheme.typography.labelLarge,
+                    color = scheme.primary, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                )
+                TvFitGap(8.dp)
+                Text(
+                    now.title, style = MaterialTheme.typography.displaySmall.copy(fontWeight = FontWeight.Bold),
+                    color = scheme.onSurface, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                )
+                TvFitGap(4.dp)
+                Text(now.artist, style = MaterialTheme.typography.titleLarge, color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (now.album != null) Text(now.album, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                TvFitGap(22.dp)
                 // Up from the controls lands on it; ← → seek, OK pauses; Down goes back to the controls. A live
                 // stream has nothing to seek in: a plain line.
                 if (onSeek != null && now.total.isNotEmpty()) TvSeekLine(
@@ -105,8 +114,12 @@ fun TvNowPlayingScreen(
                         layout(c.maxWidth, p.height) { p.place(-extra, 0) }
                     },
                 ) else TvProgress(now.fraction, now.played, now.total, Modifier.testTag("$TAG_PLAYER/progress"))
-                TvFitGap(20.dp)
-                Row(horizontalArrangement = Arrangement.spacedBy(20.dp), verticalAlignment = Alignment.CenterVertically) {
+                TvFitGap(14.dp)
+                Row(
+                    Modifier.layoutId(TV_FIT_WIDE),
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
                     TvIconButton(PrismIcons.Shuffle, tr(R.string.shuffle), onShuffle, Modifier.tvItem("$TAG_PLAYER/shuffle"), on = now.shuffle)
                     TvIconButton(PrismIcons.Previous, tr(R.string.previous_song), onPrevious, Modifier.tvItem("$TAG_PLAYER/previous"))
                     TvIconButton(
@@ -119,10 +132,16 @@ fun TvNowPlayingScreen(
                         onRepeat, Modifier.tvItem("$TAG_PLAYER/repeat"), on = now.repeat != 0,
                     )
                 }
-                TvFitGap(20.dp)
-                // Down from the controls lands on this row's first button, every time (as the design's path).
-                val rowStart = androidx.compose.runtime.remember { androidx.compose.ui.focus.FocusRequester() }
-                Row(Modifier.layoutId(TV_FIT_WIDE).focusProperties { onEnter = { if (byDpad()) rowStart.requestFocus() } }.focusGroup(), horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                TvFitGap(16.dp)
+                // Down from the controls lands on this row's first button.
+                val rowStart = remember { FocusRequester() }
+                Row(
+                    Modifier.layoutId(TV_FIT_WIDE)
+                        .focusProperties { onEnter = { if (byDpad()) rowStart.requestFocus() } }
+                        .focusGroup(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
                     if (now.hasLyrics) TvButton(tr(R.string.lyrics), onLyrics, Modifier.focusRequester(rowStart).tvItem("$TAG_PLAYER/lyrics"), icon = PrismIcons.Lyrics)
                     TvButton(tr(R.string.queue), onQueue, (if (now.hasLyrics) Modifier else Modifier.focusRequester(rowStart)).tvItem("$TAG_PLAYER/queue"), icon = PrismIcons.Queue)
                     if (now.hasVideo) TvButton(tr(R.string.video), onVideo, Modifier.tvItem("$TAG_PLAYER/video"), icon = PrismIcons.Video)
@@ -130,8 +149,19 @@ fun TvNowPlayingScreen(
                     TvIconButton(PrismIcons.More, tr(R.string.more), onMore, Modifier.tvItem("$TAG_PLAYER/more"))
                 }
                 if (now.next != null) {
-                    TvFitGap(28.dp)
-                    Text(tr(R.string.tv_up_next_line, now.next), Modifier.testTag("$TAG_PLAYER/upnext"), style = MaterialTheme.typography.bodyLarge, color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    TvFitGap(18.dp)
+                    Row(
+                        Modifier.fillMaxWidth()
+                            .background(scheme.surfaceVariant, TvShapes.card)
+                            .padding(horizontal = 14.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            tr(R.string.tv_up_next_line, now.next), Modifier.testTag("$TAG_PLAYER/upnext"),
+                            style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant,
+                            maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                 }
             }
         }
@@ -203,13 +233,16 @@ internal fun tvFit(solid: Int, gaps: Int, room: Int): TvFit {
 @Composable
 fun BoxScope.TvQueuePanel(source: String?, songs: List<TvSong>, current: Int, onSong: (Int) -> Unit, modifier: Modifier = Modifier) {
     val scheme = MaterialTheme.colorScheme
-    Box(Modifier.matchParentSize().background(Brush.horizontalGradient(listOf(Color.Transparent, scheme.background.copy(alpha = 0.85f)))))
+    Box(Modifier.matchParentSize().background(scheme.scrim.copy(alpha = 0.40f)))
     Column(
-        modifier.align(Alignment.CenterEnd).fillMaxHeight().width(460.dp).tvGlass(TvShapes.panelStart, TvPanelOverPage).padding(vertical = 27.dp, horizontal = 24.dp).testTag(TAG_QUEUE),
+        modifier.align(Alignment.CenterEnd).fillMaxHeight().width(460.dp)
+            .background(scheme.surface, TvShapes.panelStart)
+            .border(1.dp, scheme.borderVariant, TvShapes.panelStart)
+            .padding(vertical = 28.dp, horizontal = 26.dp).testTag(TAG_QUEUE),
     ) {
-        Text(tr(R.string.up_next), style = MaterialTheme.typography.headlineSmall, color = scheme.onSurface)
+        Text(tr(R.string.up_next), style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.SemiBold), color = scheme.onSurface)
         if (source != null) Text(tr(R.string.tv_playing_from, source), style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(16.dp))
         // Opens at the playing song, so the next one (focus's place) is drawn however far down the queue it is.
         val list = androidx.compose.foundation.lazy.rememberLazyListState(initialFirstVisibleItemIndex = current.coerceIn(0, (songs.size - 1).coerceAtLeast(0)))
         LazyColumn(Modifier.rememberedFocus(), state = list, contentPadding = PaddingValues(vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -237,7 +270,7 @@ fun TvSingScreen(now: TvNow, lyrics: TvLyrics, clock: State<Long>, key: String, 
     Box(modifier.fillMaxSize()) {
         TvLyricsScreen(now, lyrics, clock, accent = accent)
         Row(Modifier.align(Alignment.TopEnd).padding(TvSafe), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-            TvChip(tr(R.string.tv_vocals_out), PrismIcons.Mic, scheme.primary, scheme.onPrimary)
+            TvChip(tr(R.string.tv_vocals_out), PrismIcons.Mic, scheme.primaryContainer, scheme.onPrimaryContainer)
             TvChip(tr(R.string.tv_key_line, key), null, scheme.surfaceVariant, scheme.onSurface)
         }
     }
@@ -246,9 +279,13 @@ fun TvSingScreen(now: TvNow, lyrics: TvLyrics, clock: State<Long>, key: String, 
 /** A small rounded label (not focusable): "Vocals out", "Key: +2". */
 @Composable
 fun TvChip(text: String, icon: androidx.compose.ui.graphics.vector.ImageVector?, fill: Color, ink: Color) {
-    Row(Modifier.background(fill, RoundedCornerShape(50)).padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        if (icon != null) { androidx.tv.material3.Icon(icon, null, Modifier.size(18.dp), tint = ink); Spacer(Modifier.width(8.dp)) }
-        Text(text, style = MaterialTheme.typography.labelLarge, color = ink)
+    Row(
+        Modifier.background(fill, TvShapes.card).padding(horizontal = 12.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (icon != null) androidx.tv.material3.Icon(icon, null, Modifier.size(18.dp), tint = ink)
+        Text(text, style = MaterialTheme.typography.labelLarge, color = ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -262,12 +299,15 @@ data class TvAction(val label: String, val icon: androidx.compose.ui.graphics.ve
 @Composable
 fun BoxScope.TvActionPanel(title: String, actions: List<TvAction>, modifier: Modifier = Modifier) {
     val scheme = MaterialTheme.colorScheme
-    Box(Modifier.matchParentSize().background(Brush.horizontalGradient(listOf(Color.Transparent, scheme.background.copy(alpha = 0.85f)))))
+    Box(Modifier.matchParentSize().background(scheme.scrim.copy(alpha = 0.40f)))
     Column(
-        modifier.align(Alignment.CenterEnd).fillMaxHeight().width(400.dp).tvGlass(TvShapes.panelStart, TvPanelOverPage).padding(vertical = 27.dp, horizontal = 24.dp).testTag(TAG_ACTIONS),
+        modifier.align(Alignment.CenterEnd).fillMaxHeight().width(400.dp)
+            .background(scheme.surface, TvShapes.panelStart)
+            .border(1.dp, scheme.borderVariant, TvShapes.panelStart)
+            .padding(vertical = 28.dp, horizontal = 26.dp).testTag(TAG_ACTIONS),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Text(title, style = MaterialTheme.typography.headlineSmall, color = scheme.onSurface, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Text(title, style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.SemiBold), color = scheme.onSurface, maxLines = 2, overflow = TextOverflow.Ellipsis)
         Spacer(Modifier.height(8.dp))
         // A list that scrolls: a choice can be long (Settings' 32 languages), and every one must be reachable.
         LazyColumn(Modifier.fillMaxWidth().weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(vertical = 6.dp, horizontal = 4.dp)) {

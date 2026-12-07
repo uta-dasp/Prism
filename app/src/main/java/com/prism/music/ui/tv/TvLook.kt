@@ -1,8 +1,10 @@
 package com.prism.music.ui.tv
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -14,6 +16,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
@@ -26,35 +29,33 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.Border
-import com.prism.music.ui.components.FrostedBackdrop
+import com.prism.music.data.prefs.LightStyle
+import com.prism.music.data.prefs.SurfaceTint
 import com.prism.music.ui.components.rememberArtPalette
-import com.prism.music.ui.components.rememberFrost
-import com.prism.music.ui.player.ArtworkMeshBackdrop
 import com.prism.music.ui.player.rememberArtworkMesh
 import com.prism.music.ui.theme.LocalAppSettings
 import com.prism.music.ui.theme.LocalContainer
 import com.prism.music.ui.theme.PrismTokens
+import kotlin.math.roundToInt
 
 /*
- * Prism TV's look (1.8.0, after the owner's TV): the phone's Aura × Spectrum on a TV. The frost of what's playing (or
- * played last) behind the places, the cover's own frost behind its album or artist page, the cover-made mesh behind
- * the player; frosted glass panels; and the split light as the one focus mark (a spectrum ring round what has focus).
- *
- * Made for a mid-range TV's GPU: the frost is made once into a picture of the screen's size, from a small picture
- * blurred once in software (cached per cover), and shown as that picture; never blurred or drawn live (on the owner's
- * TV that took about 9 ms of every frame); nothing moves on its own while the remote is down.
+ * Quiet surfaces let the covers carry the color. Browsing uses a single cover-tinted gradient and the player
+ * keeps the still cover mesh. The Spectrum or White light ring marks remote focus.
  */
 
 /** Soft corners, as the phone's ([PrismTokens.Radius]). */
 object TvShapes {
-    val card = RoundedCornerShape(PrismTokens.Radius.art)
-    val panel = RoundedCornerShape(PrismTokens.Radius.large)
-    val art = RoundedCornerShape(18.dp)
+    val card = RoundedCornerShape(10.dp)
+    val panel = RoundedCornerShape(16.dp)
+    val art = RoundedCornerShape(12.dp)
     /** A side panel's (the queue, a menu): soft on its leading edge, against the screen's edge on the other. */
-    val panelStart = RoundedCornerShape(topStart = PrismTokens.Radius.large, bottomStart = PrismTokens.Radius.large)
+    val panelStart = RoundedCornerShape(topStart = 16.dp, bottomStart = 16.dp)
 }
 
 /** The focus mark's width on cards and on buttons. */
@@ -73,20 +74,20 @@ fun tvLight(): Brush = PrismTokens.spectrum(dark = true)
 @Composable
 fun tvFocusBorder(shape: Shape, width: androidx.compose.ui.unit.Dp = TV_RING): Border = Border(BorderStroke(width, tvRing()), shape = shape)
 
-/** Frosted glass's fill on a TV (dark rooms: a light veil over the frost behind). */
-val TvGlassFill = Color.White.copy(alpha = 0.10f)
-/** Panels over a page (the queue, a menu, a setting's choices): darker glass, so what's on them reads. */
-val TvPanelFill = Color(0xFF0C0C11).copy(alpha = 0.86f)
+/** Fill for controls at rest. */
+val TvGlassFill = Color(0xFF253347)
+/** Fill for dialogs and choice panels. */
+val TvPanelFill = Color(0xFF141D29)
 /**
  * Side panels lying over a page's own words (the player's queue and ⋯): nearly solid, or the title and "Up next" under
  * them read through their rows (Reddit, 1.8.1: "Up next" over the list).
  */
-val TvPanelOverPage = Color(0xFF0C0C11)
+val TvPanelOverPage = Color(0xFF141D29)
 
-/** Frosted glass: [fill], with the phone's light top edge. */
+/** A panel with a subtle outline so its edge reads against cover art. */
 fun Modifier.tvGlass(shape: Shape, fill: Color = TvGlassFill): Modifier = this
     .background(fill, shape)
-    .border(0.7.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.18f), Color.White.copy(alpha = 0.02f))), shape)
+    .border(1.dp, Color.White.copy(alpha = 0.12f), shape)
 
 /**
  * The current place's mark (the side navigation, Settings' groups): a short bar at its leading edge with the split
@@ -103,8 +104,7 @@ fun Modifier.tvCurrentMark(on: Boolean, light: Brush? = null): Modifier = if (!o
 }
 
 /**
- * The frost behind Prism TV's places (Home, Search, Library, Settings): the phone's Ambient frost, from the cover of
- * what's playing or played last. Drawn once into its own layer; a new song's cover replaces it.
+ * The background of Home, Search, Library and Settings takes its color from the current or most recent cover.
  */
 @Composable
 fun TvAura(modifier: Modifier = Modifier) {
@@ -117,10 +117,34 @@ fun TvAura(modifier: Modifier = Modifier) {
 /** [TvAura] from the cover at [url] (the design pages draw it without the app around them). */
 @Composable
 fun TvAuraFrom(url: String?, modifier: Modifier = Modifier) {
-    val frost = rememberFrost(url)
-    val palette = rememberArtPalette(url)
-    // Made once into a picture (a TV's GPU drew it live at half of each frame's time), and shown as that picture.
-    FrostedBackdrop(frost, palette, TV_AURA_HEIGHT, { 0f }, modifier.fillMaxSize(), parallax = 0f, ambient = true, baked = true)
+    val scheme = androidx.compose.material3.MaterialTheme.colorScheme
+    val settings = LocalAppSettings.current
+    val canvas = modifier.fillMaxSize()
+    if (!settings.frostedPages || settings.pureBlack) {
+        Box(canvas.background(scheme.background))
+        return
+    }
+
+    val palette = rememberArtPalette(if (settings.surfaceTint == SurfaceTint.AUTO) url else null)
+    val tint = when (settings.surfaceTint) {
+        SurfaceTint.AUTO -> palette?.dominant ?: scheme.surfaceVariant
+        SurfaceTint.NEUTRAL -> Color.Gray
+        SurfaceTint.ACCENT -> scheme.primary
+        SurfaceTint.CUSTOM -> Color(settings.surfaceColor)
+    }
+    val color = if (settings.lightStyle == LightStyle.WHITE || settings.surfaceTint == SurfaceTint.NEUTRAL) {
+        val gray = tint.luminance()
+        Color(gray, gray, gray)
+    } else tint
+    val strength = when (settings.surfaceTint) {
+        SurfaceTint.ACCENT, SurfaceTint.CUSTOM -> settings.surfaceTintStrength.coerceIn(0f, 3f) * 0.07f
+        else -> 0.16f
+    }
+    val top = lerp(scheme.background, color, strength)
+    val brush = remember(top, scheme.background) {
+        Brush.verticalGradient(listOf(top, scheme.background))
+    }
+    Box(canvas.background(brush))
 }
 
 /**
@@ -129,13 +153,8 @@ fun TvAuraFrom(url: String?, modifier: Modifier = Modifier) {
  */
 fun Modifier.tvStill(): Modifier = graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
 
-/** How much of the screen's top the frost's picture covers before its colors run on down (a TV's whole height). */
-private val TV_AURA_HEIGHT = 540.dp
-
 /**
- * An album's, playlist's or artist's page: its own picture's frost behind it, held to the Aura's deep tone (the
- * picture itself sits beside the text on a TV, not above it, so the whole page is where text reads). Drawn once into
- * its own layer.
+ * The album, playlist or artist cover supplies the page tint.
  */
 @Composable
 fun TvPictureBackdrop(url: String?, modifier: Modifier = Modifier) {
@@ -164,25 +183,24 @@ fun TvMeshBackdrop(url: String?, modifier: Modifier = Modifier) {
     }
 }
 
-/**
- * A backdrop made once into a picture of its size (off the main thread) from [draw], again whenever [key] changes, and
- * shown as that picture; a new one fades in over the old.
- */
+/** Bakes the smooth cover mesh at half resolution off the main thread, once per [key] or size change. */
 @Composable
 fun TvBaked(key: Any, modifier: Modifier = Modifier, draw: androidx.compose.ui.graphics.drawscope.DrawScope.() -> Unit) {
-    var size by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(androidx.compose.ui.unit.IntSize.Zero) }
+    var size by remember { androidx.compose.runtime.mutableStateOf(IntSize.Zero) }
     val density = androidx.compose.ui.platform.LocalDensity.current
     val latest by androidx.compose.runtime.rememberUpdatedState(draw)
     val picture by androidx.compose.runtime.produceState<androidx.compose.ui.graphics.ImageBitmap?>(null, key, size, density) {
         if (size.width <= 0 || size.height <= 0) return@produceState
         value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
-            runCatching { com.prism.music.ui.components.bakeFrost(size, density, latest) }.getOrNull()
+            val textureSize = IntSize((size.width + 1) / 2, (size.height + 1) / 2)
+            runCatching { com.prism.music.ui.components.bakeFrost(textureSize, density, latest) }.getOrNull()
         } ?: value
     }
-    androidx.compose.animation.Crossfade(
-        picture, modifier.fillMaxSize().onSizeChanged { size = it },
-        animationSpec = androidx.compose.animation.core.tween(600), label = "baked",
-    ) { p -> androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) { if (p != null) drawImage(p) else drawRect(com.prism.music.ui.player.PlayerFallbackBackdrop) } }
+    Canvas(modifier.fillMaxSize().onSizeChanged { size = it }) {
+        val texture = picture
+        if (texture == null) drawRect(com.prism.music.ui.player.PlayerFallbackBackdrop)
+        else drawImage(texture, dstSize = IntSize(this.size.width.roundToInt(), this.size.height.roundToInt()))
+    }
 }
 
 /**

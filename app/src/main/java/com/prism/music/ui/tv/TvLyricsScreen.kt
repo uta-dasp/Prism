@@ -1,6 +1,5 @@
 package com.prism.music.ui.tv
 
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -13,17 +12,16 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
@@ -58,6 +56,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.tv.material3.MaterialTheme
@@ -169,23 +168,45 @@ fun TvLyricsScreen(
             // Bold card: the lines on the cover's own color, as the phone's lyrics page.
             look.card?.let { card -> Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(card, lerp(card, Color.Black, 0.35f))))) }
         }
-        TvLyricsChrome(chrome) {
-            Row(Modifier.padding(TvSafe).testTag("$TAG_LYRICS/title"), verticalAlignment = Alignment.CenterVertically) {
-                Artwork(now.art, Modifier.size(56.dp), shape = RoundedCornerShape(8.dp), size = 160)
-                Spacer(Modifier.width(16.dp))
-                Column {
-                    Text(now.title, style = MaterialTheme.typography.titleMedium, color = scheme.onBackground, maxLines = 1)
-                    Text(now.artist, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant, maxLines = 1)
-                }
-            }
-        }
+        TvLyricsChrome(chrome) { TvLyricsTitle(now) }
         // On its own: the song's progress moving (twice a second) redraws the header and the foot, not the lines.
         TvLyricsList(
             lyrics.lines, lyrics.current, picked, clock, style, look, axis, centred, onCard,
             note = settings.lyricsGapMark == LyricsGapMark.NOTE, roman, romanInstead, translations, linesFocus, toButtons,
         )
         TvLyricsChrome(chrome, Modifier.align(Alignment.BottomCenter)) {
-            TvProgress(now.fraction, now.played, now.total, Modifier.fillMaxWidth().padding(TvSafe).testTag("$TAG_LYRICS/progress"))
+            TvProgress(
+                now.fraction, now.played, now.total,
+                Modifier.fillMaxWidth().padding(TvSafe)
+                    .background(scheme.surface.copy(alpha = 0.94f), TvShapes.card)
+                    .padding(horizontal = 16.dp, vertical = 10.dp)
+                    .testTag("$TAG_LYRICS/progress"),
+            )
+        }
+    }
+}
+
+@Composable
+private fun TvLyricsTitle(now: TvNow) {
+    val scheme = MaterialTheme.colorScheme
+    Row(
+        Modifier.padding(TvSafe).fillMaxWidth(0.38f)
+            .background(scheme.surface.copy(alpha = 0.94f), TvShapes.card)
+            .border(1.dp, scheme.borderVariant, TvShapes.card)
+            .padding(8.dp).testTag("$TAG_LYRICS/title"),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Artwork(now.art, Modifier.size(44.dp), shape = TvShapes.card, size = 160)
+        Column(Modifier.weight(1f)) {
+            Text(
+                now.title, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                color = scheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                now.artist, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant,
+                maxLines = 1, overflow = TextOverflow.Ellipsis,
+            )
         }
     }
 }
@@ -246,7 +267,7 @@ private fun TvLyricsList(
         }
     }
     BoxWithConstraints(
-        Modifier.fillMaxSize().padding(start = 96.dp, end = 160.dp, top = 96.dp, bottom = 88.dp)
+        Modifier.fillMaxSize().padding(horizontal = 76.dp).padding(top = 106.dp, bottom = 96.dp)
             .then(if (linesFocus != null) Modifier.focusRequester(linesFocus) else Modifier)
             .tvItem("$TAG_LYRICS/lines", entry = true)
             .then(if (toButtons != null) Modifier.focusProperties { right = toButtons } else Modifier)
@@ -362,10 +383,14 @@ private fun TvLyricLine(
     val alpha = 1f
     val shown = remember(line, romanLine, romanInstead, look.uppercase) { look.shown(if (romanInstead && romanLine != null) romanLine else line) }
     val extraInk = if (onCard) Color.Black else look.extraColor
+    val selection = if (picked) {
+        Modifier.background(Color.White.copy(alpha = 0.12f), TvShapes.card)
+            .border(TV_RING_THIN, tvRing(), TvShapes.card)
+    } else Modifier
     Column(
         Modifier.fillMaxWidth().then(settle).testTag("$TAG_LYRICS/line/$index")
-            .then(if (picked) Modifier.background(Color.White.copy(alpha = 0.12f), RoundedCornerShape(12.dp)) else Modifier)
-            .padding(horizontal = 10.dp, vertical = 8.dp * look.spacing),
+            .then(selection)
+            .padding(horizontal = 14.dp, vertical = 8.dp * look.spacing),
     ) {
         val translation = @Composable {
             translated?.takeUnless { it.equals(line.text.trim(), ignoreCase = true) }?.let { t ->
@@ -401,7 +426,7 @@ private fun TvLyricLine(
  */
 @Composable
 private fun TvGapMark(line: LyricLine, until: Long, clock: State<Long>, active: Boolean, centred: Boolean, note: Boolean, modifier: Modifier = Modifier) {
-    Box(modifier.fillMaxWidth().height(if (active) 72.dp else 36.dp).padding(horizontal = 10.dp), contentAlignment = if (centred) Alignment.Center else Alignment.CenterStart) {
+    Box(modifier.fillMaxWidth().height(if (active) 72.dp else 36.dp).padding(horizontal = 14.dp), contentAlignment = if (centred) Alignment.Center else Alignment.CenterStart) {
         Box(
             Modifier.size(width = if (note) 32.dp else 72.dp, height = if (note) 32.dp else 16.dp)
                 .graphicsLayer { alpha = if (active) 1f else 0.45f }
@@ -479,16 +504,25 @@ fun TvLyricsPlace(
     if (lines.isEmpty()) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             if (overVideo) TvVideoScrim() else TvMeshBackdrop(now.art)
+            Box(Modifier.align(Alignment.TopStart)) { TvLyricsTitle(now) }
+            var focused by remember { mutableStateOf(false) }
+            val border = if (focused) Modifier.border(TV_RING_THIN, tvRing(), TvShapes.panel) else Modifier
             Text(
                 tr(if (loading || !unavailable) R.string.looking_for_lyrics else R.string.no_lyrics_found_for_this_song),
-                // The lines' own tag: when they come (or go, as the song changes), focus stays on the lyrics.
-                Modifier.tvItem("$TAG_LYRICS/lines", entry = true).focusProperties { right = buttonsFocus }.focusable(),
-                style = MaterialTheme.typography.headlineMedium, color = scheme.onSurfaceVariant,
+                // Keep the lines' focus ID while a song loads or has no lyrics.
+                Modifier.padding(TvSafe).tvItem("$TAG_LYRICS/lines", entry = true)
+                    .focusProperties { right = buttonsFocus }
+                    .onFocusChanged { focused = it.isFocused }
+                    .focusable()
+                    .background(scheme.surface, TvShapes.panel).then(border)
+                    .padding(horizontal = 28.dp, vertical = 18.dp),
+                style = MaterialTheme.typography.headlineSmall, color = scheme.onSurface,
+                textAlign = TextAlign.Center,
             )
             // Sing's key and how the song's getting ready, with no lyrics too.
             Column(Modifier.align(Alignment.TopEnd).padding(TvSafe), horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(Modifier.focusRequester(buttonsFocus).focusGroup(), horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) { buttons() }
-                status?.let { Text(it, Modifier.width(560.dp).testTag("$TAG_LYRICS/status"), style = MaterialTheme.typography.bodyLarge, color = scheme.onSurfaceVariant, textAlign = TextAlign.End) }
+                status?.let { TvLyricsStatus(it) }
             }
         }
         return
@@ -551,15 +585,16 @@ fun TvLyricsPlace(
                         // Fading out, they can't take focus.
                         val canFocus = Modifier.focusProperties { canFocus = chrome }
                         if (picked != null) TvButton(
-                    tr(R.string.tv_back_to_now), follow,
-                    canFocus.onFocusChanged { nowFocused = it.isFocused }.tvItem("$TAG_LYRICS/now"), icon = com.prism.music.ui.theme.PrismIcons.Lyrics,
-                )
+                            tr(R.string.tv_back_to_now), follow,
+                            canFocus.onFocusChanged { nowFocused = it.isFocused }.tvItem("$TAG_LYRICS/now"),
+                            icon = com.prism.music.ui.theme.PrismIcons.Lyrics,
+                        )
                         buttons()
                         TvButton(tr(R.string.lyrics_timing), { timing = true }, canFocus.tvItem("$TAG_LYRICS/timing"), icon = com.prism.music.ui.theme.PrismIcons.Timer)
                     }
                 }
             }
-            status?.let { TvLyricsChrome(chrome) { Text(it, Modifier.width(560.dp).testTag("$TAG_LYRICS/status"), style = MaterialTheme.typography.bodyLarge, color = scheme.onSurfaceVariant, textAlign = TextAlign.End) } }
+            status?.let { TvLyricsChrome(chrome) { TvLyricsStatus(it) } }
         }
         if (timing) {
             androidx.activity.compose.BackHandler { timing = false; runCatching { linesFocus.requestFocus() } }
@@ -572,6 +607,17 @@ fun TvLyricsPlace(
             }
         }
     }
+}
+
+@Composable
+private fun TvLyricsStatus(text: String) {
+    val scheme = MaterialTheme.colorScheme
+    Text(
+        text,
+        Modifier.widthIn(max = 420.dp).background(scheme.surface, TvShapes.card)
+            .padding(horizontal = 12.dp, vertical = 8.dp).testTag("$TAG_LYRICS/status"),
+        style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant, textAlign = TextAlign.End,
+    )
 }
 
 /**
@@ -590,7 +636,8 @@ private fun androidx.compose.foundation.layout.BoxScope.TvTimingPanel(focus: and
     val focused by interaction.collectIsFocusedAsState()
     Column(
         Modifier.align(Alignment.BottomCenter).padding(bottom = 96.dp).width(640.dp)
-            .tvGlass(TvShapes.panel, TvPanelFill).padding(horizontal = 32.dp, vertical = 24.dp).testTag("$TAG_LYRICS/timingpanel"),
+            .background(scheme.surface, TvShapes.panel).border(1.dp, scheme.borderVariant, TvShapes.panel)
+            .padding(horizontal = 32.dp, vertical = 24.dp).testTag("$TAG_LYRICS/timingpanel"),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
@@ -615,6 +662,7 @@ private fun androidx.compose.foundation.layout.BoxScope.TvTimingPanel(focus: and
                 .focusRequester(focus)
                 .tvItem("$TAG_LYRICS/nudge")
                 .focusable(interactionSource = interaction)
+                .background(scheme.surfaceVariant, TvShapes.card)
                 .then(if (focused) Modifier.border(TV_RING_THIN, tvRing(), TvShapes.card) else Modifier)
                 .padding(vertical = 14.dp),
             contentAlignment = Alignment.Center,
@@ -624,7 +672,7 @@ private fun androidx.compose.foundation.layout.BoxScope.TvTimingPanel(focus: and
                 style = MaterialTheme.typography.headlineMedium, color = scheme.onSurface,
             )
         }
-        Text(tr(R.string.tv_timing_keys, tr(R.string.reset)), style = MaterialTheme.typography.titleMedium, color = scheme.onSurfaceVariant)
+        Text(tr(R.string.tv_timing_keys, tr(R.string.reset)), style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)
     }
 }
 /** How many times a song's translation is asked for while its lyrics stay open (Google can be busy). */

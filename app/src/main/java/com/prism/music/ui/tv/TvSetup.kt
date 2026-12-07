@@ -7,13 +7,17 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -39,16 +43,32 @@ import com.prism.music.ui.theme.PrismIcons
 @Composable
 fun TvWelcomeScreen(onPhone: () -> Unit, onSkip: () -> Unit, modifier: Modifier = Modifier) {
     val scheme = MaterialTheme.colorScheme
-    Box(modifier.fillMaxSize().testTag(TAG_WELCOME), contentAlignment = Alignment.Center) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Image(painterResource(R.drawable.ic_launcher_foreground), null, Modifier.size(180.dp))
-            Text(tr(R.string.welcome_to_prism), style = MaterialTheme.typography.displayMedium.copy(fontWeight = FontWeight.SemiBold), color = scheme.onBackground)
-            Spacer(Modifier.height(10.dp))
-            Text(tr(R.string.tv_welcome_line), style = MaterialTheme.typography.titleLarge, color = scheme.onSurfaceVariant, textAlign = TextAlign.Center)
-            Spacer(Modifier.height(40.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-                TvButton(tr(R.string.tv_sign_in_with_phone), onPhone, Modifier.tvItem("$TAG_WELCOME/phone", entry = true), icon = PrismIcons.Phone, primary = true)
-                TvButton(tr(R.string.tv_continue_without_account), onSkip, Modifier.tvItem("$TAG_WELCOME/skip"))
+    Box(modifier.fillMaxSize().background(scheme.background).padding(TvSafe).testTag(TAG_WELCOME), contentAlignment = Alignment.Center) {
+        Column(Modifier.widthIn(max = 800.dp).fillMaxWidth().tvGlass(TvShapes.panel, scheme.surface).padding(32.dp)) {
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(26.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(Modifier.size(152.dp).background(scheme.surfaceVariant, TvShapes.card), contentAlignment = Alignment.Center) {
+                    Image(painterResource(R.drawable.ic_launcher_foreground), null, Modifier.size(132.dp))
+                }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        tr(R.string.welcome_to_prism),
+                        style = MaterialTheme.typography.displaySmall.copy(fontWeight = FontWeight.SemiBold),
+                        color = scheme.onSurface,
+                    )
+                    Text(tr(R.string.tv_welcome_line), style = MaterialTheme.typography.titleMedium, color = scheme.onSurfaceVariant)
+                }
+            }
+            Spacer(Modifier.height(26.dp))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                TvButton(
+                    tr(R.string.tv_sign_in_with_phone), onPhone, Modifier.weight(1f).tvItem("$TAG_WELCOME/phone", entry = true),
+                    icon = PrismIcons.Phone, primary = true,
+                )
+                TvButton(tr(R.string.tv_continue_without_account), onSkip, Modifier.weight(1f).tvItem("$TAG_WELCOME/skip"))
             }
         }
     }
@@ -66,28 +86,42 @@ fun TvPairScreen(
     signIn: Boolean = false,
 ) {
     val scheme = MaterialTheme.colorScheme
-    Row(modifier.fillMaxSize().padding(horizontal = 96.dp, vertical = 40.dp).testTag(TAG_PAIR), verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.SemiBold), color = scheme.onBackground)
-            Spacer(Modifier.height(20.dp))
-            Step(1, tr(R.string.tv_pair_step_open))
-            // Where on the phone, in its own words (1.8.1, Reddit: "I had to stop and think about how to finish"): the
-            // line under the player's controls, a plain tap; then Remote beside this TV.
-            Step(2, tr(R.string.tv_pair_step_where, tvName))
-            Step(3, tr(R.string.tv_pair_step_code))
-            if (signIn) Step(4, tr(R.string.tv_pair_step_sign_in))
-            Spacer(Modifier.height(16.dp))
-            Text(code.chunked(3).joinToString(" "), style = MaterialTheme.typography.displayMedium.copy(fontWeight = FontWeight.Bold, letterSpacing = 6.sp), color = scheme.onBackground, modifier = Modifier.testTag("$TAG_PAIR/code"))
-            Spacer(Modifier.height(8.dp))
-            Text(status, style = MaterialTheme.typography.titleMedium, color = scheme.primary)
-            Spacer(Modifier.height(20.dp))
-            TvButton(tr(R.string.cancel), onCancel, Modifier.tvItem("$TAG_PAIR/cancel", entry = true))
+    Column(modifier.fillMaxSize().background(scheme.background).padding(TvSafe).testTag(TAG_PAIR)) {
+        Text(title, style = MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.SemiBold), color = scheme.onBackground)
+        Spacer(Modifier.height(16.dp))
+        Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+            Column(Modifier.weight(1f).padding(top = 6.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Step(1, tr(R.string.tv_pair_step_open))
+                Step(2, tr(R.string.tv_pair_step_where, tvName))
+                Step(3, tr(R.string.tv_pair_step_code))
+                if (signIn) Step(4, tr(R.string.tv_pair_step_sign_in))
+            }
+            Box(
+                Modifier.width(256.dp).fillMaxHeight().tvGlass(TvShapes.panel, scheme.surface).padding(14.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(
+                        code.chunked(3).joinToString(" "),
+                        style = MaterialTheme.typography.displaySmall.copy(fontWeight = FontWeight.Bold, letterSpacing = 4.sp),
+                        color = scheme.onSurface,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.testTag("$TAG_PAIR/code"),
+                    )
+                    Box(
+                        Modifier.weight(1f, fill = false).sizeIn(maxWidth = 194.dp, maxHeight = 194.dp).aspectRatio(1f)
+                            .background(Color.White, TvShapes.card).padding(8.dp),
+                    ) {
+                        QrCode(link, Modifier.fillMaxSize())
+                    }
+                    Text(tr(R.string.tv_pair_qr), style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant, textAlign = TextAlign.Center)
+                }
+            }
         }
-        Spacer(Modifier.width(48.dp))
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Box(Modifier.size(280.dp).background(Color.White, RoundedCornerShape(18.dp)).padding(18.dp)) { QrCode(link, Modifier.fillMaxSize()) }
-            Spacer(Modifier.height(14.dp))
-            Text(tr(R.string.tv_pair_qr), style = MaterialTheme.typography.bodyLarge, color = scheme.onSurfaceVariant, textAlign = TextAlign.Center, modifier = Modifier.width(280.dp))
+        Spacer(Modifier.height(14.dp))
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+            Text(status, modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, color = scheme.primary)
+            TvButton(tr(R.string.cancel), onCancel, Modifier.tvItem("$TAG_PAIR/cancel", entry = true))
         }
     }
 }
@@ -95,12 +129,11 @@ fun TvPairScreen(
 @Composable
 private fun Step(n: Int, text: String) {
     val scheme = MaterialTheme.colorScheme
-    Row(Modifier.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(36.dp).tvGlass(CircleShape), contentAlignment = Alignment.Center) {
-            Text("$n", style = MaterialTheme.typography.titleMedium, color = scheme.onSurface)
+    Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.Top) {
+        Box(Modifier.size(30.dp).background(scheme.primary.copy(alpha = 0.12f), CircleShape), contentAlignment = Alignment.Center) {
+            Text("$n", style = MaterialTheme.typography.labelLarge, color = scheme.primary)
         }
-        Spacer(Modifier.width(16.dp))
-        Text(text, style = MaterialTheme.typography.titleMedium, color = scheme.onBackground)
+        Text(text, modifier = Modifier.padding(top = 3.dp), style = MaterialTheme.typography.bodyLarge, color = scheme.onSurface)
     }
 }
 

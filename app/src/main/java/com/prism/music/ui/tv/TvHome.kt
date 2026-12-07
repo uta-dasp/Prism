@@ -10,9 +10,11 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -73,13 +75,13 @@ fun TvHomeScreen(
     /** Customize Home, at the end of Home. */
     onCustomize: (() -> Unit)? = null,
 ) {
-    val scheme = MaterialTheme.colorScheme
     val heroShown = now != null && heroAt >= 0
     val heroIndex = if (heroShown) heroAt.coerceIn(0, shelves.size) else -1
     // Search stands in while Home loads; if it had focus when the song or the rows come (it goes), focus goes to their
     // first item as on opening Home, not to the side navigation.
     val memory = LocalTvFocusMemory.current
     val screen = LocalTvScreen.current
+    val nav = LocalTvNavFocus.current
     if ((heroShown || shelves.isNotEmpty()) && memory.lastFocused[screen] == "$TAG_HOME/search") {
         memory.lastFocused.remove(screen)
         memory.opening(screen)
@@ -90,10 +92,10 @@ fun TvHomeScreen(
     val rowKeys = remember(shelves) { occurrenceKeys(shelves.map { it.title }) }
     LazyColumn(
         modifier.fillMaxSize().testTag(TAG_HOME),
-        contentPadding = PaddingValues(top = 27.dp, bottom = 48.dp),
-        verticalArrangement = Arrangement.spacedBy(22.dp),
+        contentPadding = PaddingValues(top = 30.dp, bottom = 48.dp),
+        verticalArrangement = Arrangement.spacedBy(26.dp),
     ) {
-        if (banner != null) item { Box(Modifier.padding(horizontal = 48.dp)) { banner() } }
+        if (banner != null) item(contentType = "banner") { Box(Modifier.padding(horizontal = 48.dp)) { banner() } }
         // Focus opens on Home's first thing: the hero's "Now playing" when it's on top, else the first row's first card.
         val hero: @Composable () -> Unit = {
             Box(Modifier.padding(horizontal = 48.dp).testTag("$TAG_HOME/hero")) {
@@ -102,40 +104,40 @@ fun TvHomeScreen(
                 }
             }
         }
-        if (!heroShown) item {
-            Box(Modifier.padding(horizontal = 48.dp)) {
-                Column {
-                    Text(greeting, style = MaterialTheme.typography.displaySmall, color = scheme.onBackground)
-                    // Nothing to show yet (offline, or Home still loading): Search, so focus is never nowhere.
-                    if (shelves.isEmpty() && onSearch != null) {
-                        Spacer(Modifier.height(24.dp))
-                        TvButton(tr(R.string.search), onSearch, Modifier.tvItem("$TAG_HOME/search", entry = true), icon = PrismIcons.Search)
-                    }
+        if (!heroShown) item(contentType = "heading") {
+            Column(Modifier.fillMaxWidth().padding(horizontal = 48.dp)) {
+                TvBrowseHeading(greeting)
+                // Search is the entry action while Home is empty or offline.
+                if (shelves.isEmpty() && onSearch != null) {
+                    Spacer(Modifier.height(20.dp))
+                    TvButton(tr(R.string.search), onSearch, Modifier.tvItem("$TAG_HOME/search", entry = true), icon = PrismIcons.Search)
                 }
             }
         }
-        if (heroIndex == 0) item(key = HERO_ITEM) { hero() }
+        if (heroIndex == 0) item(key = HERO_ITEM, contentType = "playing") { hero() }
         shelves.forEachIndexed { r, shelf ->
-            item(key = rowKeys[r]) {
+            item(key = rowKeys[r], contentType = "shelf") {
                 Column {
                     TvRowTitle(shelf.title, Modifier.padding(start = 48.dp).testTag("$TAG_HOME/title$r"))
                     LazyRow(
                         Modifier.rememberedFocus().testTag("$TAG_HOME/row$r"),
                         contentPadding = TvRowPadding,
-                        horizontalArrangement = Arrangement.spacedBy(24.dp),
+                        horizontalArrangement = Arrangement.spacedBy(20.dp),
                     ) {
                         itemsIndexed(shelf.items, key = { i, item -> item.id + "#" + i }) { i, item ->
                             val first = heroIndex != 0 && r == 0 && i == 0
+                            val toNav = if (i == 0 && nav != null) Modifier.focusProperties { start = nav } else Modifier
                             TvCard(
                                 item.art, item.title, item.subtitle, { onItem(r, i) },
-                                modifier = Modifier.tvItem("$TAG_HOME/row$r/$i", entry = first),
+                                modifier = toNav.tvItem("$TAG_HOME/row$r/$i", entry = first),
                                 round = item.kind == TvItem.Kind.ARTIST,
+                                width = if (r == 0) 148.dp else 136.dp,
                             )
                         }
                     }
                 }
             }
-            if (heroIndex == r + 1) item(key = HERO_ITEM) { hero() }
+            if (heroIndex == r + 1) item(key = HERO_ITEM, contentType = "playing") { hero() }
         }
         // The way to Customize Home from Home itself: at its end, after the last row.
         if (onCustomize != null && (heroShown || shelves.isNotEmpty())) item {
@@ -146,34 +148,49 @@ fun TvHomeScreen(
     }
 }
 
+@Composable
+internal fun TvBrowseHeading(title: String, modifier: Modifier = Modifier) {
+    val scheme = MaterialTheme.colorScheme
+    Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Box(Modifier.width(3.dp).height(26.dp).background(scheme.primary, RoundedCornerShape(2.dp)))
+        Text(
+            title, style = MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.SemiBold),
+            color = scheme.onBackground, maxLines = 2, overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
 /** Home's hero: the playing song's cover, title, artist and progress, with play/pause, the player and its lyrics. */
 @Composable
 private fun TvNowHero(now: TvNow, onPlayPause: () -> Unit, onOpenPlayer: () -> Unit, onOpenLyrics: () -> Unit, entry: Boolean = true) {
     val scheme = MaterialTheme.colorScheme
-    Row(Modifier.fillMaxWidth().height(196.dp), verticalAlignment = Alignment.CenterVertically) {
-        Artwork(now.art, Modifier.size(196.dp), shape = RoundedCornerShape(14.dp), size = 544)
-        Spacer(Modifier.width(32.dp))
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 206.dp).background(scheme.surface, TvShapes.panel)
+            .padding(horizontal = 24.dp, vertical = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(28.dp),
+    ) {
         Column(Modifier.weight(1f)) {
-            Text(tr(R.string.now_playing).uppercase(), style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold, brush = tvLight()))
-            Spacer(Modifier.height(6.dp))
-            Text(now.title, style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.SemiBold), color = scheme.onBackground, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(tr(R.string.now_playing), style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold), color = scheme.primary)
+            Spacer(Modifier.height(4.dp))
+            Text(now.title, style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.SemiBold), color = scheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(now.artist, style = MaterialTheme.typography.titleMedium, color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Spacer(Modifier.height(14.dp))
-            TvProgress(now.fraction, now.played, now.total, Modifier.width(420.dp))
-            Spacer(Modifier.height(10.dp))
-            // Left from the hero's first button opens the side navigation (not the row of cards below; the cover beside
-            // it can't take focus).
+            TvProgress(now.fraction, now.played, now.total, Modifier.widthIn(max = 420.dp).fillMaxWidth())
+            Spacer(Modifier.height(8.dp))
+            // The first button can move directly toward the navigation rail.
             val nav = LocalTvNavFocus.current
-            Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                 TvIconButton(
                     if (now.playing) PrismIcons.Pause else PrismIcons.Play,
                     tr(if (now.playing) R.string.widget_pause else R.string.widget_play), onPlayPause,
-                    Modifier.focusProperties { if (nav != null) left = nav }.tvItem("$TAG_HOME/playpause"),
+                    Modifier.focusProperties { if (nav != null) start = nav }.tvItem("$TAG_HOME/playpause"),
                 )
                 TvButton(tr(R.string.now_playing), onOpenPlayer, Modifier.tvItem("$TAG_HOME/player", entry = entry), icon = PrismIcons.PlayCircle, primary = true)
                 if (now.hasLyrics) TvButton(tr(R.string.lyrics), onOpenLyrics, Modifier.tvItem("$TAG_HOME/lyrics"), icon = PrismIcons.Lyrics)
             }
         }
+        Artwork(now.art, Modifier.size(154.dp), shape = TvShapes.art, size = 544)
     }
 }
 
@@ -182,7 +199,7 @@ private fun TvNowHero(now: TvNow, onPlayPause: () -> Unit, onOpenPlayer: () -> U
 fun TvUpdateBanner(version: String, onUpdate: () -> Unit, modifier: Modifier = Modifier, note: String? = null) {
     val scheme = MaterialTheme.colorScheme
     Row(
-        modifier.fillMaxWidth().tvGlass(TvShapes.card).padding(horizontal = 24.dp, vertical = 14.dp),
+        modifier.fillMaxWidth().background(scheme.surface, TvShapes.card).padding(horizontal = 22.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {

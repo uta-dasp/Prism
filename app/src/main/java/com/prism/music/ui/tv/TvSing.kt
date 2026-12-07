@@ -1,6 +1,9 @@
 package com.prism.music.ui.tv
 
 import android.content.Context
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -10,7 +13,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.tv.material3.MaterialTheme
 import com.prism.music.AppContainer
 import com.prism.music.R
@@ -169,10 +174,21 @@ fun TvSingPage(nav: TvNav) {
         status = status,
         buttons = {
             // What Sing has for the song, honestly: the voice being taken out, the quick way standing in, or out.
-            disk.status?.let { TvChip(it.words(), PrismIcons.Mic, scheme.primary, scheme.onPrimary) }
-            TvIconButton(PrismIcons.Remove, tr(R.string.tv_key_line, "−"), { c.sing.setSemitones(c.sing.semitones.value - 1) }, Modifier.tvItem("$TAG_SING/keydown"))
-            TvChip(tr(R.string.tv_key_line, if (semitones > 0) "+$semitones" else "$semitones"), null, scheme.surfaceVariant, scheme.onSurface)
-            TvIconButton(PrismIcons.Add, tr(R.string.tv_key_line, "+"), { c.sing.setSemitones(c.sing.semitones.value + 1) }, Modifier.tvItem("$TAG_SING/keyup"))
+            disk.status?.let { TvChip(it.words(), PrismIcons.Mic, scheme.primaryContainer, scheme.onPrimaryContainer) }
+            Row(
+                Modifier.background(scheme.surface, TvShapes.card).padding(horizontal = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                TvIconButton(
+                    PrismIcons.Remove, tr(R.string.tv_key_line, "−"),
+                    { c.sing.setSemitones(c.sing.semitones.value - 1) }, Modifier.tvItem("$TAG_SING/keydown"),
+                )
+                TvChip(tr(R.string.tv_key_line, if (semitones > 0) "+$semitones" else "$semitones"), null, scheme.surfaceVariant, scheme.onSurface)
+                TvIconButton(
+                    PrismIcons.Add, tr(R.string.tv_key_line, "+"),
+                    { c.sing.setSemitones(c.sing.semitones.value + 1) }, Modifier.tvItem("$TAG_SING/keyup"),
+                )
+            }
         },
     ) { ms -> c.player.seekToLyric(ms) }
 }

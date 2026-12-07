@@ -28,12 +28,16 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.lazy.LazyColumn
@@ -71,10 +75,10 @@ fun TvShelfRow(shelf: TvShelf, onItem: (Int) -> Unit, tag: String, modifier: Mod
         LazyRow(
             Modifier.rememberedFocus().testTag(tag),
             contentPadding = TvRowPadding,
-            horizontalArrangement = Arrangement.spacedBy(24.dp),
+            horizontalArrangement = Arrangement.spacedBy(20.dp),
         ) {
             itemsIndexed(shelf.items) { i, item ->
-                TvCard(item.art, item.title, item.subtitle, { onItem(i) }, Modifier.tvItem("$tag/$i"), round = item.kind == TvItem.Kind.ARTIST)
+                TvCard(item.art, item.title, item.subtitle, { onItem(i) }, Modifier.tvItem("$tag/$i"), round = item.kind == TvItem.Kind.ARTIST, width = 136.dp)
             }
         }
     }
@@ -106,8 +110,9 @@ fun TvSearchScreen(
     submitted: Int = 0,
 ) {
     val scheme = MaterialTheme.colorScheme
-    val firstResult = androidx.compose.runtime.remember { androidx.compose.ui.focus.FocusRequester() }
-    var focusedFor by androidx.compose.runtime.remember { androidx.compose.runtime.mutableIntStateOf(0) }
+    val nav = LocalTvNavFocus.current
+    val firstResult = remember { FocusRequester() }
+    var focusedFor by remember { mutableIntStateOf(0) }
     val hasResults = top != null || songs.isNotEmpty()
     // The search line takes focus back as the keyboard goes (its entry, asked again for a moment until it has it): the
     // first result only takes it from there, so the two never pull it back and forth (on a slow TV they did).
@@ -125,36 +130,45 @@ fun TvSearchScreen(
     }
     LazyColumn(
         modifier.fillMaxSize().testTag(TAG_SEARCH),
-        contentPadding = PaddingValues(top = 27.dp, bottom = 48.dp),
-        verticalArrangement = Arrangement.spacedBy(24.dp),
+        contentPadding = PaddingValues(top = 30.dp, bottom = 48.dp),
+        verticalArrangement = Arrangement.spacedBy(22.dp),
     ) {
         item {
-            Row(Modifier.padding(horizontal = 48.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                // Typing: the line becomes a text box with the TV's keyboard up; its Search key (or Back) ends typing.
-                if (typing) TvSearchInput(query, onQueryChange, onSubmit, onStopTyping)
-                else Surface(
-                    onClick = onType,
-                    modifier = Modifier.width(620.dp).height(60.dp).onFocusChanged { lineFocused = it.isFocused }.tvItem("$TAG_SEARCH/field", entry = true),
-                    shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(30.dp)),
-                    colors = ClickableSurfaceDefaults.colors(containerColor = TvGlassFill, focusedContainerColor = scheme.onSurface, contentColor = scheme.onSurface, focusedContentColor = scheme.surface),
-                    border = ClickableSurfaceDefaults.border(focusedBorder = tvFocusBorder(RoundedCornerShape(30.dp), TV_RING_THIN)),
-                    scale = ClickableSurfaceDefaults.scale(focusedScale = 1.02f),
-                ) {
-                    Row(Modifier.fillMaxSize().padding(horizontal = 22.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Icon(PrismIcons.Search, null, Modifier.size(24.dp))
-                        Spacer(Modifier.width(14.dp))
-                        Text(query.ifEmpty { tr(R.string.tv_search_hint) }, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Column(Modifier.fillMaxWidth().padding(horizontal = 48.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                TvBrowseHeading(tr(R.string.search))
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    // Typing keeps the same geometry when the TV keyboard takes over the field.
+                    if (typing) TvSearchInput(query, onQueryChange, onSubmit, onStopTyping, Modifier.weight(1f))
+                    else Surface(
+                        onClick = onType,
+                        modifier = Modifier.weight(1f).height(58.dp).onFocusChanged { lineFocused = it.isFocused }
+                            .focusProperties { if (nav != null) start = nav }
+                            .tvItem("$TAG_SEARCH/field", entry = true),
+                        shape = ClickableSurfaceDefaults.shape(SEARCH_FIELD_SHAPE),
+                        colors = ClickableSurfaceDefaults.colors(containerColor = scheme.surfaceVariant, focusedContainerColor = scheme.onSurface, contentColor = scheme.onSurface, focusedContentColor = scheme.surface),
+                        border = ClickableSurfaceDefaults.border(focusedBorder = tvFocusBorder(SEARCH_FIELD_SHAPE, TV_RING_THIN)),
+                        scale = ClickableSurfaceDefaults.scale(focusedScale = 1f, pressedScale = 1f),
+                    ) {
+                        Row(Modifier.fillMaxSize().padding(horizontal = 18.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Icon(PrismIcons.Search, null, Modifier.size(24.dp))
+                            Spacer(Modifier.width(12.dp))
+                            Text(query.ifEmpty { tr(R.string.tv_search_hint) }, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
                     }
+                    TvIconButton(PrismIcons.Mic, tr(R.string.tv_voice_search), onVoice, Modifier.tvItem("$TAG_SEARCH/voice"))
                 }
-                TvIconButton(PrismIcons.Mic, tr(R.string.tv_voice_search), onVoice, Modifier.tvItem("$TAG_SEARCH/voice"))
             }
         }
         if (query.isEmpty()) {
             // How to search with a remote: the line, or the microphone beside it.
             item {
-                Column(Modifier.padding(horizontal = 48.dp).testTag("$TAG_SEARCH/how"), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(tr(R.string.tv_search_how), style = MaterialTheme.typography.titleMedium, color = scheme.onSurfaceVariant)
-                    Text(tr(R.string.tv_search_voice_how), style = MaterialTheme.typography.titleMedium, color = scheme.onSurfaceVariant)
+                Column(
+                    Modifier.fillMaxWidth().padding(horizontal = 48.dp).background(scheme.surface, TvShapes.panel)
+                        .padding(horizontal = 18.dp, vertical = 14.dp).testTag("$TAG_SEARCH/how"),
+                    verticalArrangement = Arrangement.spacedBy(5.dp),
+                ) {
+                    Text(tr(R.string.tv_search_how), style = MaterialTheme.typography.bodyLarge, color = scheme.onSurface)
+                    Text(tr(R.string.tv_search_voice_how), style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)
                 }
             }
             if (recent.isNotEmpty()) item {
@@ -167,12 +181,12 @@ fun TvSearchScreen(
             }
         } else {
             item {
-                Row(Modifier.padding(horizontal = 48.dp), horizontalArrangement = Arrangement.spacedBy(40.dp)) {
-                    if (top != null) Column(Modifier.width(200.dp)) {
-                        Text(tr(R.string.top_result), style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold), color = scheme.primary, modifier = Modifier.padding(bottom = 12.dp))
-                        TvCard(top.art, top.title, top.subtitle, { onItem(top) }, Modifier.focusRequester(firstResult).tvItem("$TAG_SEARCH/top"), round = top.kind == TvItem.Kind.ARTIST, width = 200.dp)
+                Row(Modifier.fillMaxWidth().padding(horizontal = 48.dp), horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+                    if (top != null) Column(Modifier.width(204.dp).background(scheme.surface, TvShapes.panel).padding(16.dp)) {
+                        Text(tr(R.string.top_result), style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold), color = scheme.primary, modifier = Modifier.padding(bottom = 10.dp))
+                        TvCard(top.art, top.title, top.subtitle, { onItem(top) }, Modifier.focusRequester(firstResult).tvItem("$TAG_SEARCH/top"), round = top.kind == TvItem.Kind.ARTIST, width = 172.dp)
                     }
-                    Column(Modifier.weight(1f)) {
+                    Column(Modifier.weight(1f).background(scheme.surface, TvShapes.panel).padding(horizontal = 14.dp, vertical = 12.dp)) {
                         TvRowTitle(tr(R.string.songs))
                         Column(Modifier.rememberedFocus(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             songs.take(5).forEachIndexed { i, s ->
@@ -190,7 +204,7 @@ fun TvSearchScreen(
 
 /** The search line while typing: a text box with the TV's keyboard, focused at once. */
 @Composable
-private fun TvSearchInput(query: String, onQueryChange: (String) -> Unit, onSubmit: () -> Unit, onStop: () -> Unit) {
+private fun TvSearchInput(query: String, onQueryChange: (String) -> Unit, onSubmit: () -> Unit, onStop: () -> Unit, modifier: Modifier = Modifier) {
     val scheme = MaterialTheme.colorScheme
     val focus = androidx.compose.runtime.remember { androidx.compose.ui.focus.FocusRequester() }
     val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
@@ -206,12 +220,12 @@ private fun TvSearchInput(query: String, onQueryChange: (String) -> Unit, onSubm
         cursorBrush = androidx.compose.ui.graphics.SolidColor(scheme.primary),
         keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Search),
         keyboardActions = androidx.compose.foundation.text.KeyboardActions(onSearch = { onSubmit() }, onDone = { onSubmit() }),
-        modifier = Modifier.width(620.dp).height(60.dp)
-            .background(TvGlassFill, RoundedCornerShape(30.dp))
-            .border(TV_RING_THIN, tvRing(), RoundedCornerShape(30.dp))
+        modifier = modifier.height(58.dp)
+            .background(scheme.surfaceVariant, SEARCH_FIELD_SHAPE)
+            .border(TV_RING_THIN, tvRing(), SEARCH_FIELD_SHAPE)
             .focusRequester(focus).testTag("$TAG_SEARCH/input"),
         decorationBox = { inner ->
-            Row(Modifier.fillMaxSize().padding(horizontal = 22.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxSize().padding(horizontal = 18.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(PrismIcons.Search, null, Modifier.size(24.dp), tint = scheme.onSurface)
                 Spacer(Modifier.width(14.dp))
                 Box(Modifier.weight(1f)) {
@@ -238,47 +252,52 @@ fun TvLibraryScreen(
     /** What an empty tab says instead (why, and what to do: signed out, sign in with the phone). */
     empty: (@Composable () -> Unit)? = null,
 ) {
-    Column(modifier.fillMaxSize().padding(start = 48.dp, top = 27.dp).testTag(TAG_LIBRARY)) {
-        val light = tvLight()
+    val scheme = MaterialTheme.colorScheme
+    val nav = LocalTvNavFocus.current
+    val light = tvLight()
+    Column(modifier.fillMaxSize().padding(start = 48.dp, top = 30.dp).testTag(TAG_LIBRARY)) {
+        TvBrowseHeading(tr(R.string.library))
+        Spacer(Modifier.height(20.dp))
         TabRow(
             selectedTabIndex = tab, modifier = Modifier.testTag("$TAG_LIBRARY/tabs"),
-            // The tab shown: the split light under it (as the phone's tabs).
-            indicator = { positions, _ ->
+            indicator = { positions, focused ->
                 positions.getOrNull(tab)?.let { p ->
+                    val line = Modifier.fillMaxSize().wrapContentSize(Alignment.BottomStart)
+                        .offset(x = p.left).width(p.right - p.left).height(2.dp)
+                    val shape = RoundedCornerShape(1.dp)
                     Box(
-                        Modifier.fillMaxSize().wrapContentSize(Alignment.BottomStart)
-                            .offset(x = p.left).width(p.right - p.left).height(3.dp).background(light, RoundedCornerShape(2.dp)),
+                        if (focused) line.background(light, shape) else line.background(scheme.primary, shape),
                     )
                 }
             },
         ) {
             tabs.forEachIndexed { i, t ->
-                // Light on the dark page, the tab shown brightest (the split light under it); focused, white on the pill.
+                val toNav = if (i == 0 && nav != null) Modifier.focusProperties { start = nav } else Modifier
                 Tab(
-                    selected = i == tab, onFocus = { onTab(i) }, onClick = { onTab(i) }, modifier = Modifier.tvItem("$TAG_LIBRARY/tab/$i", entry = i == tab),
+                    selected = i == tab, onFocus = { onTab(i) }, onClick = { onTab(i) }, modifier = toNav.tvItem("$TAG_LIBRARY/tab/$i", entry = i == tab),
                     colors = androidx.tv.material3.TabDefaults.underlinedIndicatorTabColors(
-                        contentColor = MaterialTheme.colorScheme.onSurfaceVariant, selectedContentColor = MaterialTheme.colorScheme.onSurface,
-                        focusedContentColor = MaterialTheme.colorScheme.onSurface, focusedSelectedContentColor = MaterialTheme.colorScheme.onSurface,
+                        contentColor = scheme.onSurfaceVariant, selectedContentColor = scheme.primary,
+                        focusedContentColor = scheme.onSurface, focusedSelectedContentColor = scheme.onSurface,
                     ),
                 ) {
-                    Text(t, Modifier.padding(horizontal = 16.dp, vertical = 8.dp), style = MaterialTheme.typography.titleMedium)
+                    Text(t, Modifier.padding(horizontal = 14.dp, vertical = 8.dp), style = MaterialTheme.typography.titleSmall)
                 }
             }
         }
-        Spacer(Modifier.height(24.dp))
+        Spacer(Modifier.height(20.dp))
         if (items.isEmpty() && empty != null) {
             Box(Modifier.fillMaxSize().padding(end = 48.dp, bottom = 48.dp).testTag("$TAG_LIBRARY/empty")) { empty() }
             return@Column
         }
         LazyVerticalGrid(
-            GridCells.Adaptive(132.dp),
+            GridCells.Adaptive(140.dp),
             Modifier.fillMaxSize().rememberedFocus().testTag("$TAG_LIBRARY/grid"),
             contentPadding = PaddingValues(end = 48.dp, top = 6.dp, bottom = 48.dp),
-            horizontalArrangement = Arrangement.spacedBy(24.dp),
-            verticalArrangement = Arrangement.spacedBy(24.dp),
+            horizontalArrangement = Arrangement.spacedBy(20.dp),
+            verticalArrangement = Arrangement.spacedBy(22.dp),
         ) {
             itemsIndexed(items) { i, item ->
-                TvCard(item.art, item.title, item.subtitle, { onItem(item) }, Modifier.tvItem("$TAG_LIBRARY/grid/$i"), round = item.kind == TvItem.Kind.ARTIST, width = 132.dp)
+                TvCard(item.art, item.title, item.subtitle, { onItem(item) }, Modifier.tvItem("$TAG_LIBRARY/grid/$i"), round = item.kind == TvItem.Kind.ARTIST, width = 140.dp)
             }
         }
     }
@@ -333,49 +352,70 @@ fun TvCollectionScreen(
         }
         .focusProperties { songFocus[entry()]?.let { down = it } }
     Box(modifier.fillMaxSize()) {
-    TvPictureBackdrop(art)
-    Row(Modifier.fillMaxSize().padding(TvSafe).testTag(TAG_COLLECTION)) {
-        Column(Modifier.width(300.dp)) {
-            Artwork(art, Modifier.size(300.dp), shape = RoundedCornerShape(16.dp), size = 720)
-            Spacer(Modifier.height(20.dp))
-            Text(title, style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.SemiBold), color = scheme.onBackground, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            Text(details, style = MaterialTheme.typography.bodyLarge, color = scheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            Spacer(Modifier.height(20.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                TvButton(tr(R.string.widget_play), onPlay, enterSongs.tvItem("$TAG_COLLECTION/play", entry = true), icon = PrismIcons.Play, primary = true)
-                TvButton(tr(R.string.shuffle), onShuffle, enterSongs.tvItem("$TAG_COLLECTION/shuffle"), icon = PrismIcons.Shuffle)
+        TvPictureBackdrop(art)
+        Row(
+            Modifier.fillMaxSize().padding(TvSafe).testTag(TAG_COLLECTION),
+            horizontalArrangement = Arrangement.spacedBy(22.dp),
+        ) {
+            Column(Modifier.width(306.dp).fillMaxHeight().background(scheme.surface, TvShapes.panel).padding(18.dp)) {
+                Artwork(
+                    art,
+                    Modifier.weight(1f, fill = false).sizeIn(maxWidth = 218.dp, maxHeight = 218.dp).aspectRatio(1f),
+                    shape = TvShapes.art,
+                    size = 544,
+                )
+                Spacer(Modifier.height(18.dp))
+                Text(title, style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.SemiBold), color = scheme.onSurface, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                if (details.isNotBlank()) {
+                    Spacer(Modifier.height(4.dp))
+                    Text(details, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                }
+                Spacer(Modifier.height(18.dp))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    TvButton(
+                        tr(R.string.widget_play), onPlay, Modifier.weight(1f).then(enterSongs).tvItem("$TAG_COLLECTION/play", entry = true),
+                        icon = PrismIcons.Play, primary = true,
+                    )
+                    TvButton(
+                        tr(R.string.shuffle), onShuffle, Modifier.weight(1f).then(enterSongs).tvItem("$TAG_COLLECTION/shuffle"),
+                        icon = PrismIcons.Shuffle,
+                    )
+                }
             }
-        }
-        Spacer(Modifier.width(48.dp))
-        LazyColumn(
-            Modifier.weight(1f).focusProperties {
-                onEnter = {
-                    if (byDpad() && songs.isNotEmpty()) {
-                        val index = entry()
-                        if (!focusSong(index)) {
-                            cancelFocusChange()
-                            scrollToSong(index)
+            Column(Modifier.weight(1f).fillMaxHeight().background(scheme.surface, TvShapes.panel).padding(horizontal = 16.dp, vertical = 14.dp)) {
+                TvRowTitle(tr(R.string.songs), Modifier.padding(start = 8.dp))
+                LazyColumn(
+                    Modifier.fillMaxWidth().weight(1f).focusProperties {
+                        onEnter = {
+                            if (byDpad() && songs.isNotEmpty()) {
+                                val index = entry()
+                                if (!focusSong(index)) {
+                                    cancelFocusChange()
+                                    scrollToSong(index)
+                                }
+                            }
                         }
+                    }.focusGroup().testTag("$TAG_COLLECTION/songs"),
+                    state = list,
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                    contentPadding = PaddingValues(vertical = 3.dp),
+                ) {
+                    itemsIndexed(songs) { i, s ->
+                        val requester = remember { FocusRequester() }
+                        DisposableEffect(i, requester) {
+                            songFocus[i] = requester
+                            onDispose { songFocus.remove(i, requester) }
+                        }
+                        TvSongRow(
+                            s.title, s.artist, s.length, { onSong(i) },
+                            Modifier.focusRequester(requester)
+                                .onFocusChanged { if (it.isFocused) last.intValue = i }.tvItem("$TAG_COLLECTION/song/$i"),
+                            number = i + 1, playing = i == playing,
+                        )
                     }
                 }
-            }.focusGroup().testTag("$TAG_COLLECTION/songs"),
-            state = list, verticalArrangement = Arrangement.spacedBy(2.dp),
-        ) {
-            itemsIndexed(songs) { i, s ->
-                val requester = remember { FocusRequester() }
-                DisposableEffect(i, requester) {
-                    songFocus[i] = requester
-                    onDispose { songFocus.remove(i, requester) }
-                }
-                TvSongRow(
-                    s.title, s.artist, s.length, { onSong(i) },
-                    Modifier.focusRequester(requester)
-                        .onFocusChanged { if (it.isFocused) last.intValue = i }.tvItem("$TAG_COLLECTION/song/$i"),
-                    number = i + 1, playing = i == playing,
-                )
             }
         }
-    }
     }
 }
 
@@ -405,30 +445,35 @@ fun TvArtistScreen(
 ) {
     val scheme = MaterialTheme.colorScheme
     Box(modifier.fillMaxSize()) {
-    TvPictureBackdrop(art)
-    LazyColumn(
-        Modifier.fillMaxSize().testTag(TAG_ARTIST),
-        contentPadding = PaddingValues(top = 27.dp, bottom = 48.dp),
-        verticalArrangement = Arrangement.spacedBy(24.dp),
-    ) {
-        item {
-            Row(Modifier.padding(horizontal = 48.dp), verticalAlignment = Alignment.CenterVertically) {
-                Artwork(art, Modifier.size(200.dp), shape = CircleShape, size = 544, placeholderIcon = PrismIcons.Person)
-                Spacer(Modifier.width(36.dp))
-                Column {
-                    Text(name, style = MaterialTheme.typography.displayMedium.copy(fontWeight = FontWeight.SemiBold), color = scheme.onBackground, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    if (details != null) Text(details, style = MaterialTheme.typography.titleMedium, color = scheme.onSurfaceVariant)
-                    Spacer(Modifier.height(18.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                        TvButton(tr(R.string.widget_play), onPlay, Modifier.tvItem("$TAG_ARTIST/play", entry = true), icon = PrismIcons.Play, primary = true)
-                        TvButton(tr(R.string.shuffle), onShuffle, Modifier.tvItem("$TAG_ARTIST/shuffle"), icon = PrismIcons.Shuffle)
-                        TvButton(tr(R.string.tv_radio), onRadio, Modifier.tvItem("$TAG_ARTIST/radio"), icon = PrismIcons.Radio)
+        TvPictureBackdrop(art)
+        LazyColumn(
+            Modifier.fillMaxSize().testTag(TAG_ARTIST),
+            contentPadding = PaddingValues(top = 30.dp, bottom = 48.dp),
+            verticalArrangement = Arrangement.spacedBy(24.dp),
+        ) {
+            item(contentType = "artist") {
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 48.dp).background(scheme.surface, TvShapes.panel).padding(22.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(28.dp),
+                ) {
+                    Artwork(art, Modifier.size(164.dp), shape = CircleShape, size = 544, placeholderIcon = PrismIcons.Person)
+                    Column(Modifier.weight(1f)) {
+                        Text(name, style = MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.SemiBold), color = scheme.onSurface, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        if (!details.isNullOrBlank()) Text(details, style = MaterialTheme.typography.titleMedium, color = scheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        Spacer(Modifier.height(14.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            TvButton(tr(R.string.widget_play), onPlay, Modifier.tvItem("$TAG_ARTIST/play", entry = true), icon = PrismIcons.Play, primary = true)
+                            TvButton(tr(R.string.shuffle), onShuffle, Modifier.tvItem("$TAG_ARTIST/shuffle"), icon = PrismIcons.Shuffle)
+                            TvButton(tr(R.string.tv_radio), onRadio, Modifier.tvItem("$TAG_ARTIST/radio"), icon = PrismIcons.Radio)
+                        }
                     }
                 }
             }
+            itemsIndexed(shelves, contentType = { _, _ -> "shelf" }) { r, shelf ->
+                TvShelfRow(shelf, { i -> onItem(r, i) }, "$TAG_ARTIST/row$r")
+            }
         }
-        itemsIndexed(shelves) { r, shelf -> TvShelfRow(shelf, { i -> onItem(r, i) }, "$TAG_ARTIST/row$r") }
-    }
     }
 }
 
@@ -439,7 +484,10 @@ fun TvArtistScreen(
 @Composable
 fun TvLibraryEmpty(signedIn: Boolean, onSignIn: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
-    Column(Modifier.padding(top = 24.dp).width(640.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+    Column(
+        Modifier.widthIn(max = 520.dp).fillMaxWidth().background(scheme.surface, TvShapes.panel).padding(18.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
         Text(
             tr(if (signedIn) R.string.nothing_here_yet else R.string.tv_library_signed_out),
             style = MaterialTheme.typography.titleLarge, color = scheme.onSurfaceVariant,
@@ -448,6 +496,7 @@ fun TvLibraryEmpty(signedIn: Boolean, onSignIn: () -> Unit) {
     }
 }
 
+private val SEARCH_FIELD_SHAPE = RoundedCornerShape(14.dp)
 const val TAG_SEARCH = "tv_search"
 const val TAG_LIBRARY = "tv_library"
 const val TAG_COLLECTION = "tv_collection"

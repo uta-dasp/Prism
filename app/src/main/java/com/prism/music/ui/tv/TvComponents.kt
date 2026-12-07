@@ -1,6 +1,5 @@
 package com.prism.music.ui.tv
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
@@ -42,8 +41,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.zIndex
-import androidx.tv.material3.Border
 import androidx.tv.material3.Button
 import androidx.tv.material3.ButtonDefaults
 import androidx.tv.material3.Icon
@@ -59,24 +56,27 @@ import com.prism.music.ui.components.Artwork
 import com.prism.music.ui.theme.PrismIcons
 
 /*
- * Prism TV's pieces (1.8.0): every TV screen is made of these, so focus looks and behaves the same everywhere. Prism's
- * look (TvLook): frosted glass at rest; what has focus grows a little, fills white and gets the split light round it
- * (the one thing that looks picked, seen from across a room). No glow or blur: cheap on slow TVs.
+ * Shared remote controls use a crisp outline and a quiet surface for focus. Artwork stays the main visual on shelves.
  */
 
 /**
  * A row of cards' padding: the screen's 48 dp margin inside the row (so the first card's focus growth isn't cut off
  * at the row's edge), and room above and below for it.
  */
-val TvRowPadding = PaddingValues(start = 48.dp, end = 48.dp, top = 12.dp, bottom = 12.dp)
+val TvRowPadding = PaddingValues(start = 48.dp, end = 48.dp, top = 10.dp, bottom = 10.dp)
 
 /** How much a focused card grows. */
-private const val FOCUS_SCALE = 1.08f
+private const val FOCUS_SCALE = 1.04f
 
 /** A row's title (Quick picks, Your mixes…), above its cards. */
 @Composable
 fun TvRowTitle(text: String, modifier: Modifier = Modifier) {
-    Text(text, modifier.padding(bottom = 12.dp), style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Medium), color = MaterialTheme.colorScheme.onSurface)
+    Text(
+        text,
+        modifier.padding(bottom = 6.dp),
+        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold),
+        color = MaterialTheme.colorScheme.onSurface,
+    )
 }
 
 /**
@@ -99,11 +99,11 @@ fun TvCard(
     val pressed = interaction.collectIsPressedAsState()
     var focused by remember { mutableStateOf(false) }
     val focusBorder = if (focused) Modifier.border(TV_RING, tvRing(), shape) else Modifier
+    val scheme = MaterialTheme.colorScheme
     Column(Modifier.width(width)) {
         // Apply the focus scale to the artwork layer without animating the card's placement or clipping it twice.
         Box(
             modifier.fillMaxWidth().aspectRatio(1f)
-                .zIndex(if (focused) 1f else 0f)
                 .graphicsLayer {
                     val scale = if (focused && !pressed.value) FOCUS_SCALE else 1f
                     scaleX = scale
@@ -120,28 +120,37 @@ fun TvCard(
         ) {
             Artwork(art, Modifier.fillMaxSize(), shape = shape, size = 360)
         }
-        Spacer(Modifier.height(10.dp))
-        Text(title, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Spacer(Modifier.height(8.dp))
+        Text(
+            title,
+            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+            color = if (focused) scheme.primary else scheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
 /**
- * A labeled button (Play, Shuffle, Sign in with your phone…) on frosted glass; [primary] is the screen's main action,
- * its label in the accent. Focused it fills white with the split light round it: one thing looks picked, never two.
+ * A labeled button such as Play or Shuffle. [primary] gives the screen's main action its accent fill.
  */
 @Composable
 fun TvButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, icon: ImageVector? = null, primary: Boolean = false) {
     val scheme = MaterialTheme.colorScheme
+    val shape = TvShapes.card
     Button(
         onClick = onClick,
         modifier = modifier,
-        scale = ButtonDefaults.scale(focusedScale = 1.05f),
+        scale = ButtonDefaults.scale(focusedScale = 1f),
+        shape = ButtonDefaults.shape(shape),
         colors = ButtonDefaults.colors(
-            containerColor = TvGlassFill, contentColor = if (primary) scheme.primary else scheme.onSurface,
-            focusedContainerColor = scheme.onSurface, focusedContentColor = scheme.surface,
+            containerColor = if (primary) scheme.primaryContainer else scheme.surfaceVariant,
+            contentColor = if (primary) scheme.onPrimaryContainer else scheme.onSurface,
+            focusedContainerColor = scheme.onSurface,
+            focusedContentColor = scheme.surface,
         ),
-        border = ButtonDefaults.border(focusedBorder = tvFocusBorder(CircleShape, TV_RING_THIN)),
+        border = ButtonDefaults.border(focusedBorder = tvFocusBorder(shape, TV_RING_THIN)),
         contentPadding = ButtonDefaults.ButtonWithIconContentPadding,
     ) {
         if (icon != null) {
@@ -153,7 +162,7 @@ fun TvButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, i
 }
 
 /**
- * A round icon button (the player's controls); [big] is play/pause, on a frosted disc with the phone's play ring round
+ * A round icon button (the player's controls); [big] is play/pause, with the phone's play ring round
  * it (Settings → the ring on the play button). Focused, it fills white with the split light round it. [label] is what
  * TalkBack reads.
  */
@@ -166,10 +175,10 @@ fun TvIconButton(icon: ImageVector, label: String, onClick: () -> Unit, modifier
     IconButton(
         onClick = onClick,
         modifier = modifier.size(size).then(if (ring) Modifier.border(TV_RING_THIN, light, CircleShape) else Modifier),
-        scale = IconButtonDefaults.scale(focusedScale = 1.1f),
+        scale = IconButtonDefaults.scale(focusedScale = 1f),
         colors = IconButtonDefaults.colors(
-            containerColor = if (big) TvGlassFill else Color.Transparent,
-            contentColor = if (on) scheme.primary else scheme.onSurface,
+            containerColor = if (big) scheme.primaryContainer else if (on) scheme.surfaceVariant else Color.Transparent,
+            contentColor = if (big) scheme.onPrimaryContainer else if (on) scheme.primary else scheme.onSurface,
             focusedContainerColor = scheme.onSurface, focusedContentColor = scheme.surface,
         ),
         border = IconButtonDefaults.border(focusedBorder = tvFocusBorder(CircleShape, TV_RING_THIN)),
@@ -204,12 +213,16 @@ fun TvSongRow(
         onLongClick = onLongClick,
         modifier = modifier,
         interactionSource = interaction,
-        scale = ListItemDefaults.scale(focusedScale = 1.02f),
+        scale = ListItemDefaults.scale(focusedScale = 1f),
         shape = ListItemDefaults.shape(TvShapes.card),
         colors = ListItemDefaults.colors(
-            containerColor = Color.Transparent, selectedContainerColor = TvGlassFill, selectedContentColor = scheme.onSurface,
-            focusedContainerColor = scheme.onSurface, focusedContentColor = scheme.surface,
-            focusedSelectedContainerColor = scheme.onSurface, focusedSelectedContentColor = scheme.surface,
+            containerColor = Color.Transparent,
+            selectedContainerColor = scheme.primaryContainer,
+            selectedContentColor = scheme.onPrimaryContainer,
+            focusedContainerColor = scheme.surfaceVariant,
+            focusedContentColor = scheme.onSurface,
+            focusedSelectedContainerColor = scheme.primaryContainer,
+            focusedSelectedContentColor = scheme.onPrimaryContainer,
         ),
         border = ListItemDefaults.border(focusedBorder = tvFocusBorder(TvShapes.card, TV_RING_THIN)),
         leadingContent = when {
@@ -233,8 +246,8 @@ fun TvProgress(fraction: Float, played: String, total: String, modifier: Modifie
     val scheme = MaterialTheme.colorScheme
     val light = tvLight()
     Column(modifier) {
-        Box(Modifier.fillMaxWidth().height(6.dp).clip(CircleShape).background(scheme.onSurface.copy(alpha = 0.18f))) {
-            Box(Modifier.fillMaxWidth(fraction.coerceIn(0f, 1f)).height(6.dp).clip(CircleShape).background(light))
+        Box(Modifier.fillMaxWidth().height(4.dp).clip(CircleShape).background(scheme.onSurface.copy(alpha = 0.18f))) {
+            Box(Modifier.fillMaxWidth(fraction.coerceIn(0f, 1f)).height(4.dp).clip(CircleShape).background(light))
         }
         Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) {
             Text(played, style = MaterialTheme.typography.labelLarge, color = scheme.onSurfaceVariant)

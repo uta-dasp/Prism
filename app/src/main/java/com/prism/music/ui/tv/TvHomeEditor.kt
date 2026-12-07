@@ -8,6 +8,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -40,6 +41,7 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.Icon
@@ -106,18 +108,19 @@ fun TvHomeEditorScreen(
         }
     }
     Column(
-        modifier.fillMaxSize().padding(start = 48.dp, end = 48.dp, top = 27.dp).testTag(TAG_HOME_EDITOR)
+        modifier.fillMaxSize().padding(TvSafe).testTag(TAG_HOME_EDITOR)
             .focusProperties { onEnter = { firstRow.requestFocus() } }.focusGroup()
             .onPreviewKeyEvent { if (it.type == KeyEventType.KeyDown) touched = true; false },
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text(tr(R.string.customize_home), style = MaterialTheme.typography.headlineMedium, color = scheme.onBackground)
-                Spacer(Modifier.height(6.dp))
+                Text(tr(R.string.customize_home), style = MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.SemiBold), color = scheme.onBackground)
+                Spacer(Modifier.height(8.dp))
                 val moved = rows.firstOrNull { it.key == moving }
                 Text(
                     if (moved != null) tr(R.string.tv_home_moving, moved.title) else tr(R.string.tv_home_editor_how),
-                    style = MaterialTheme.typography.bodyLarge, color = scheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = if (moved != null) scheme.primary else scheme.onSurfaceVariant,
                     modifier = Modifier.testTag("$TAG_HOME_EDITOR/how"),
                 )
             }
@@ -126,10 +129,11 @@ fun TvHomeEditorScreen(
         }
         Spacer(Modifier.height(20.dp))
         LazyColumn(
-            Modifier.weight(1f).fillMaxWidth().rememberedFocus().testTag("$TAG_HOME_EDITOR/list"),
+            Modifier.weight(1f).fillMaxWidth().tvGlass(TvShapes.panel, scheme.surface)
+                .padding(horizontal = 12.dp).rememberedFocus().testTag("$TAG_HOME_EDITOR/list"),
             state = list,
-            contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 27.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+            contentPadding = PaddingValues(vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             items(rows, key = { it.key }) { r ->
                 val isMoving = r.key == movingNow.value
@@ -190,11 +194,11 @@ fun TvHomeEditorScreen(
                             .focusRequester(rowFocus).onFocusChanged { if (it.isFocused) { onButton = false; focused = true } else if (!onButton) focused = false }
                             .tvItem("$TAG_HOME_EDITOR/row/${r.key}", entry = r.key == firstKey),
                         leadingContent = { Icon(if (isMoving) PrismIcons.SwapVertical else if (r.shown) PrismIcons.Visible else PrismIcons.Hidden, null, Modifier.size(22.dp)) },
-                        headlineContent = { Text(r.title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                        headlineContent = { Text(r.title, maxLines = 2, overflow = TextOverflow.Ellipsis) },
                         supportingContent = { Text(tr(if (r.shown) R.string.shown else R.string.hidden), maxLines = 1) },
                         trailingContent = { Switch(checked = r.shown, onCheckedChange = null) },
                         colors = ListItemDefaults.colors(
-                            containerColor = Color.Transparent, selectedContainerColor = TvGlassFill, selectedContentColor = scheme.onSurface,
+                            containerColor = Color.Transparent, selectedContainerColor = scheme.primary.copy(alpha = 0.12f), selectedContentColor = scheme.onSurface,
                             focusedContainerColor = scheme.onSurface, focusedContentColor = scheme.surface,
                             focusedSelectedContainerColor = scheme.onSurface, focusedSelectedContentColor = scheme.surface,
                         ),

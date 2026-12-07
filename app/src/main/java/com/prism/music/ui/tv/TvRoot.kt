@@ -1,15 +1,22 @@
 package com.prism.music.ui.tv
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
@@ -23,20 +30,26 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.foundation.focusGroup
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.Icon
 import androidx.tv.material3.MaterialTheme
-import androidx.tv.material3.NavigationDrawer
-import androidx.tv.material3.NavigationDrawerItem
+import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
 import com.prism.music.R
 import com.prism.music.data.model.BrowseItem
 import com.prism.music.tr
+import com.prism.music.ui.components.Artwork
 import com.prism.music.ui.theme.PrismIcons
 import kotlinx.coroutines.launch
 
@@ -98,8 +111,8 @@ class TvNav(private val stack: SnapshotStateList<TvRoute>, private val memory: T
 }
 
 /**
- * Prism TV's shell (1.8.0): the side navigation (it opens wide while it has focus) and the place picked in it, with
- * pages (the player, an album…) opened over them. Back closes a page, then goes to Home from another place; Back on
+ * The navigation rail and the place picked in it, with pages (the player, an album…) opened over them.
+ * Back closes a page, then goes to Home from another place; Back on
  * Home leaves Prism, and the music plays on. Each page keeps its scroll and the item that had focus.
  */
 @Composable
@@ -182,7 +195,7 @@ fun TvRoot(link: kotlinx.coroutines.flow.MutableStateFlow<android.net.Uri?> = re
 /**
  * The side navigation beside a top-level place's [content]. [focusNav]: focus opens on the picked place's item (while
  * a place has nothing to focus yet); otherwise the place's own first item takes it. While something plays ([now]) it
- * ends with "Now playing" (its cover, and its title when open), the way back to the player from any place.
+ * ends with "Now playing" and the song's cover, the way back to the player from any place.
  */
 @Composable
 fun TvNavFrame(
@@ -195,74 +208,86 @@ fun TvNavFrame(
     content: @Composable () -> Unit,
 ) {
     // Entering the navigation (Left from a place) lands on the place being shown.
-    val current = remember { androidx.compose.ui.focus.FocusRequester() }
+    val current = remember { FocusRequester() }
     val scheme = MaterialTheme.colorScheme
-    val light = tvLight()
-    val itemColors = androidx.tv.material3.NavigationDrawerItemDefaults.colors(
-        containerColor = androidx.compose.ui.graphics.Color.Transparent, contentColor = scheme.onSurfaceVariant,
-        selectedContainerColor = TvGlassFill, selectedContentColor = scheme.onSurface,
-        focusedContainerColor = scheme.onSurface, focusedContentColor = scheme.surface,
-        focusedSelectedContainerColor = scheme.onSurface, focusedSelectedContentColor = scheme.surface,
-    )
-    val itemBorder = androidx.tv.material3.NavigationDrawerItemDefaults.border(focusedBorder = tvFocusBorder(androidx.compose.foundation.shape.CircleShape, TV_RING_THIN))
-    Box(Modifier.fillMaxSize()) {
-        // Over the place (a scrim behind it while open), not beside it: the place isn't laid out again on every frame of
-        // the navigation opening and closing.
-        androidx.tv.material3.ModalNavigationDrawer(
-            scrimBrush = androidx.compose.ui.graphics.SolidColor(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.45f)),
-            drawerContent = {
-                // Its own focus key: moving through it never counts as focus inside a place.
-                CompositionLocalProvider(LocalTvScreen provides NAV_SCREEN) {
-                    Column(
-                        // Dark glass all the way across (open, it lies over the place: the place mustn't show through its names).
-                        Modifier.fillMaxHeight()
-                            .background(TvPanelFill.copy(alpha = 1f))
-                            .padding(vertical = TV_SAFE_V, horizontal = 12.dp).selectableGroup()
-                            .focusRestorerTo(current).testTag(TAG_NAV),
-                        verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
-                    ) {
-                        for (s in TvSection.entries) {
-                            NavigationDrawerItem(
-                                selected = section == s,
-                                onClick = { onSection(s) },
-                                leadingContent = { Icon(s.icon(), contentDescription = null) },
-                                colors = itemColors,
-                                border = itemBorder,
-                                // Where you are: the split light's mark at its edge (as the phone's tab bar).
-                                modifier = (if (s == section) Modifier.focusRequester(current) else Modifier)
-                                    .tvCurrentMark(s == section, light)
-                                    .tvItem("$TAG_NAV/${s.name}", entry = focusNav && s == section),
-                            ) { Text(s.label()) }
-                        }
-                        if (now != null) {
-                            androidx.compose.foundation.layout.Spacer(Modifier.padding(top = 16.dp))
-                            // Reddit (1.8.1): the song's title was cut off at the bottom here. The item leaves its two
-                            // lines 32 dp (its height less its padding), so they're sized to that, whatever the text size.
-                            val density = androidx.compose.ui.platform.LocalDensity.current
-                            val body = MaterialTheme.typography.bodyMedium
-                            fun line(size: androidx.compose.ui.unit.Dp, height: androidx.compose.ui.unit.Dp) = with(density) {
-                                body.copy(fontSize = size.toSp(), lineHeight = height.toSp(), platformStyle = androidx.compose.ui.text.PlatformTextStyle(includeFontPadding = false))
-                            }
-                            NavigationDrawerItem(
-                                selected = false,
-                                onClick = onNowPlaying,
-                                colors = itemColors,
-                                border = itemBorder,
-                                leadingContent = {
-                                    com.prism.music.ui.components.Artwork(
-                                        now.second, Modifier.size(28.dp), shape = androidx.compose.foundation.shape.RoundedCornerShape(6.dp), size = 96,
-                                    )
-                                },
-                                supportingContent = { Text(now.first, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, style = line(11.dp, 14.dp)) },
-                                modifier = Modifier.tvItem(TAG_NAV_NOW),
-                            ) { Text(tr(R.string.now_playing), maxLines = 1, style = line(14.dp, 16.dp)) }
-                        }
+    Row(Modifier.fillMaxSize()) {
+        // A fixed-width rail keeps all destinations readable and leaves the browsing viewport in place during focus moves.
+        CompositionLocalProvider(LocalTvScreen provides NAV_SCREEN) {
+            Column(
+                Modifier.width(TV_RAIL).fillMaxHeight().background(scheme.surface)
+                    .padding(start = 20.dp, end = 12.dp, top = TV_SAFE_V, bottom = TV_SAFE_V)
+                    .focusRestorerTo(current).testTag(TAG_NAV),
+            ) {
+                Row(
+                    Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Image(painterResource(R.drawable.ic_launcher_foreground), null, Modifier.size(33.dp))
+                    Text(tr(R.string.app_name), style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold), color = scheme.onSurface)
+                }
+                Column(
+                    Modifier.weight(1f).selectableGroup(),
+                    verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
+                ) {
+                    for (destination in TvSection.entries) {
+                        val active = destination == section
+                        TvRailItem(
+                            destination.label(), onClick = { onSection(destination) }, active = active,
+                            modifier = (if (active) Modifier.focusRequester(current) else Modifier)
+                                .tvItem("$TAG_NAV/${destination.name}", entry = focusNav && active),
+                            icon = { Icon(destination.icon(), contentDescription = null, Modifier.size(21.dp)) },
+                        )
                     }
                 }
-            },
-            // The place starts beside the closed navigation's icons.
-            content = { Box(Modifier.fillMaxSize().padding(start = TV_RAIL)) { CompositionLocalProvider(LocalTvNavFocus provides current) { content() } } },
-        )
+                if (now != null) TvRailItem(
+                    tr(R.string.now_playing), onClick = onNowPlaying, modifier = Modifier.tvItem(TAG_NAV_NOW), subtitle = now.first,
+                    icon = { Artwork(now.second, Modifier.size(26.dp), shape = RoundedCornerShape(5.dp), size = 96) },
+                )
+            }
+        }
+        Box(Modifier.width(1.dp).fillMaxHeight().background(scheme.borderVariant))
+        Box(Modifier.weight(1f).fillMaxHeight()) {
+            CompositionLocalProvider(LocalTvNavFocus provides current) { content() }
+        }
+    }
+}
+
+@Composable
+private fun TvRailItem(
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    active: Boolean = false,
+    subtitle: String? = null,
+    icon: @Composable () -> Unit,
+) {
+    val scheme = MaterialTheme.colorScheme
+    val shape = RoundedCornerShape(10.dp)
+    Surface(
+        onClick = onClick,
+        modifier = modifier.fillMaxWidth().semantics { selected = active },
+        shape = ClickableSurfaceDefaults.shape(shape),
+        colors = ClickableSurfaceDefaults.colors(
+            containerColor = if (active) scheme.primary.copy(alpha = 0.14f) else scheme.surface,
+            contentColor = if (active) scheme.primary else scheme.onSurfaceVariant,
+            focusedContainerColor = scheme.onSurface,
+            focusedContentColor = scheme.surface,
+        ),
+        border = ClickableSurfaceDefaults.border(focusedBorder = tvFocusBorder(shape, TV_RING_THIN)),
+        scale = ClickableSurfaceDefaults.scale(focusedScale = 1f, pressedScale = 1f),
+    ) {
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = 44.dp).padding(horizontal = 9.dp, vertical = 3.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            icon()
+            Column(Modifier.weight(1f)) {
+                Text(label, style = MaterialTheme.typography.labelLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
     }
 }
 
@@ -287,8 +312,7 @@ private fun TvPlace(section: TvSection, nav: TvNav, onSection: (TvSection) -> Un
 }
 
 private val TV_SAFE_V = 27.dp
-/** The closed navigation's width (its icons and their margins): where the places start. */
-private val TV_RAIL = 80.dp
+private val TV_RAIL = 148.dp
 /** Whether the TV's welcome (sign in with the phone) shows now: once per TV, and only signed out. */
 fun tvWelcomeDue(welcomed: Boolean, signedIn: Boolean): Boolean = !welcomed && !signedIn
 
