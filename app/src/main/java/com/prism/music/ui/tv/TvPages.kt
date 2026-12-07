@@ -137,13 +137,11 @@ fun TvHomePlace(nav: TvNav, onSearch: () -> Unit) {
         TvHomeLayout.arrange(settings.tv.homeLayout, tvAllRows(own.map { it.row } + youtube), phoneLayout, settings.autoAddSections)
     }
     val rows = arranged.rows
-    // The song only, not its progress (which moves twice a second): Home's rows aren't worked out again as it plays;
-    // only the hero, which shows the progress, follows it (TvHomeNow below).
+    // Keep the progress collector inside the lazy hero item. Browsing shelves doesn't need playback ticks.
     val playingSong by c.player.currentSong.collectAsState()
     // What Home shows, for the editor's Up and Down.
     val heroOn = arranged.heroAt >= 0 && playingSong != null
     LaunchedEffect(arranged, heroOn) { TvHomeOnHome.keys = arranged.rows.map { it.key }.toSet() + if (heroOn) setOf(TvHomeLayout.HERO) else emptySet() }
-    val accent = rememberTvAccent(playingSong?.thumbnail)
     // Updates on the TV (plan §2): the same banner and installer as the phone (Android asks once to allow installs).
     val update by c.updates.available.collectAsState()
     val progress by c.updates.progress.collectAsState()
@@ -154,8 +152,8 @@ fun TvHomePlace(nav: TvNav, onSearch: () -> Unit) {
     }
     // Made once per change of rows, not on each tick of the progress (or every row would redraw twice a second).
     val tvShelves = remember(rows) { rows.map { r -> TvShelf(r.title, r.items.map { it.toTvItem() }) } }
-    TvHomeNow { now -> TvHomeScreen(
-        greeting, now, tvShelves,
+    TvHomeScreen(
+        greeting, if (heroOn) ({ rememberTvNow(c) }) else null, tvShelves,
         onPlayPause = { c.player.togglePlay() },
         onOpenPlayer = { nav.go(TvRoute.Player) },
         onOpenLyrics = { nav.go(TvRoute.Lyrics) },
@@ -166,7 +164,6 @@ fun TvHomePlace(nav: TvNav, onSearch: () -> Unit) {
                 scope.launch { it() }
             }.let { ok -> if (!ok) Toast.makeText(context, tr(R.string.couldn_t_start, row.items[i].title), Toast.LENGTH_SHORT).show() }
         },
-        accent = accent,
         banner = update?.let { u ->
             {
                 TvUpdateBanner(
@@ -184,16 +181,7 @@ fun TvHomePlace(nav: TvNav, onSearch: () -> Unit) {
         onSearch = onSearch,
         heroAt = arranged.heroAt,
         onCustomize = { nav.go(TvRoute.HomeEditor) },
-    ) }
-}
-
-/**
- * What's playing, with its progress, for [content] alone: the progress moves twice a second, and only what's drawn
- * here is drawn again for it (the release check: Home's rows, with their offline checks, were worked out each time).
- */
-@Composable
-private fun TvHomeNow(content: @Composable (TvNow?) -> Unit) {
-    content(rememberTvNow(LocalContainer.current))
+    )
 }
 
 /**
@@ -385,12 +373,11 @@ fun TvCollectionPage(item: BrowseItem, nav: TvNav) {
         else { c.player.playQueue(songs, from, QueueSource(kind, p?.title ?: item.title, originId = item.id, page = item), shuffle = shuffle); nav.go(TvRoute.Player) }
     }
     val details = listOfNotNull(p?.subtitle?.takeIf { it.isNotBlank() }, p?.secondSubtitle?.takeIf { it.isNotBlank() }).joinToString(" · ").ifBlank { item.subtitle }
-    val accent = rememberTvAccent(p?.thumbnail ?: item.thumbnail)
     TvCollectionScreen(
         p?.title ?: item.title.ifBlank { tr(R.string.one_moment) }, details, p?.thumbnail ?: item.thumbnail,
         songs.map { s -> TvSong(s.id, s.title, s.artistText, if (s.isLive || s.durationSec <= 0) null else tvTime(s.durationSec * 1000L)) },
         onPlay = { play(0, false) }, onShuffle = { play(0, true) }, onSong = { i -> play(i, false) },
-        playing = songs.indexOfFirst { it.id == current?.id }, accent = accent,
+        playing = songs.indexOfFirst { it.id == current?.id },
     )
 }
 
@@ -406,7 +393,6 @@ fun TvArtistPage(id: String, nav: TvNav) {
     val p = page
     val shelves = p?.shelves.orEmpty().map { s -> s to s.items.filter { it !is com.prism.music.data.model.MoodItem } }.filter { it.second.isNotEmpty() }
     val fail = { Toast.makeText(context, tr(R.string.couldn_t_start, p?.name ?: ""), Toast.LENGTH_SHORT).show() }
-    val accent = rememberTvAccent(p?.thumbnail)
     TvArtistScreen(
         p?.name ?: tr(R.string.one_moment), p?.subscribers, p?.thumbnail,
         shelves.map { (s, items) -> TvShelf(s.title, items.map { it.toTvItem() }) },
@@ -421,6 +407,5 @@ fun TvArtistPage(id: String, nav: TvNav) {
             val (shelf, items) = shelves.getOrNull(r) ?: return@TvArtistScreen
             open(c, nav, items.getOrNull(i) ?: return@TvArtistScreen, items, i, shelf.title, radio = false) { scope.launch { it() } }
         },
-        accent = accent,
     )
 }

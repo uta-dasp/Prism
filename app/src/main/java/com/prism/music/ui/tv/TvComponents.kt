@@ -3,7 +3,10 @@ package com.prism.music.ui.tv
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,22 +24,27 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import androidx.tv.material3.Border
 import androidx.tv.material3.Button
 import androidx.tv.material3.ButtonDefaults
-import androidx.tv.material3.Card
-import androidx.tv.material3.CardDefaults
 import androidx.tv.material3.Icon
 import androidx.tv.material3.IconButton
 import androidx.tv.material3.IconButtonDefaults
@@ -86,16 +94,26 @@ fun TvCard(
     onLongClick: (() -> Unit)? = null,
 ) {
     val shape = if (round) CircleShape else TvShapes.card
+    val interaction = remember { MutableInteractionSource() }
+    val pressed = interaction.collectIsPressedAsState()
+    var focused by remember { mutableStateOf(false) }
+    val focusBorder = if (focused) Modifier.border(TV_RING, tvRing(), shape) else Modifier
     Column(Modifier.width(width)) {
-        Card(
-            onClick = onClick,
-            onLongClick = onLongClick,
-            modifier = modifier.fillMaxWidth().aspectRatio(1f),
-            shape = CardDefaults.shape(shape),
-            scale = CardDefaults.scale(focusedScale = FOCUS_SCALE),
-            border = CardDefaults.border(focusedBorder = tvFocusBorder(shape)),
-            // No fill of its own: the artwork's tile covers it (a whole card's area drawn twice per frame for nothing).
-            colors = CardDefaults.colors(containerColor = androidx.compose.ui.graphics.Color.Transparent),
+        // Apply the focus scale to the artwork layer without animating the card's placement or clipping it twice.
+        Box(
+            modifier.fillMaxWidth().aspectRatio(1f)
+                .zIndex(if (focused) 1f else 0f)
+                .graphicsLayer {
+                    val scale = if (focused && !pressed.value) FOCUS_SCALE else 1f
+                    scaleX = scale
+                    scaleY = scale
+                }
+                .then(focusBorder)
+                .onFocusChanged { focused = it.isFocused }
+                .combinedClickable(
+                    interactionSource = interaction, indication = null, role = Role.Button,
+                    onLongClick = onLongClick, onClick = onClick,
+                ),
         ) {
             Artwork(art, Modifier.fillMaxSize(), shape = shape, size = 360)
         }

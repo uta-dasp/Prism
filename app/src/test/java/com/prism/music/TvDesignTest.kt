@@ -226,7 +226,7 @@ class TvDesignTest {
                 Step("tv_home/row1/0", "↓", "Speed dial"),
                 Step("tv_nav/HOME", "← (from a row's start)", "the side navigation opens"),
             ),
-        ) { inShell(TvSection.HOME) { TvHomeScreen("Good evening", now, shelves, noop, noop, noop, { _, _ -> }, accent = Color(0xFF7C5CFF)) } }
+        ) { inShell(TvSection.HOME) { TvHomeScreen("Good evening", { now }, shelves, noop, noop, noop, { _, _ -> }) } }
 
         shoot(
             "home-idle", "Home, nothing playing, an update ready",
@@ -343,7 +343,7 @@ class TvDesignTest {
             "album", "An album or playlist",
             "Big cover, Play and Shuffle; the songs on the right. View and play only (editing stays on the phone).",
             listOf(Step("tv_collection/play", "opens here", ""), Step("tv_collection/shuffle", "→", ""), Step("tv_collection/song/0", "→", "the songs; ↑ ↓ through them")),
-        ) { TvCollectionScreen("Tidewater", "Mira Vale · Album · 2025 · 10 songs, 37 min", art(1), songs, noop, noop, {}, playing = 0, accent = Color(0xFFFF4D5E)) }
+        ) { TvCollectionScreen("Tidewater", "Mira Vale · Album · 2025 · 10 songs, 37 min", art(1), songs, noop, noop, {}, playing = 0) }
 
         shoot(
             "artist", "An artist",
@@ -356,7 +356,7 @@ class TvDesignTest {
                     TvShelf("Popular", items(80, TvItem.Kind.SONG, "Glass Horizon" to "312M plays", "Velvet Hours" to "98M plays", "Low Tide" to "54M plays", "Paper Moons" to "40M plays", "Coastline" to "22M plays")),
                     TvShelf("Albums", items(50, TvItem.Kind.ALBUM, "Tidewater" to "2025", "Glass" to "2023", "Live at the Pier" to "2024")),
                 ),
-                noop, noop, noop, { _, _ -> }, accent = Color(0xFF7C5CFF),
+                noop, noop, noop, { _, _ -> },
             )
         }
 
@@ -442,7 +442,7 @@ class TvDesignTest {
             "home-white", "Home in White light",
             "Settings → Colors → White light: the focus ring, progress line and marks in white; covers keep their color.",
             listOf(Step("tv_home/player", "opens here", "")),
-        ) { inShell(TvSection.HOME) { TvHomeScreen("Good evening", now, shelves, noop, noop, noop, { _, _ -> }, accent = Color(0xFF7C5CFF)) } }
+        ) { inShell(TvSection.HOME) { TvHomeScreen("Good evening", { now }, shelves, noop, noop, noop, { _, _ -> }) } }
         look = AppSettings()
 
         File(out, "design.json").writeText(Json { prettyPrint = true }.encodeToString(JsonArray.serializer(), JsonArray(shots)))

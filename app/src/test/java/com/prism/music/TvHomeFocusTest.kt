@@ -3,17 +3,25 @@ package com.prism.music
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.pressKey
 import com.prism.music.data.prefs.AppSettings
+import com.prism.music.ui.tv.LocalTvFocusMemory
 import com.prism.music.ui.tv.LocalTvScreen
 import com.prism.music.ui.tv.TAG_HOME
+import com.prism.music.ui.tv.TvFocusMemory
 import com.prism.music.ui.tv.TvHomeScreen
 import com.prism.music.ui.tv.TvItem
 import com.prism.music.ui.tv.TvShelf
 import com.prism.music.ui.tv.TvTheme
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -44,5 +52,30 @@ class TvHomeFocusTest {
         compose.waitUntil(5_000) { focusedOn("$TAG_HOME/search") }
         shelves = listOf(TvShelf("Quick picks", listOf(TvItem("a", "Song A", "Artist", null), TvItem("b", "Song B", "Artist", null))))
         compose.waitUntil(5_000) { focusedOn("$TAG_HOME/row0/0") }
+    }
+
+    @OptIn(ExperimentalTestApi::class)
+    @Test fun dpadSelectsTheFocusedCard() {
+        var picked: Pair<Int, Int>? = null
+        val shelves = listOf(TvShelf("Quick picks", listOf(
+            TvItem("a", "Song A", "Artist", null), TvItem("b", "Song B", "Artist", null),
+        )))
+        compose.setContent {
+            TvTheme(AppSettings()) {
+                CompositionLocalProvider(
+                    LocalTvScreen provides "section:HOME",
+                    LocalTvFocusMemory provides remember { TvFocusMemory() },
+                ) {
+                    TvHomeScreen("Good evening", null, shelves, {}, {}, {}, { row, index -> picked = row to index })
+                }
+            }
+        }
+        val first = "$TAG_HOME/row0/0"
+        val second = "$TAG_HOME/row0/1"
+        compose.waitUntil(5_000) { focusedOn(first) }
+        compose.onNode(hasTestTag(first), useUnmergedTree = true).performKeyInput { pressKey(Key.DirectionRight) }
+        compose.waitUntil(5_000) { focusedOn(second) }
+        compose.onNode(hasTestTag(second), useUnmergedTree = true).performKeyInput { pressKey(Key.DirectionCenter) }
+        compose.runOnIdle { assertEquals(0 to 1, picked) }
     }
 }

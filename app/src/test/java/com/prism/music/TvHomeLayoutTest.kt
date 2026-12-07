@@ -199,7 +199,7 @@ class TvHomeArrangedScreenTest {
                 com.prism.music.ui.tv.LocalTvScreen provides "section:HOME",
                 com.prism.music.ui.tv.LocalTvFocusMemory provides androidx.compose.runtime.remember { com.prism.music.ui.tv.TvFocusMemory() },
             ) {
-                com.prism.music.ui.tv.TvHomeScreen("Good evening", now, shelves, {}, {}, {}, { _, _ -> }, heroAt = heroAt, onCustomize = {})
+                com.prism.music.ui.tv.TvHomeScreen("Good evening", { now }, shelves, {}, {}, {}, { _, _ -> }, heroAt = heroAt, onCustomize = {})
             }
         }
     }

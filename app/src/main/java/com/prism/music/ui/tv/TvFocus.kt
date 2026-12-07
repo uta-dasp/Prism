@@ -103,13 +103,19 @@ fun Modifier.tvItem(tag: String, entry: Boolean = false): Modifier {
     val takes = if (left != null) left == tag else entry
     // The item left isn't there any more (the row changed): the screen's first item, so focus is never nowhere.
     val fallback = entry && left != null && left != tag
-    val requester = remember { FocusRequester() }
-    if (fallback) LaunchedEffect(screen) {
-        delay(RESTORE_WAIT_MS)
-        if (screen !in memory.landed) runCatching { requester.requestFocus() }
+    val onEntry = when {
+        takes -> this.entryFocus(screen)
+        fallback -> {
+            val requester = remember { FocusRequester() }
+            LaunchedEffect(screen) {
+                delay(RESTORE_WAIT_MS)
+                if (screen !in memory.landed) runCatching { requester.requestFocus() }
+            }
+            this.focusRequester(requester)
+        }
+        else -> this
     }
-    return (if (takes) this.entryFocus(screen) else this)
-        .focusRequester(requester)
+    return onEntry
         .onFocusChanged {
             if (it.isFocused) { memory.lastFocused[screen] = tag; memory.landed += screen }
         }

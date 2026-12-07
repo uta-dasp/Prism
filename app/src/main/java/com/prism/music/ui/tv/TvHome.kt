@@ -16,10 +16,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -56,19 +54,18 @@ fun Modifier.tvBackdrop(accent: Color?, base: Color): Modifier = drawBehind {
 /**
  * Home (TV): what's playing as a large hero at the top, then rows the remote moves through (Quick picks, Speed dial,
  * your mixes, recently played, YouTube's shelves). Focus opens on the hero's "Now playing" (or the first row's first
- * card when nothing plays); each row remembers its column.
+ * card when nothing plays); each row remembers its column. [now] reads playback state inside the hero item.
  */
 @Composable
 fun TvHomeScreen(
     greeting: String,
-    now: TvNow?,
+    now: (@Composable () -> TvNow?)?,
     shelves: List<TvShelf>,
     onPlayPause: () -> Unit,
     onOpenPlayer: () -> Unit,
     onOpenLyrics: () -> Unit,
     onItem: (row: Int, index: Int) -> Unit,
     modifier: Modifier = Modifier,
-    accent: Color? = null,
     banner: (@Composable () -> Unit)? = null,
     onSearch: (() -> Unit)? = null,
     /** Where the now-playing hero sits among [shelves] (0: on top, as it comes); -1: hidden (Customize Home). */
@@ -91,12 +88,8 @@ fun TvHomeScreen(
     // the 48 dp margins.
     // Keys that stay with each row (and card) as Home refreshes, so what's on screen isn't redrawn for nothing.
     val rowKeys = remember(shelves) { occurrenceKeys(shelves.map { it.title }) }
-    val list = rememberLazyListState()
-    // The list's items above the rows: the banner, and the greeting or the hero on top.
-    TvPrefetch(list, shelves, rowsBefore = (if (banner != null) 1 else 0) + (if (!heroShown || heroIndex == 0) 1 else 0))
     LazyColumn(
         modifier.fillMaxSize().testTag(TAG_HOME),
-        state = list,
         contentPadding = PaddingValues(top = 27.dp, bottom = 48.dp),
         verticalArrangement = Arrangement.spacedBy(22.dp),
     ) {
@@ -104,7 +97,9 @@ fun TvHomeScreen(
         // Focus opens on Home's first thing: the hero's "Now playing" when it's on top, else the first row's first card.
         val hero: @Composable () -> Unit = {
             Box(Modifier.padding(horizontal = 48.dp).testTag("$TAG_HOME/hero")) {
-                if (now != null) TvNowHero(now, onPlayPause, onOpenPlayer, onOpenLyrics, entry = heroIndex == 0)
+                now?.invoke()?.let { playing ->
+                    TvNowHero(playing, onPlayPause, onOpenPlayer, onOpenLyrics, entry = heroIndex == 0)
+                }
             }
         }
         if (!heroShown) item {
@@ -206,30 +201,4 @@ private const val HERO_ITEM = " hero"
 internal fun occurrenceKeys(titles: List<String>): List<String> {
     val seen = HashMap<String, Int>()
     return titles.map { t -> val n = seen.merge(t, 1, Int::plus) ?: 1; if (n == 1) t else "$t#$n" }
-}
-
-/** How many cards of a row ahead are fetched (a row's first screenful on a TV). */
-private const val PREFETCH_CARDS = 8
-
-/**
- * Fetches the next rows' pictures (at the size their cards draw them) as Home scrolls, so a row comes in with its
- * covers already there. [rowsBefore]: the list's items above the rows (the hero, a banner).
- */
-@Composable
-fun TvPrefetch(list: androidx.compose.foundation.lazy.LazyListState, shelves: List<TvShelf>, rowsBefore: Int) {
-    val context = androidx.compose.ui.platform.LocalContext.current
-    val px = with(androidx.compose.ui.platform.LocalDensity.current) { 132.dp.roundToPx() }
-    LaunchedEffect(list, shelves) {
-        val fetched = HashSet<Int>()
-        androidx.compose.runtime.snapshotFlow { list.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0 }.collect { last ->
-            val loader = coil3.SingletonImageLoader.get(context)
-            for (r in (last - rowsBefore + 1)..(last - rowsBefore + 2)) {
-                val shelf = shelves.getOrNull(r) ?: continue
-                if (!fetched.add(r)) continue
-                shelf.items.take(PREFETCH_CARDS).mapNotNull { it.art }.forEach { url ->
-                    loader.enqueue(coil3.request.ImageRequest.Builder(context).data(com.prism.music.data.model.hiRes(url, 360)).size(px).build())
-                }
-            }
-        }
-    }
 }

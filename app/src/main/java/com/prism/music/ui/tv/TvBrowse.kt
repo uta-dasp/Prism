@@ -8,8 +8,13 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.focusGroup
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
@@ -42,7 +47,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -296,30 +300,38 @@ fun TvCollectionScreen(
     onSong: (Int) -> Unit,
     modifier: Modifier = Modifier,
     playing: Int = -1,
-    accent: Color? = null,
 ) {
     val scheme = MaterialTheme.colorScheme
     // Into the songs (Right, or Down from the buttons): the song last picked here, else the one playing, else the first,
     // never whichever row happens to be level with the buttons.
-    var last by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableIntStateOf(-1) }
-    val target = collectionEntry(last, playing, songs.size)
-    val into = androidx.compose.runtime.remember { androidx.compose.ui.focus.FocusRequester() }
+    // Read the last row only during a focus move into the list. Moving within it doesn't invalidate the screen.
+    val last = rememberSaveable { mutableIntStateOf(-1) }
+    val songFocus = remember { mutableMapOf<Int, FocusRequester>() }
     val list = androidx.compose.foundation.lazy.rememberLazyListState(initialFirstVisibleItemIndex = (playing - 1).coerceIn(0, (songs.size - 1).coerceAtLeast(0)))
     val scope = androidx.compose.runtime.rememberCoroutineScope()
+
+    fun entry() = collectionEntry(last.intValue, playing, songs.size)
+    fun focusSong(index: Int): Boolean = runCatching { songFocus[index]?.requestFocus() == true }.getOrDefault(false)
+
     // The row to go to may not be drawn yet (a long list, made before its songs came, opens at the top): it's scrolled
     // to first, then focused (Down from Play did nothing, the release check).
-    val goIn: () -> Unit = goIn@{
-        if (songs.isEmpty() || target < 0) return@goIn
-        if (runCatching { into.requestFocus() }.getOrDefault(false)) return@goIn
-        // On the main thread, where the list is laid out (see TvLyricsList's glide).
+    fun scrollToSong(index: Int) {
         scope.launch(kotlinx.coroutines.Dispatchers.Main.immediate) {
-            list.scrollToItem(target)
-            repeat(20) { if (runCatching { into.requestFocus() }.getOrDefault(false)) return@launch; kotlinx.coroutines.delay(16) }
+            list.scrollToItem(index)
+            repeat(20) {
+                if (focusSong(index)) return@launch
+                kotlinx.coroutines.delay(16)
+            }
         }
     }
-    val down = Modifier
-        .onPreviewKeyEvent { e -> if (e.type == KeyEventType.KeyDown && e.key == Key.DirectionDown && songs.isNotEmpty()) { goIn(); true } else false }
-        .focusProperties { if (songs.isNotEmpty()) down = into }
+    val enterSongs = Modifier
+        .onPreviewKeyEvent { e ->
+            if (e.type != KeyEventType.KeyDown || e.key != Key.DirectionDown || songs.isEmpty()) return@onPreviewKeyEvent false
+            val index = entry()
+            if (!focusSong(index)) scrollToSong(index)
+            true
+        }
+        .focusProperties { songFocus[entry()]?.let { down = it } }
     Box(modifier.fillMaxSize()) {
     TvPictureBackdrop(art)
     Row(Modifier.fillMaxSize().padding(TvSafe).testTag(TAG_COLLECTION)) {
@@ -330,22 +342,35 @@ fun TvCollectionScreen(
             Text(details, style = MaterialTheme.typography.bodyLarge, color = scheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Spacer(Modifier.height(20.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                TvButton(tr(R.string.widget_play), onPlay, down.tvItem("$TAG_COLLECTION/play", entry = true), icon = PrismIcons.Play, primary = true)
-                TvButton(tr(R.string.shuffle), onShuffle, down.tvItem("$TAG_COLLECTION/shuffle"), icon = PrismIcons.Shuffle)
+                TvButton(tr(R.string.widget_play), onPlay, enterSongs.tvItem("$TAG_COLLECTION/play", entry = true), icon = PrismIcons.Play, primary = true)
+                TvButton(tr(R.string.shuffle), onShuffle, enterSongs.tvItem("$TAG_COLLECTION/shuffle"), icon = PrismIcons.Shuffle)
             }
         }
         Spacer(Modifier.width(48.dp))
         LazyColumn(
             Modifier.weight(1f).focusProperties {
-                onEnter = { if (byDpad() && songs.isNotEmpty() && !runCatching { into.requestFocus() }.getOrDefault(false)) { cancelFocusChange(); goIn() } }
+                onEnter = {
+                    if (byDpad() && songs.isNotEmpty()) {
+                        val index = entry()
+                        if (!focusSong(index)) {
+                            cancelFocusChange()
+                            scrollToSong(index)
+                        }
+                    }
+                }
             }.focusGroup().testTag("$TAG_COLLECTION/songs"),
             state = list, verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
             itemsIndexed(songs) { i, s ->
+                val requester = remember { FocusRequester() }
+                DisposableEffect(i, requester) {
+                    songFocus[i] = requester
+                    onDispose { songFocus.remove(i, requester) }
+                }
                 TvSongRow(
                     s.title, s.artist, s.length, { onSong(i) },
-                    (if (i == target) Modifier.focusRequester(into) else Modifier)
-                        .onFocusChanged { if (it.isFocused) last = i }.tvItem("$TAG_COLLECTION/song/$i"),
+                    Modifier.focusRequester(requester)
+                        .onFocusChanged { if (it.isFocused) last.intValue = i }.tvItem("$TAG_COLLECTION/song/$i"),
                     number = i + 1, playing = i == playing,
                 )
             }
@@ -377,7 +402,6 @@ fun TvArtistScreen(
     onRadio: () -> Unit,
     onItem: (row: Int, index: Int) -> Unit,
     modifier: Modifier = Modifier,
-    accent: Color? = null,
 ) {
     val scheme = MaterialTheme.colorScheme
     Box(modifier.fillMaxSize()) {

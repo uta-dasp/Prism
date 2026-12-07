@@ -151,7 +151,7 @@ fun TvLibraryPlace(nav: TvNav) {
     val settings by c.settings.flow.collectAsState()
     TvLibraryScreen(
         labels, tab.ordinal, { tab = TvLibraryTab.entries[it] },
-        items.map { it.toTvItem() },
+        remember(items) { items.map { it.toTvItem() } },
         onItem = { item ->
             val i = items.indexOfFirst { it.id == item.id }
             if (i >= 0) open(c, nav, items[i], items, i, labels[tab.ordinal], radio = false) { scope.launch { it() } }
