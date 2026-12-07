@@ -31,7 +31,7 @@ import org.robolectric.annotation.Config
 
 /** Prism TV, the owner's real TV (1.8.0 RC): each finding's fix, held to here (the remote's own runs are in-app). */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34], qualifiers = "w960dp-h540dp-land-xhdpi", application = android.app.Application::class)
+@Config(sdk = [34], qualifiers = "w960dp-h540dp-land-xhdpi", application = TvComposeTestApplication::class)
 class TvRealTvTest {
     @get:Rule val compose = createComposeRule()
 

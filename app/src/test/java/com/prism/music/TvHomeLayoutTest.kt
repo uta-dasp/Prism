@@ -183,7 +183,7 @@ class TvHomeLayoutTest {
 
 /** Home drawn as laid out: the hero hidden or lower down, and Customize Home at the end. */
 @org.junit.runner.RunWith(org.robolectric.RobolectricTestRunner::class)
-@org.robolectric.annotation.Config(sdk = [34], qualifiers = "w960dp-h540dp-land-xhdpi", application = android.app.Application::class)
+@org.robolectric.annotation.Config(sdk = [34], qualifiers = "w960dp-h540dp-land-xhdpi", application = TvComposeTestApplication::class)
 class TvHomeArrangedScreenTest {
     @get:org.junit.Rule val compose = androidx.compose.ui.test.junit4.createComposeRule()
     private val now = com.prism.music.ui.tv.TvNow("Glass Horizon", "Artist", null, null, 0.3f, "1:00", "3:20", playing = true)

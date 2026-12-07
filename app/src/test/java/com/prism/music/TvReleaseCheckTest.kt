@@ -63,7 +63,7 @@ import org.robolectric.annotation.Config
 /** The 1.8.0 release check of Prism TV: what it found, each kept fixed. */
 @OptIn(ExperimentalTestApi::class)
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34], qualifiers = "w960dp-h540dp-land-xhdpi", application = android.app.Application::class)
+@Config(sdk = [34], qualifiers = "w960dp-h540dp-land-xhdpi", application = TvComposeTestApplication::class)
 class TvReleaseCheckTest {
     @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
 

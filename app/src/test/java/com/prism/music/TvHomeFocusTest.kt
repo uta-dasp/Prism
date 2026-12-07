@@ -33,7 +33,7 @@ import org.robolectric.annotation.Config
  * goes, and focus moves to the first card, never left on the side navigation.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34], qualifiers = "w960dp-h540dp-land-xhdpi", application = android.app.Application::class)
+@Config(sdk = [34], qualifiers = "w960dp-h540dp-land-xhdpi", application = TvComposeTestApplication::class)
 class TvHomeFocusTest {
     @get:Rule val compose = createComposeRule()
 
