@@ -30,6 +30,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
@@ -110,6 +111,8 @@ fun TvCard(
                 }
                 .then(focusBorder)
                 .onFocusChanged { focused = it.isFocused }
+                // Preserve TV focus on entry even when a pointer was used last.
+                .focusProperties { canFocus = true }
                 .combinedClickable(
                     interactionSource = interaction, indication = null, role = Role.Button,
                     onLongClick = onLongClick, onClick = onClick,
