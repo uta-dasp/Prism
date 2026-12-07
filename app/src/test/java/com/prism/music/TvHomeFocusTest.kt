@@ -85,12 +85,13 @@ class TvHomeFocusTest {
     }
 
     @OptIn(ExperimentalTestApi::class)
+    @Config(qualifiers = "ar-ldrtl-w960dp-h540dp-land-xhdpi")
     @Test fun theRailIsAtTheStartOfARightToLeftShelf() {
         val shelf = TvShelf("Quick picks", listOf(TvItem("a", "Song A", "Artist", null), TvItem("b", "Song B", "Artist", null)))
         compose.setContent {
             TvTheme(AppSettings()) {
+                check(LocalLayoutDirection.current == LayoutDirection.Rtl)
                 CompositionLocalProvider(
-                    LocalLayoutDirection provides LayoutDirection.Rtl,
                     LocalTvScreen provides "section:HOME",
                     LocalTvFocusMemory provides remember { TvFocusMemory() },
                 ) {
