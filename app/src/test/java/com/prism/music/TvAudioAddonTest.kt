@@ -134,6 +134,9 @@ class TvAudioAddonTest {
                 }
             }
         }
+        awaitFocus("$TAG_AUDIO_ADDON/url")
+        compose.runOnIdle { focus.moveFocus(FocusDirection.Down) }
+        awaitFocus("$TAG_AUDIO_ADDON/save")
         node("$TAG_AUDIO_ADDON/test").performClick()
         compose.runOnIdle {
             assertEquals(null, saved)

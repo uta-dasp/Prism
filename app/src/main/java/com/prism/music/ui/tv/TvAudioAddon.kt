@@ -27,6 +27,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -82,6 +83,7 @@ internal fun BoxScope.TvAudioAddonPanel(
     var status by remember { mutableStateOf<String?>(null) }
     val editField = remember { FocusRequester() }
     val displayField = remember { FocusRequester() }
+    val saveButton = remember { FocusRequester() }
     var returnToField by remember { mutableStateOf(false) }
     val stopEditing = {
         keyboard?.hide()
@@ -157,7 +159,8 @@ internal fun BoxScope.TvAudioAddonPanel(
             Surface(
                 onClick = { editing = true },
                 modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp)
-                    .focusRequester(displayField).tvItem("$TAG_AUDIO_ADDON/url", entry = true),
+                    .focusRequester(displayField).focusProperties { down = saveButton }
+                    .tvItem("$TAG_AUDIO_ADDON/url", entry = true),
                 shape = ClickableSurfaceDefaults.shape(TvShapes.card),
                 colors = ClickableSurfaceDefaults.colors(
                     containerColor = scheme.surfaceVariant,
@@ -181,7 +184,11 @@ internal fun BoxScope.TvAudioAddonPanel(
             style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant,
         )
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            TvButton(tr(R.string.save), { validate(save = true) }, Modifier.tvItem("$TAG_AUDIO_ADDON/save"), icon = PrismIcons.Check, primary = true)
+            TvButton(
+                tr(R.string.save), { validate(save = true) },
+                Modifier.focusRequester(saveButton).tvItem("$TAG_AUDIO_ADDON/save"),
+                icon = PrismIcons.Check, primary = true,
+            )
             TvButton(tr(R.string.audio_addon_test), { validate(save = false) }, Modifier.tvItem("$TAG_AUDIO_ADDON/test"))
             if (configured.isNotEmpty()) TvButton(tr(R.string.remove), onRemove, Modifier.tvItem("$TAG_AUDIO_ADDON/remove"))
             TvButton(tr(R.string.cancel), onClose, Modifier.tvItem("$TAG_AUDIO_ADDON/cancel"))
