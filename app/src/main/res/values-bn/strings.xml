@@ -6130,6 +6130,6 @@
     <string name="audio_addon_invalid_manifest">এই লিঙ্কে সামঞ্জস্যপূর্ণ অডিও অ্যাড-অন নেই।</string>
     <string name="audio_addon_settings_info">HTTPS ম্যানিফেস্ট URL দিয়ে BitChord-সামঞ্জস্যপূর্ণ অডিও উৎস যোগ করুন। ক্যাটালগ দেখতে অনুসন্ধানে উৎসটি বেছে নিন।</string>
     <string name="audio_addon_requires_bit_chord">এই অ্যাড-অনের জন্য অফিসিয়াল BitChord অ্যাপ প্রয়োজন।</string>
-    <string name="prefer_audio_addons">আগে অডিও অ্যাড-অন চেষ্টা করুন</string>
-    <string name="prefer_audio_addons_info">মিল খুঁজতে Prism গানের শিরোনাম ও শিল্পীর নাম আপনার অ্যাড-অনে পাঠায়। মিল পাওয়া গান চালানো না গেলে YouTube Music ব্যবহার করে।</string>
+    <string name="prefer_audio_addons">অ্যাড-অন দিয়ে অডিওর মান উন্নত করুন</string>
+    <string name="prefer_audio_addons_info">YouTube Music সঙ্গে সঙ্গে শুরু হয়। Prism গানের নাম ও শিল্পীকে আপনার অ্যাড-অনে পাঠায় এবং বেশি মানের মিল প্রস্তুত হলে সেখানে বদলে যায়।</string>
 </resources>

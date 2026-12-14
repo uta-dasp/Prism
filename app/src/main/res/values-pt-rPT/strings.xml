@@ -6221,6 +6221,6 @@
     <string name="audio_addon_invalid_manifest">Esta ligação não fornece um suplemento de áudio compatível.</string>
     <string name="audio_addon_settings_info">Adicione uma fonte de áudio compatível com o BitChord através do URL HTTPS do manifesto. Selecione-a na pesquisa para consultar o catálogo.</string>
     <string name="audio_addon_requires_bit_chord">Este suplemento requer a aplicação oficial do BitChord.</string>
-    <string name="prefer_audio_addons">Tentar primeiro os suplementos de áudio</string>
-    <string name="prefer_audio_addons_info">O Prism envia o título da música e o nome do artista aos seus suplementos para encontrar a gravação correspondente. Se não a conseguir reproduzir, tenta o YouTube Music.</string>
+    <string name="prefer_audio_addons">Melhorar o áudio com suplementos</string>
+    <string name="prefer_audio_addons_info">O YouTube Music começa a tocar de imediato. O Prism envia o título e o artista aos seus suplementos e muda para a versão correspondente de melhor qualidade quando estiver pronta.</string>
 </resources>

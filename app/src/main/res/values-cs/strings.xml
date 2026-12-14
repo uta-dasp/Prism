@@ -6312,6 +6312,6 @@
     <string name="audio_addon_invalid_manifest">Tento odkaz neposkytuje kompatibilní zvukový doplněk.</string>
     <string name="audio_addon_settings_info">Přidejte zdroj zvuku kompatibilní s BitChordem přes HTTPS adresu manifestu. Jeho katalog najdete výběrem zdroje ve vyhledávání.</string>
     <string name="audio_addon_requires_bit_chord">Tento doplněk vyžaduje oficiální aplikaci BitChord.</string>
-    <string name="prefer_audio_addons">Nejprve zkusit zvukové doplňky</string>
-    <string name="prefer_audio_addons_info">Prism odešle název skladby a interpreta vašim doplňkům a vyhledá odpovídající nahrávku. Pokud ji nelze přehrát, zkusí YouTube Music.</string>
+    <string name="prefer_audio_addons">Zlepšit zvuk pomocí doplňků</string>
+    <string name="prefer_audio_addons_info">YouTube Music začne hrát hned. Prism odešle název a interpreta doplňkům a přepne na odpovídající nahrávku vyšší kvality, jakmile bude připravena.</string>
 </resources>

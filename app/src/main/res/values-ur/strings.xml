@@ -6130,6 +6130,6 @@
     <string name="audio_addon_invalid_manifest">یہ لنک موافق آڈیو ایڈ آن فراہم نہیں کرتا۔</string>
     <string name="audio_addon_settings_info">HTTPS مینی فیسٹ کے یو آر ایل سے BitChord کے موافق آڈیو ماخذ شامل کریں۔ کیٹلاگ دیکھنے کے لیے تلاش میں اسے منتخب کریں۔</string>
     <string name="audio_addon_requires_bit_chord">اس ایڈ آن کے لیے آفیشل BitChord ایپ درکار ہے۔</string>
-    <string name="prefer_audio_addons">پہلے آڈیو ایڈ آن آزمائیں</string>
-    <string name="prefer_audio_addons_info">Prism مماثل ریکارڈنگ تلاش کرنے کے لیے گانے کا عنوان اور فنکار کا نام آپ کے ایڈ آنز کو بھیجتا ہے۔ اگر وہ نہیں چلتی تو YouTube Music آزماتا ہے۔</string>
+    <string name="prefer_audio_addons">ایڈ آنز سے آڈیو کا معیار بہتر کریں</string>
+    <string name="prefer_audio_addons_info">YouTube Music فوراً چلنا شروع ہوتا ہے۔ Prism گانے کا عنوان اور فنکار کا نام آپ کے ایڈ آنز کو بھیجتا ہے اور بہتر معیار کی مماثل ریکارڈنگ تیار ہونے پر اس پر منتقل ہو جاتا ہے۔</string>
 </resources>

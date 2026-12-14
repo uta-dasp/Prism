@@ -6130,6 +6130,6 @@
     <string name="audio_addon_invalid_manifest">Länken ger inget kompatibelt ljudtillägg.</string>
     <string name="audio_addon_settings_info">Lägg till en BitChord-kompatibel ljudkälla med dess HTTPS-URL till manifestet. Välj den i Sök för att bläddra i katalogen.</string>
     <string name="audio_addon_requires_bit_chord">Det här tillägget kräver den officiella BitChord-appen.</string>
-    <string name="prefer_audio_addons">Prova ljudtillägg först</string>
-    <string name="prefer_audio_addons_info">Prism skickar låtens titel och artist till dina tillägg för att hitta rätt inspelning. Om den inte går att spela provar Prism YouTube Music.</string>
+    <string name="prefer_audio_addons">Förbättra ljudet med tillägg</string>
+    <string name="prefer_audio_addons_info">YouTube Music börjar spela direkt. Prism skickar titeln och artisten till dina tillägg och växlar när en matchande inspelning av högre kvalitet är klar.</string>
 </resources>

@@ -6039,6 +6039,6 @@
     <string name="audio_addon_invalid_manifest">此連結未提供相容的音訊外掛。</string>
     <string name="audio_addon_settings_info">使用 HTTPS 資訊清單網址新增相容 BitChord 的音源。在搜尋中選取該音源即可瀏覽曲庫。</string>
     <string name="audio_addon_requires_bit_chord">此外掛需要官方 BitChord 應用程式。</string>
-    <string name="prefer_audio_addons">優先嘗試音訊外掛</string>
-    <string name="prefer_audio_addons_info">Prism 會傳送歌曲名稱和藝人名稱給你的外掛，以尋找相符的錄音。無法播放時會嘗試 YouTube Music。</string>
+    <string name="prefer_audio_addons">使用音訊外掛提升音質</string>
+    <string name="prefer_audio_addons_info">YouTube Music 會立即播放。Prism 將曲名和藝人傳送給你的外掛，找到相符且音質更高的錄音後便會切換。</string>
 </resources>

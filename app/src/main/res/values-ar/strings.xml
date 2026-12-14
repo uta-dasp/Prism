@@ -6494,6 +6494,6 @@
     <string name="audio_addon_invalid_manifest">هذا الرابط لا يوفّر إضافة صوتية متوافقة.</string>
     <string name="audio_addon_settings_info">أضف مصدر صوت متوافقًا مع BitChord عبر رابط HTTPS لبيانه. حدّده في البحث لتصفّح محتواه.</string>
     <string name="audio_addon_requires_bit_chord">تتطلّب هذه الإضافة تطبيق BitChord الرسمي.</string>
-    <string name="prefer_audio_addons">جرّب الإضافات الصوتية أولًا</string>
-    <string name="prefer_audio_addons_info">يرسل Prism عنوان الأغنية والفنان إلى إضافاتك للعثور على تسجيل مطابق. إذا تعذّر تشغيله، يجرّب YouTube Music.</string>
+    <string name="prefer_audio_addons">تحسين الصوت باستخدام الإضافات</string>
+    <string name="prefer_audio_addons_info">يبدأ YouTube Music فورًا. يرسل Prism عنوان الأغنية والفنان إلى إضافاتك، ويبدّل المصدر عند توفر تسجيل مطابق بجودة أعلى.</string>
 </resources>

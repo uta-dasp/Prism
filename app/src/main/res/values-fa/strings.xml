@@ -6130,6 +6130,6 @@
     <string name="audio_addon_invalid_manifest">این پیوند افزونهٔ صوتی سازگاری ارائه نمی‌دهد.</string>
     <string name="audio_addon_settings_info">یک منبع صوتی سازگار با BitChord را با نشانی HTTPS مانیفست آن اضافه کنید. برای مرور فهرست، آن را در جستجو انتخاب کنید.</string>
     <string name="audio_addon_requires_bit_chord">این افزونه به برنامهٔ رسمی BitChord نیاز دارد.</string>
-    <string name="prefer_audio_addons">ابتدا افزونه‌های صوتی را امتحان کن</string>
-    <string name="prefer_audio_addons_info">Prism نام آهنگ و هنرمند را به افزونه‌هایتان می‌فرستد تا نسخهٔ مطابق را پیدا کند. اگر نتواند آن را پخش کند، YouTube Music را امتحان می‌کند.</string>
+    <string name="prefer_audio_addons">بهبود صدا با افزونه‌ها</string>
+    <string name="prefer_audio_addons_info">YouTube Music بلافاصله پخش می‌شود. Prism نام آهنگ و هنرمند را به افزونه‌هایتان می‌فرستد و با آماده شدن نسخهٔ مطابق و باکیفیت‌تر، منبع را عوض می‌کند.</string>
 </resources>

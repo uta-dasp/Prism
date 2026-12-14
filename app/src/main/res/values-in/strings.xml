@@ -6039,6 +6039,6 @@
     <string name="audio_addon_invalid_manifest">Tautan ini tidak menyediakan add-on audio yang kompatibel.</string>
     <string name="audio_addon_settings_info">Tambahkan sumber audio yang kompatibel dengan BitChord menggunakan URL HTTPS manifesnya. Pilih sumber itu di Pencarian untuk melihat katalognya.</string>
     <string name="audio_addon_requires_bit_chord">Add-on ini memerlukan aplikasi resmi BitChord.</string>
-    <string name="prefer_audio_addons">Coba add-on audio terlebih dahulu</string>
-    <string name="prefer_audio_addons_info">Prism mengirim judul lagu dan nama artis ke add-on Anda untuk mencari rekaman yang cocok. Jika tidak bisa diputar, Prism mencoba YouTube Music.</string>
+    <string name="prefer_audio_addons">Tingkatkan audio dengan add-on</string>
+    <string name="prefer_audio_addons_info">YouTube Music langsung diputar. Prism mengirim judul dan artis ke add-on Anda, lalu beralih ketika rekaman yang cocok dan berkualitas lebih tinggi siap diputar.</string>
 </resources>

@@ -3,6 +3,12 @@ package com.prism.music.data.addon
 import com.prism.music.data.model.AlbumRef
 import com.prism.music.data.model.ArtistRef
 import com.prism.music.data.model.Song
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
+import okhttp3.Call
 import okhttp3.Interceptor
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.Protocol
@@ -15,6 +21,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Assert.assertNull
 import org.junit.Test
 import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 
 class AddonCatalogTest {
     private val song = Song(
@@ -64,7 +72,7 @@ class AddonCatalogTest {
         assertNull(catalogAddonMatch(short, listOf(near.copy(alternateType = true))))
     }
 
-    @Test fun continuesAfterAnUnusableProviderAndSendsOnlySearchWords() {
+    @Test fun continuesAfterAnUnusableProviderAndSendsOnlySearchWords() = runBlocking {
         val requests = CopyOnWriteArrayList<Request>()
         val addon = BitChordAddon(Interceptor { chain ->
             val request = chain.request()
@@ -78,7 +86,7 @@ class AddonCatalogTest {
                 else -> error("Unexpected add-on request")
             }
         })
-        val found = addon.resolveCatalog(listOf("https://first.example", "https://second.example"), song)
+        val found = addon.findCatalog(listOf("https://first.example", "https://second.example"), song)
         assertEquals(CatalogAddonStream("https://second.example/manifest.json", "tone-01", AddonStream("https://media.example/tone.flac", "audio/flac", null), "FixtureAudio"), found)
         assertEquals(2, requests.count { it.url.encodedPath == "/manifest.json" })
         val searches = requests.filter { it.url.encodedPath == "/search" }
@@ -93,7 +101,7 @@ class AddonCatalogTest {
         }
     }
 
-    @Test fun doesNotAskForAConflictingRecordingOrStream() {
+    @Test fun doesNotAskForAConflictingRecordingOrStream() = runBlocking {
         val requests = CopyOnWriteArrayList<String>()
         val addon = BitChordAddon(Interceptor { chain ->
             val request = chain.request()
@@ -105,8 +113,37 @@ class AddonCatalogTest {
                 else -> error("Should not resolve an uncertain track")
             }
         })
-        assertNull(addon.resolveCatalog(listOf("https://first.example"), song))
+        assertNull(addon.findCatalog(listOf("https://first.example"), song))
         assertEquals(listOf("/manifest.json", "/search"), requests)
+    }
+
+    @Test fun cancelingTheLookupCancelsTheActiveProviderRequest() = runBlocking {
+        val activeRequest = CompletableDeferred<Call>()
+        val release = CountDownLatch(1)
+        val addon = BitChordAddon(Interceptor { chain ->
+            val request = chain.request()
+            check(request.url.host == "first.example")
+            when (request.url.encodedPath) {
+                "/manifest.json" -> reply(request, """{"id":"test"}""")
+                "/search" -> {
+                    activeRequest.complete(chain.call())
+                    release.await(5, TimeUnit.SECONDS)
+                    reply(request, """{"tracks":[]}""")
+                }
+                else -> error("Unexpected add-on request")
+            }
+        })
+        val lookup = launch { addon.findCatalog(listOf("https://first.example", "https://second.example"), song) }
+        try {
+            val call = withTimeout(2_000) { activeRequest.await() }
+            assertTrue(lookup.isActive)
+            assertFalse(call.isCanceled())
+            lookup.cancelAndJoin()
+            assertTrue(call.isCanceled())
+        } finally {
+            release.countDown()
+            lookup.cancel()
+        }
     }
 
     @Test fun readsRecordingFlagsWhenTheProviderSuppliesThem() {

@@ -6039,6 +6039,6 @@
     <string name="audio_addon_invalid_manifest">Pautan ini tidak menyediakan alat tambah audio yang serasi.</string>
     <string name="audio_addon_settings_info">Tambah sumber audio serasi BitChord dengan URL HTTPS manifesnya. Pilih sumber itu dalam Carian untuk menyemak katalognya.</string>
     <string name="audio_addon_requires_bit_chord">Alat tambah ini memerlukan aplikasi rasmi BitChord.</string>
-    <string name="prefer_audio_addons">Cuba alat tambah audio dahulu</string>
-    <string name="prefer_audio_addons_info">Prism menghantar tajuk lagu dan nama artis kepada alat tambah anda untuk mencari rakaman yang sepadan. Jika tidak dapat dimainkan, Prism mencuba YouTube Music.</string>
+    <string name="prefer_audio_addons">Tingkatkan audio dengan alat tambah</string>
+    <string name="prefer_audio_addons_info">YouTube Music terus dimainkan. Prism menghantar tajuk dan nama artis kepada alat tambah dan beralih apabila rakaman sepadan dengan kualiti lebih tinggi sedia dimainkan.</string>
 </resources>

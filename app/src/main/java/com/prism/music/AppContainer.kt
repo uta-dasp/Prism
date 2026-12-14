@@ -5,7 +5,6 @@ import android.content.Context
 import android.net.Uri
 import androidx.annotation.OptIn
 import androidx.media3.common.C
-import androidx.media3.common.MediaItem
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.database.StandaloneDatabaseProvider
 import androidx.media3.datasource.DataSource
@@ -21,13 +20,15 @@ import androidx.media3.datasource.okhttp.OkHttpDataSource
 import com.prism.music.data.LibraryRepository
 import com.prism.music.data.addon.BitChordAddon
 import com.prism.music.data.addon.catalogAddonEligible
-import com.prism.music.data.addon.resolveCatalog
+import com.prism.music.data.addon.CatalogAddonStream
+import com.prism.music.data.addon.findCatalog
 import com.prism.music.data.db.PrismDatabase
 import com.prism.music.data.innertube.InnerTube
 import com.prism.music.data.innertube.YouTubeMusic
 import com.prism.music.data.lyrics.LyricsRepository
 import com.prism.music.data.meta.MetaRepository
 import com.prism.music.data.model.AddonTrackId
+import com.prism.music.data.model.Song
 import com.prism.music.data.podcast.RssOrSongSource
 import com.prism.music.data.prefs.SettingsRepository
 import com.prism.music.data.stream.CachedFormat
@@ -38,10 +39,8 @@ import com.prism.music.data.stream.ForgetOnForbidden
 import com.prism.music.download.DownloadRepository
 import com.prism.music.playback.NerdStats
 import com.prism.music.playback.PlayerConnection
-import com.prism.music.playback.PreferredAddonAudioSource
+import com.prism.music.playback.AddonAudioReadException
 import com.prism.music.playback.QueueState
-import com.prism.music.playback.addonFallback
-import com.prism.music.playback.toSong
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -1195,38 +1194,34 @@ class AppContainer(val app: Application) {
 
     private val addonAudioHttp by lazy { OkHttpDataSource.Factory(audioAddon.audioHttp) }
 
-    internal fun preferredAddonAudioFactory(
-        item: MediaItem,
-        fallback: DataSource.Factory,
-        reportSource: Boolean = true,
-    ): DataSource.Factory? {
-        val prefs = settings.current
-        if (!prefs.preferAudioAddons || prefs.audioAddonManifests.isEmpty() || item.addonFallback) return null
-        val uri = item.localConfiguration?.uri ?: return null
-        if (uri.scheme != "prism" || uri.authority != "audio" || uri.lastPathSegment != item.mediaId) return null
-        val song = item.toSong()?.takeIf { it.id == item.mediaId && catalogAddonEligible(it) } ?: return null
-        return DataSource.Factory {
-            PreferredAddonAudioSource(
-                song.id,
-                fallback.createDataSource(),
-                lookup = lookup@{
-                    val current = settings.current
-                    if (!current.preferAudioAddons || current.audioAddonManifests.isEmpty() ||
-                        !network.isOnline() || dataSaving() || versions.of(song.id) != null ||
-                        soundFrom.containsKey(song.id) || downloadedWhole(song.id)) return@lookup null
-                    val match = audioAddon.resolveCatalog(current.audioAddonManifests, song) ?: return@lookup null
-                    val name = match.providerName
-                        ?: Uri.parse(match.manifestUrl).host ?: tr(R.string.audio_addon)
-                    PreferredAddonAudioSource.Candidate(addonAudioHttp.createDataSource(), Uri.parse(match.stream.url), name)
-                },
-                onSelected = { candidate ->
-                    if (reportSource) reportAddonAudio(song.id, candidate.name)
-                },
-            )
+    internal suspend fun findAddonAudio(song: Song): CatalogAddonStream? {
+        val current = settings.current
+        if (!current.preferAudioAddons || current.audioAddonManifests.isEmpty() || !catalogAddonEligible(song) ||
+            !network.isOnline() || dataSaving() || versions.of(song.id) != null || soundFrom.containsKey(song.id) ||
+            downloadedWhole(song.id)) return null
+        return audioAddon.findCatalog(current.audioAddonManifests, song)
+    }
+
+    internal fun addonPlaybackFactory(id: String, match: CatalogAddonStream): DataSource.Factory = DataSource.Factory {
+        val audio = addonAudioHttp.createDataSource()
+        object : DataSource by audio {
+            override fun open(dataSpec: DataSpec): Long = addonRead(id) {
+                audio.open(dataSpec.buildUpon().setUri(match.stream.url).setKey(null).build())
+            }
+
+            override fun read(buffer: ByteArray, offset: Int, length: Int): Int = addonRead(id) {
+                audio.read(buffer, offset, length)
+            }
         }
     }
 
-    private fun reportAddonAudio(id: String, name: String) {
+    private inline fun <T> addonRead(id: String, block: () -> T): T = try {
+        block()
+    } catch (error: IOException) {
+        throw AddonAudioReadException(id, error)
+    }
+
+    internal fun reportAddonAudio(id: String, name: String) {
         addonProviders[id] = name
         copyFormats.remove(id)
         streamDetails[id] = name to null

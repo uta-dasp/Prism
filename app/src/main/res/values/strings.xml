@@ -6204,6 +6204,6 @@
     <string name="audio_addon_invalid_manifest">This link does not provide a compatible audio add-on.</string>
     <string name="audio_addon_settings_info">Add a BitChord-compatible audio source with its HTTPS manifest URL. Select it in Search to browse its catalog.</string>
     <string name="audio_addon_requires_bit_chord">This add-on requires the official BitChord app.</string>
-    <string name="prefer_audio_addons">Try audio add-ons first</string>
-    <string name="prefer_audio_addons_info">Prism sends the song title and artist to your add-ons to find a match. If it cannot play a match, it tries YouTube Music.</string>
+    <string name="prefer_audio_addons">Upgrade audio with add-ons</string>
+    <string name="prefer_audio_addons_info">YouTube Music starts right away. Prism sends the title and artist to your add-ons and switches when a higher-quality match is ready.</string>
 </resources>

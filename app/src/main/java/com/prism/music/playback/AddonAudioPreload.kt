@@ -1,0 +1,135 @@
+package com.prism.music.playback
+
+import android.content.Context
+import android.os.Handler
+import androidx.annotation.OptIn
+import androidx.media3.common.C
+import androidx.media3.common.Format
+import androidx.media3.common.MediaItem
+import androidx.media3.common.MimeTypes
+import androidx.media3.common.Timeline
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.datasource.DataSource
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.LoadControl
+import androidx.media3.exoplayer.source.FilteringMediaSource
+import androidx.media3.exoplayer.source.ForwardingTimeline
+import androidx.media3.exoplayer.source.ProgressiveMediaSource
+import androidx.media3.exoplayer.source.WrappingMediaSource
+import androidx.media3.exoplayer.source.preload.PreloadException
+import androidx.media3.exoplayer.source.preload.PreloadMediaSource
+import androidx.media3.exoplayer.trackselection.AdaptiveTrackSelection
+import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
+import androidx.media3.exoplayer.trackselection.ExoTrackSelection
+import androidx.media3.exoplayer.upstream.BandwidthMeter
+import androidx.media3.extractor.DefaultExtractorsFactory
+import kotlinx.coroutines.CompletableDeferred
+import java.io.IOException
+import java.util.concurrent.atomic.AtomicBoolean
+import kotlin.math.abs
+
+@OptIn(UnstableApi::class)
+internal class AddonAudioPreload(
+    context: Context,
+    player: ExoPlayer,
+    loadControl: LoadControl,
+    bandwidthMeter: BandwidthMeter,
+    item: MediaItem,
+    dataSource: DataSource.Factory,
+    original: Format,
+    originalDurationMs: Long,
+    positionMs: Long,
+) {
+    private val handler = Handler(player.playbackLooper)
+    private val ready = CompletableDeferred<Boolean>()
+    private val released = AtomicBoolean()
+
+    // These values are both set and consumed on the main player's playback thread.
+    private var selectedFormat: Format? = null
+    private var seekable = false
+    private var durationMs = C.TIME_UNSET
+    private val trackSelector = DefaultTrackSelector(context, player.trackSelectionParameters,
+        ExoTrackSelection.Factory { definitions, bandwidth, period, timeline ->
+            AdaptiveTrackSelection.Factory().createTrackSelections(definitions, bandwidth, period, timeline).also { selections ->
+                selectedFormat = selections.firstOrNull { it?.trackGroup?.type == C.TRACK_TYPE_AUDIO }?.selectedFormat
+            }
+        },
+    ).apply { init({}, bandwidthMeter) }
+
+    private val progressive = ProgressiveMediaSource.Factory(dataSource, DefaultExtractorsFactory().setConstantBitrateSeekingEnabled(true))
+        .setLoadErrorHandlingPolicy(AddonAudioLoadPolicy())
+
+    val source: PreloadMediaSource = PreloadMediaSource.Factory(
+        progressive,
+        object : PreloadMediaSource.PreloadControl {
+            override fun onSourcePrepared(mediaSource: PreloadMediaSource) = true
+
+            override fun onTracksSelected(mediaSource: PreloadMediaSource): Boolean {
+                val eligible = isAddonAudioUpgrade(original, selectedFormat)
+                if (!eligible) ready.complete(false)
+                return eligible
+            }
+
+            override fun onContinueLoadingRequested(mediaSource: PreloadMediaSource, bufferedDurationUs: Long): Boolean {
+                if (bufferedDurationUs < 1_200_000) return true
+                ready.complete(canPlayAtPosition())
+                return false
+            }
+
+            override fun onLoadedToTheEndOfSource(mediaSource: PreloadMediaSource) {
+                ready.complete(canPlayAtPosition())
+            }
+
+            override fun onUsedByPlayer(mediaSource: PreloadMediaSource) {
+                // The playback period claims the preloaded samples after prepareSource returns.
+                handler.postDelayed({ release() }, 500L)
+            }
+
+            override fun onPreloadError(error: PreloadException, mediaSource: PreloadMediaSource) {
+                ready.complete(false)
+            }
+
+            private fun canPlayAtPosition(): Boolean = seekable && durationMs > positionMs + 1_200 &&
+                abs(durationMs - originalDurationMs) <= 1_750
+        },
+        trackSelector,
+        bandwidthMeter,
+        Array(player.rendererCount) { player.getRenderer(it).capabilities },
+        loadControl,
+        player.playbackLooper,
+    ).createMediaSource(object : WrappingMediaSource(
+        FilteringMediaSource(progressive.createMediaSource(item), C.TRACK_TYPE_AUDIO),
+    ) {
+        override fun onChildSourceInfoRefreshed(newTimeline: Timeline) {
+            if (!newTimeline.isEmpty) {
+                val window = newTimeline.getWindow(0, Timeline.Window())
+                seekable = window.isSeekable
+                durationMs = window.durationMs
+            }
+            super.onChildSourceInfoRefreshed(object : ForwardingTimeline(newTimeline) {
+                override fun getWindow(windowIndex: Int, window: Timeline.Window, defaultPositionProjectionUs: Long): Timeline.Window =
+                    super.getWindow(windowIndex, window, defaultPositionProjectionUs).apply { defaultPositionUs = positionMs * 1_000 }
+            })
+        }
+    }).also { it.preload(positionMs * 1_000) }
+
+    suspend fun awaitReady(): Boolean = ready.await()
+
+    fun release() {
+        if (!released.compareAndSet(false, true)) return
+        source.releasePreloadMediaSource()
+        handler.post(trackSelector::release)
+    }
+}
+
+internal fun isAddonAudioUpgrade(original: Format, candidate: Format?): Boolean {
+    if (candidate == null || candidate.sampleRate < 44_100 || candidate.channelCount < 1 ||
+        original.sampleRate <= 0 || original.channelCount < 1 || candidate.channelCount < original.channelCount) return false
+    val lossless = candidate.sampleMimeType in setOf(MimeTypes.AUDIO_FLAC, MimeTypes.AUDIO_ALAC, MimeTypes.AUDIO_RAW)
+    if (!lossless || (candidate.sampleMimeType == MimeTypes.AUDIO_RAW && candidate.pcmEncoding == C.ENCODING_PCM_8BIT)) return false
+    return if (original.sampleMimeType in setOf(MimeTypes.AUDIO_FLAC, MimeTypes.AUDIO_ALAC, MimeTypes.AUDIO_RAW)) {
+        candidate.sampleRate > original.sampleRate
+    } else candidate.sampleRate >= minOf(original.sampleRate, 44_100)
+}
+
+internal class AddonAudioReadException(val songId: String, cause: IOException) : IOException("Audio add-on source failed", cause)

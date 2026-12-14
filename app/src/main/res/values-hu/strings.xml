@@ -6130,6 +6130,6 @@
     <string name="audio_addon_invalid_manifest">Ez a hivatkozás nem biztosít kompatibilis hangbővítményt.</string>
     <string name="audio_addon_settings_info">Adj hozzá egy BitChord-kompatibilis hangforrást a manifestfájl HTTPS URL-jével. Válaszd ki a Keresésben a katalógus böngészéséhez.</string>
     <string name="audio_addon_requires_bit_chord">Ehhez a bővítményhez a hivatalos BitChord alkalmazás szükséges.</string>
-    <string name="prefer_audio_addons">Hangbővítmények kipróbálása először</string>
-    <string name="prefer_audio_addons_info">A Prism elküldi a dal címét és előadóját a bővítményeidnek a megfelelő felvétel kereséséhez. Ha nem tudja lejátszani, megpróbálja a YouTube Musicot.</string>
+    <string name="prefer_audio_addons">Hangminőség javítása bővítményekkel</string>
+    <string name="prefer_audio_addons_info">A YouTube Music azonnal elindul. A Prism elküldi a címet és az előadót a bővítményeidnek, majd átvált, amikor elkészült a megfelelő, jobb minőségű felvétel.</string>
 </resources>

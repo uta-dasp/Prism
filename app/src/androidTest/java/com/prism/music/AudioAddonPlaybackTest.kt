@@ -9,7 +9,9 @@ import com.prism.music.data.model.ArtistRef
 import com.prism.music.data.model.Song
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
+import java.util.concurrent.CountDownLatch
 import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -89,7 +91,7 @@ class AudioAddonPlaybackTest {
         }
     }
 
-    @Test fun youtubeSongsTryTheAddonAndRecoverFromAudioFailures() {
+    @Test fun youtubeStartsWithoutWaitingAndTheMatchingAddonCanTakeOver() {
         val c = Fixture.container
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val catalog = "https://studio.addon.example"
@@ -101,7 +103,8 @@ class AudioAddonPlaybackTest {
         val refused = Song("addonFail02", "Refused Recording", listOf(ArtistRef(artist)), durationSec = 16)
         val unreadable = Song("addonData03", "Unreadable Recording", listOf(ArtistRef(artist)), durationSec = 16)
         val disabled = Song("addonPref04", "Preference Disabled", listOf(ArtistRef(artist)), durationSec = 16)
-        val tracks = listOf(matched, refused, unreadable, disabled)
+        val equivalent = Song("addonSame05", "Same Resolution", listOf(ArtistRef(artist)), durationSec = 16)
+        val tracks = listOf(matched, refused, unreadable, equivalent, disabled)
         val addonMedia = "https://media.addon.example"
         val youtubeMedia = "https://rr1---sn-test.googlevideo.com/videoplayback"
         val originalAnswer = RecordedNetwork.answering
@@ -109,6 +112,8 @@ class AudioAddonPlaybackTest {
         val previousPreference = c.settings.current.preferAudioAddons
         val usedUrls = mutableListOf<String>()
         val fallbackAudio = wav(rate = 48_000, bytesPerSample = 2)
+        val lookupEntered = CountDownLatch(1)
+        val releaseLookup = CountDownLatch(1)
         fun serve(url: String, type: String, body: ByteArray, code: Int = 200) {
             RecordedNetwork.byteAnswers[url] = ByteAnswer(type, body, code)
             usedUrls.add(url)
@@ -128,8 +133,13 @@ class AudioAddonPlaybackTest {
         serve("$addonMedia/take0.wav", "audio/wav", wav())
         serve("$addonMedia/take1.wav", "text/plain", byteArrayOf(), code = 404)
         serve("$addonMedia/take2.wav", "audio/wav", "invalid WAV data".encodeToByteArray())
-        serve("$addonMedia/take3.wav", "audio/wav", wav())
+        serve("$addonMedia/take3.wav", "audio/wav", fallbackAudio)
+        serve("$addonMedia/take4.wav", "audio/wav", wav())
         RecordedNetwork.answering = { url, body ->
+            if (url.startsWith(search) && url.contains("Studio")) {
+                lookupEntered.countDown()
+                releaseLookup.await(2, TimeUnit.SECONDS)
+            }
             val song = tracks.firstOrNull { url.substringBefore('?').endsWith("/player") && body.contains(it.id) }
             if (song == null) originalAnswer?.invoke(url, body)
             else """{"playabilityStatus":{"status":"OK"},"streamingData":{"expiresInSeconds":"21600","adaptiveFormats":
@@ -146,28 +156,47 @@ class AudioAddonPlaybackTest {
             }
             assertTrue(c.settings.current.preferAudioAddons)
             Fixture.launch().use {
+                fun position(): Long {
+                    var ms = 0L
+                    instrumentation.runOnMainSync { ms = c.player.position }
+                    return ms
+                }
+                fun plays(song: Song, rate: Int, depth: Int, expectedProvider: String?): Boolean {
+                    val stats = c.nerdStats.value
+                    val audio = stats.observedAudio
+                    return c.player.currentSong.value?.id == song.id && c.player.isPlaying.value &&
+                        stats.videoId == song.id && audio != null && audio.sampleRate == rate && audio.bitDepth == depth &&
+                        stats.addonProvider == expectedProvider
+                }
                 for ((index, song) in tracks.withIndex()) {
                     if (song == disabled) {
                         c.settings.setPreferAudioAddons(false)
                         runBlocking { withTimeout(10_000) { c.settings.flow.first { !it.preferAudioAddons } } }
                     }
                     instrumentation.runOnMainSync { c.player.playSingle(song) }
-                    val rate = if (index == 0) 96_000 else 48_000
-                    val depth = if (index == 0) 24 else 16
-                    await("${song.title} to play at $rate Hz") {
-                        val stats = c.nerdStats.value
-                        val audio = stats.observedAudio
-                        val sourceMatches = if (index == 0) stats.source == provider && stats.addonProvider == provider
-                        else stats.addonProvider == null && stats.source in setOf("Streaming", "Cached")
-                        c.player.currentSong.value?.id == song.id && c.player.isPlaying.value &&
-                            stats.videoId == song.id && audio != null && audio.sampleRate == rate && audio.bitDepth == depth && sourceMatches
+                    if (song == matched) assertTrue("The add-on lookup did not start", lookupEntered.await(15, TimeUnit.SECONDS))
+                    await("${song.title} to start from YouTube Music") { plays(song, 48_000, 16, null) }
+                    if (song == matched) {
+                        val before = position()
+                        releaseLookup.countDown()
+                        await("the add-on to take over Studio Recording") { plays(song, 96_000, 24, provider) }
+                        assertTrue("The switch reset the song position", position() >= before - 500)
+                    } else if (song != disabled) {
+                        await("an add-on response for ${song.title}") {
+                            RecordedNetwork.asked.any { it.url.toString() == "$addonMedia/take$index.wav" }
+                        }
+                        val before = position()
+                        await("YouTube Music to continue playing ${song.title}") {
+                            plays(song, 48_000, 16, null) && position() > before + 700
+                        }
                     }
                     val requests = RecordedNetwork.asked.toList()
                     assertEquals(song != disabled, requests.any { it.url.toString() == "$addonMedia/take$index.wav" })
-                    assertEquals(index != 0, requests.any { it.url.host.endsWith("googlevideo.com") && it.url.queryParameter("id") == "o-${song.id}" })
+                    assertTrue(requests.any { it.url.host.endsWith("googlevideo.com") && it.url.queryParameter("id") == "o-${song.id}" })
                 }
             }
         } finally {
+            releaseLookup.countDown()
             instrumentation.runOnMainSync { c.player.stop() }
             c.settings.setAutoplay(previousAutoplay)
             c.settings.setPreferAudioAddons(previousPreference)

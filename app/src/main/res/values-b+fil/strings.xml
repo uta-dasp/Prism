@@ -6130,6 +6130,6 @@
     <string name="audio_addon_invalid_manifest">Walang tugmang add-on ng audio sa link na ito.</string>
     <string name="audio_addon_settings_info">Magdagdag ng audio source na tugma sa BitChord gamit ang HTTPS URL ng manifest nito. Piliin ito sa Paghahanap para makita ang katalogo.</string>
     <string name="audio_addon_requires_bit_chord">Kailangan ng add-on na ito ang opisyal na BitChord app.</string>
-    <string name="prefer_audio_addons">Subukan muna ang mga add-on ng audio</string>
-    <string name="prefer_audio_addons_info">Ipinapadala ng Prism ang pamagat at artist sa mga add-on mo para maghanap ng tugma. Kapag hindi ito mapatugtog, susubukan nito ang YouTube Music.</string>
+    <string name="prefer_audio_addons">Pagandahin ang audio gamit ang mga add-on</string>
+    <string name="prefer_audio_addons_info">Magsisimula agad ang YouTube Music. Ipapadala ng Prism ang pamagat at artist sa iyong mga add-on at lilipat kapag may nakahandang tugmang mas mataas ang kalidad.</string>
 </resources>
