@@ -18,6 +18,9 @@ data class TvShelf(val title: String, val items: List<TvItem>)
 /** One song in a list. */
 data class TvSong(val id: String, val title: String, val artist: String, val length: String?, val art: String? = null)
 
+/** The provider or file and the input format used by the TV player. */
+data class TvAudioDetails(val source: String?, val quality: String?)
+
 /** The song playing, as the player and Home's hero show it. */
 data class TvNow(
     val title: String,
@@ -38,6 +41,7 @@ data class TvNow(
     /** The song after this one, for the player's "Up next" line. */
     val next: String? = null,
     val isAddon: Boolean = false,
+    val audioDetails: TvAudioDetails? = null,
 )
 
 /** Lyrics as the TV shows them: the lines, which one is sung now, and the playhead for the sung line's sweep. */

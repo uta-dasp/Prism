@@ -25,7 +25,7 @@ import com.prism.music.data.model.AddonTrackId
  */
 @OptIn(UnstableApi::class)
 class PrismMediaSourceFactory(
-    audioDsf: DataSource.Factory,
+    private val audioDsf: DataSource.Factory,
     videoDsf: DataSource.Factory,
     localDsf: DataSource.Factory? = null,
     /** A lossless file on the phone to play instead of the stream (the lossless add-on). */
@@ -34,14 +34,18 @@ class PrismMediaSourceFactory(
     liveDsf: DataSource.Factory? = null,
     /** Limits how many periods may prepare ahead while casting with the phone's own sound off (I84). */
     private val prepareGate: PrepareGate? = null,
+    private val preferredAudio: ((MediaItem, DataSource.Factory) -> DataSource.Factory?)? = null,
 ) : MediaSource.Factory {
     private val extractors = DefaultExtractorsFactory().setConstantBitrateSeekingEnabled(true)
     private val audio = ProgressiveMediaSource.Factory(audioDsf, extractors).setLoadErrorHandlingPolicy(NoteVideoLegFailures(picture = false, DefaultLoadErrorHandlingPolicy()))
     private val video = ProgressiveMediaSource.Factory(videoDsf, extractors).setLoadErrorHandlingPolicy(NoteVideoLegFailures(picture = true, DefaultLoadErrorHandlingPolicy()))
     private val local = localDsf?.let { ProgressiveMediaSource.Factory(it, extractors) }
     private val live = liveDsf?.let { HlsMediaSource.Factory(it).setPlaylistParserFactory(BestLiveAudioParserFactory()) }
+    private var drmProvider: DrmSessionManagerProvider? = null
+    private var loadPolicy: LoadErrorHandlingPolicy = DefaultLoadErrorHandlingPolicy()
 
     override fun setDrmSessionManagerProvider(drmSessionManagerProvider: DrmSessionManagerProvider): MediaSource.Factory {
+        drmProvider = drmSessionManagerProvider
         audio.setDrmSessionManagerProvider(drmSessionManagerProvider)
         local?.setDrmSessionManagerProvider(drmSessionManagerProvider)
         video.setDrmSessionManagerProvider(drmSessionManagerProvider)
@@ -50,6 +54,7 @@ class PrismMediaSourceFactory(
     }
 
     override fun setLoadErrorHandlingPolicy(loadErrorHandlingPolicy: LoadErrorHandlingPolicy): MediaSource.Factory {
+        loadPolicy = loadErrorHandlingPolicy
         audio.setLoadErrorHandlingPolicy(NoteVideoLegFailures(picture = false, loadErrorHandlingPolicy))
         local?.setLoadErrorHandlingPolicy(loadErrorHandlingPolicy)
         video.setLoadErrorHandlingPolicy(NoteVideoLegFailures(picture = true, loadErrorHandlingPolicy))
@@ -81,6 +86,12 @@ class PrismMediaSourceFactory(
             val item = if (mediaItem.localConfiguration == null) {
                 mediaItem.buildUpon().setUri("prism://audio/${mediaItem.mediaId}").setCustomCacheKey(mediaItem.mediaId).build()
             } else mediaItem
+            preferredAudio?.invoke(item, audioDsf)?.let { factory ->
+                val source = ProgressiveMediaSource.Factory(factory, extractors)
+                    .setLoadErrorHandlingPolicy(AddonAudioLoadPolicy(loadPolicy))
+                drmProvider?.let(source::setDrmSessionManagerProvider)
+                return FilteringMediaSource(source.createMediaSource(item), C.TRACK_TYPE_AUDIO)
+            }
             return audio.createMediaSource(item)
         }
         // A distinct URI marks the audio leg so toggling back rebuilds the source.
@@ -91,6 +102,12 @@ class PrismMediaSourceFactory(
         val videoItem = MediaItem.Builder().setMediaId("video:$videoId").setUri("prism://video/$videoId").build()
         return MergingMediaSource(true, false, audio.createMediaSource(audioItem), video.createMediaSource(videoItem))
     }
+}
+
+@OptIn(UnstableApi::class)
+private class AddonAudioLoadPolicy(private val inner: LoadErrorHandlingPolicy) : LoadErrorHandlingPolicy by inner {
+    override fun getRetryDelayMsFor(loadErrorInfo: LoadErrorHandlingPolicy.LoadErrorInfo): Long =
+        if (loadErrorInfo.exception is AddonAudioReadException) C.TIME_UNSET else inner.getRetryDelayMsFor(loadErrorInfo)
 }
 
 /**

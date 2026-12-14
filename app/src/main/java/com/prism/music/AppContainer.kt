@@ -2,8 +2,10 @@ package com.prism.music
 
 import android.app.Application
 import android.content.Context
+import android.net.Uri
 import androidx.annotation.OptIn
 import androidx.media3.common.C
+import androidx.media3.common.MediaItem
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.database.StandaloneDatabaseProvider
 import androidx.media3.datasource.DataSource
@@ -18,6 +20,8 @@ import androidx.media3.datasource.cache.SimpleCache
 import androidx.media3.datasource.okhttp.OkHttpDataSource
 import com.prism.music.data.LibraryRepository
 import com.prism.music.data.addon.BitChordAddon
+import com.prism.music.data.addon.catalogAddonEligible
+import com.prism.music.data.addon.resolveCatalog
 import com.prism.music.data.db.PrismDatabase
 import com.prism.music.data.innertube.InnerTube
 import com.prism.music.data.innertube.YouTubeMusic
@@ -34,7 +38,10 @@ import com.prism.music.data.stream.ForgetOnForbidden
 import com.prism.music.download.DownloadRepository
 import com.prism.music.playback.NerdStats
 import com.prism.music.playback.PlayerConnection
+import com.prism.music.playback.PreferredAddonAudioSource
 import com.prism.music.playback.QueueState
+import com.prism.music.playback.addonFallback
+import com.prism.music.playback.toSong
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -498,6 +505,7 @@ class AppContainer(val app: Application) {
     val eqRefused = MutableStateFlow(false)
     /** video id -> (source label, resolved stream) for the stats overlay */
     val streamDetails = ConcurrentHashMap<String, Pair<String, ResolvedStream?>>()
+    internal val addonProviders = ConcurrentHashMap<String, String>()
     /** song id -> the file its saved copy (Downloaded / Cached) came as, while that copy plays (1.8.7, #373). */
     private val copyFormats = ConcurrentHashMap<String, CachedFormat>()
 
@@ -912,11 +920,12 @@ class AppContainer(val app: Application) {
         }
     }
 
-    private fun resolveAudio(spec: DataSpec, useCaches: Boolean): DataSpec {
+    private fun resolveAudio(spec: DataSpec, useCaches: Boolean, reportSource: Boolean = true): DataSpec {
         val uri = spec.uri
         if (uri.scheme != "prism") return spec
         val song = uri.lastPathSegment ?: return spec
         if (AddonTrackId.hasPrefix(song)) throw IOException(tr(R.string.no_playable_audio_stream_was_found))
+        if (useCaches && reportSource) addonProviders.remove(song)
         // Played (and cached) as the video it plays from, so its bytes never mix with the song's own. Downloads keep
         // the song's own key, so they aren't swapped.
         // A download refused every way comes down as its music video's sound (1.8.7, [downloadSoundOf]), under the song's
@@ -928,14 +937,14 @@ class AppContainer(val app: Application) {
         if (useCaches) {
             val saved = sound ?: song
             if (downloadCache.fullyCached(saved, spec.position, spec.length)) {
-                savedCopyPlays(song, "Downloaded", readFormat(downloadFormats, saved))
+                if (reportSource) savedCopyPlays(song, "Downloaded", readFormat(downloadFormats, saved))
                 return spec.buildUpon().setKey(saved).build()
             }
             if (playerCache.fullyCached(id, spec.position, spec.length)) {
-                savedCopyPlays(song, "Cached", readFormat(cacheFormats, id))
+                if (reportSource) savedCopyPlays(song, "Cached", readFormat(cacheFormats, id))
                 return spec.buildUpon().setKey(STREAMED + id).build()
             }
-            copyFormats.remove(song)
+            if (reportSource) copyFormats.remove(song)
         }
         // The listener's own upload (#101): only their account may play it, so it's asked for that way at once instead of
         // after two refusals.
@@ -953,8 +962,10 @@ class AppContainer(val app: Application) {
         val format = CachedFormat.of(s)
         prebuffered.remove(id)?.let { was -> if (!was.sameFile(format)) runCatching { playerCache.removeResource(id) } }
         if (useCaches) cacheFormat(id, format) else downloadFormat(id, format, spec.position)
-        streamDetails[song] = (if (useCaches) "Streaming" else "Downloading") to s
-        if (useCaches) onStreamResolved?.invoke(song)
+        if (reportSource && (useCaches || song !in addonProviders.keys)) {
+            streamDetails[song] = (if (useCaches) "Streaming" else "Downloading") to s
+            if (useCaches) onStreamResolved?.invoke(song)
+        }
         return spec.buildUpon().setUri(s.audioUrl).setKey(if (useCaches) STREAMED + id else id).build()
     }
 
@@ -1163,7 +1174,7 @@ class AppContainer(val app: Application) {
      * had got, and the stream went on from there: another version's (1.7.9's check, "Woke Up Older"), or another
      * format's, and the two couldn't be read as one.
      */
-    fun playbackDataSourceFactory(): DataSource.Factory {
+    fun playbackDataSourceFactory(reportSource: Boolean = true): DataSource.Factory {
         val upstream = OkHttpDataSource.Factory(streamHttp)
         val songCache = CacheDataSource.Factory()
             .setCache(playerCache)
@@ -1175,28 +1186,66 @@ class AppContainer(val app: Application) {
             .setUpstreamDataSourceFactory(songCache)
             .setCacheWriteDataSinkFactory(null)
             .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR)
-        val songs = ResolvingDataSource.Factory(downloadsFirst) { spec -> resolveAudio(spec, true) }
+        val songs = ResolvingDataSource.Factory(downloadsFirst) { spec -> resolveAudio(spec, true, reportSource) }
         val rss = rssDataSourceFactory()
         return DataSource.Factory {
             RssOrSongSource(rss.createDataSource(), songs.createDataSource()) { addonDataSource.createDataSource() }
         }
     }
 
+    private val addonAudioHttp by lazy { OkHttpDataSource.Factory(audioAddon.audioHttp) }
+
+    internal fun preferredAddonAudioFactory(
+        item: MediaItem,
+        fallback: DataSource.Factory,
+        reportSource: Boolean = true,
+    ): DataSource.Factory? {
+        val prefs = settings.current
+        if (!prefs.preferAudioAddons || prefs.audioAddonManifests.isEmpty() || item.addonFallback) return null
+        val uri = item.localConfiguration?.uri ?: return null
+        if (uri.scheme != "prism" || uri.authority != "audio" || uri.lastPathSegment != item.mediaId) return null
+        val song = item.toSong()?.takeIf { it.id == item.mediaId && catalogAddonEligible(it) } ?: return null
+        return DataSource.Factory {
+            PreferredAddonAudioSource(
+                song.id,
+                fallback.createDataSource(),
+                lookup = lookup@{
+                    val current = settings.current
+                    if (!current.preferAudioAddons || current.audioAddonManifests.isEmpty() ||
+                        !network.isOnline() || dataSaving() || versions.of(song.id) != null ||
+                        soundFrom.containsKey(song.id) || downloadedWhole(song.id)) return@lookup null
+                    val match = audioAddon.resolveCatalog(current.audioAddonManifests, song) ?: return@lookup null
+                    val name = match.providerName
+                        ?: Uri.parse(match.manifestUrl).host ?: tr(R.string.audio_addon)
+                    PreferredAddonAudioSource.Candidate(addonAudioHttp.createDataSource(), Uri.parse(match.stream.url), name)
+                },
+                onSelected = { candidate ->
+                    if (reportSource) reportAddonAudio(song.id, candidate.name)
+                },
+            )
+        }
+    }
+
+    private fun reportAddonAudio(id: String, name: String) {
+        addonProviders[id] = name
+        copyFormats.remove(id)
+        streamDetails[id] = name to null
+        onStreamResolved?.invoke(id)
+    }
+
     private val addonDataSource by lazy {
-        val audio = OkHttpDataSource.Factory(audioAddon.audioHttp)
-        ResolvingDataSource.Factory(audio) { spec ->
+        ResolvingDataSource.Factory(addonAudioHttp) { spec ->
             val id = spec.uri.lastPathSegment.orEmpty()
-            val stream = try {
+            val (manifest, stream) = try {
                 val track = AddonTrackId.parse(id)?.takeIf { spec.uri.authority == "audio" }
                     ?: throw IOException(tr(R.string.couldn_t_resolve_stream))
                 val manifest = settings.current.audioAddonManifests.firstOrNull(track::belongsTo)
                     ?: throw IOException(tr(R.string.couldn_t_resolve_stream))
-                audioAddon.resolve(manifest, track.trackId)
+                manifest to audioAddon.resolve(manifest, track.trackId)
             } catch (error: IOException) {
                 throw com.prism.music.data.stream.SongStreamException(id, error.message ?: tr(R.string.couldn_t_resolve_stream), error)
             }
-            streamDetails[id] = tr(R.string.audio_addon) to null
-            onStreamResolved?.invoke(id)
+            reportAddonAudio(id, audioAddon.providerName(manifest) ?: Uri.parse(manifest).host ?: tr(R.string.audio_addon))
             spec.buildUpon().setUri(stream.url).build()
         }
     }

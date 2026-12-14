@@ -6130,4 +6130,6 @@
     <string name="audio_addon_invalid_manifest">Dieser Link stellt keine kompatible Audio-Erweiterung bereit.</string>
     <string name="audio_addon_settings_info">Füge eine mit BitChord kompatible Audioquelle über ihre HTTPS-Manifest-URL hinzu. Wähle sie in der Suche, um ihren Katalog zu durchsuchen.</string>
     <string name="audio_addon_requires_bit_chord">Diese Erweiterung benötigt die offizielle BitChord-App.</string>
+    <string name="prefer_audio_addons">Zuerst Audio-Erweiterungen versuchen</string>
+    <string name="prefer_audio_addons_info">Prism sendet Titel und Interpret an deine Erweiterungen, um die passende Aufnahme zu finden. Wenn sie sich nicht abspielen lässt, versucht Prism YouTube Music.</string>
 </resources>

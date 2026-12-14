@@ -33,8 +33,7 @@ class BitChordAddon internal constructor(networkHook: Interceptor?) {
         val words = query.trim().take(200)
         if (words.isEmpty()) return emptyList()
         val url = manifestUrl(configuredUrl)
-        val manifest = cached(url) ?: get(url.toHttpUrl(), AddonError.INCOMPATIBLE, AddonProtocol::manifest).also { cache(url, it) }
-        val endpoint = endpoint(url, manifest).addPathSegment("search").addQueryParameter("q", words).build()
+        val endpoint = endpoint(url, manifestFor(url)).addPathSegment("search").addQueryParameter("q", words).build()
         return get(endpoint, AddonError.INCOMPATIBLE, AddonProtocol::tracks)
     }
 
@@ -43,9 +42,20 @@ class BitChordAddon internal constructor(networkHook: Interceptor?) {
         if (!validTrackId(trackId)) throw AddonException(AddonError.UNAVAILABLE, "The track ID is missing or invalid.")
         val url = manifestUrl(configuredUrl)
         val manifest = cached(url) ?: loadManifest(url)
-        val endpoint = endpoint(url, manifest).addPathSegment("stream").addPathSegment(trackId).build()
-        return AddonProtocol.stream(getBlocking(endpoint, AddonError.UNAVAILABLE))
+        return AddonProtocol.stream(getBlocking(streamEndpoint(url, manifest, trackId), AddonError.UNAVAILABLE))
     }
+
+    internal suspend fun resolveCancellable(configuredUrl: String, trackId: String): AddonStream {
+        if (!validTrackId(trackId)) throw AddonException(AddonError.UNAVAILABLE, "The track ID is missing or invalid.")
+        val url = manifestUrl(configuredUrl)
+        return get(streamEndpoint(url, manifestFor(url), trackId), AddonError.UNAVAILABLE, AddonProtocol::stream)
+    }
+
+    private suspend fun manifestFor(url: String): AddonProtocol.Manifest =
+        cached(url) ?: get(url.toHttpUrl(), AddonError.INCOMPATIBLE, AddonProtocol::manifest).also { cache(url, it) }
+
+    private fun streamEndpoint(url: String, manifest: AddonProtocol.Manifest, trackId: String): HttpUrl =
+        endpoint(url, manifest).addPathSegment("stream").addPathSegment(trackId).build()
 
     private fun loadManifest(url: String): AddonProtocol.Manifest =
         AddonProtocol.manifest(getBlocking(url.toHttpUrl(), AddonError.INCOMPATIBLE)).also { cache(url, it) }
@@ -53,6 +63,9 @@ class BitChordAddon internal constructor(networkHook: Interceptor?) {
     private fun cached(url: String): AddonProtocol.Manifest? = synchronized(manifests) {
         manifests[url]?.takeIf { System.nanoTime() - it.expiresAtNs < 0 }?.value
     }
+
+    /** The name from a manifest already read during playback. This never contacts the add-on. */
+    internal fun providerName(manifestUrl: String): String? = cached(manifestUrl)?.details?.name
 
     private fun cache(url: String, value: AddonProtocol.Manifest) = synchronized(manifests) {
         manifests[url] = CachedManifest(value, System.nanoTime() + MANIFEST_TTL_NS)

@@ -6039,4 +6039,6 @@
     <string name="audio_addon_invalid_manifest">ลิงก์นี้ไม่มีส่วนเสริมเสียงที่รองรับ</string>
     <string name="audio_addon_settings_info">เพิ่มแหล่งเสียงที่เข้ากันได้กับ BitChord ด้วย URL มานิเฟสต์แบบ HTTPS แล้วเลือกแหล่งเสียงในหน้าค้นหาเพื่อดูแค็ตตาล็อก</string>
     <string name="audio_addon_requires_bit_chord">ส่วนเสริมนี้ต้องใช้แอป BitChord อย่างเป็นทางการ</string>
+    <string name="prefer_audio_addons">ลองใช้ส่วนเสริมเสียงก่อน</string>
+    <string name="prefer_audio_addons_info">Prism ส่งชื่อเพลงและศิลปินไปยังส่วนเสริมของคุณเพื่อค้นหาเสียงบันทึกที่ตรงกัน หากเล่นไม่ได้ จะลองใช้ YouTube Music</string>
 </resources>

@@ -6130,4 +6130,6 @@
     <string name="audio_addon_invalid_manifest">Deze link biedt geen compatibele audio-add-on.</string>
     <string name="audio_addon_settings_info">Voeg een met BitChord compatibele audiobron toe via de HTTPS-manifest-URL. Selecteer de bron in Zoeken om door de catalogus te bladeren.</string>
     <string name="audio_addon_requires_bit_chord">Voor deze add-on is de officiële BitChord-app vereist.</string>
+    <string name="prefer_audio_addons">Probeer eerst audio-add-ons</string>
+    <string name="prefer_audio_addons_info">Prism stuurt de titel en artiest naar je add-ons om de juiste opname te vinden. Als afspelen niet lukt, probeert Prism YouTube Music.</string>
 </resources>

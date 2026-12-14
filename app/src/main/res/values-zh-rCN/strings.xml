@@ -6039,4 +6039,6 @@
     <string name="audio_addon_invalid_manifest">此链接未提供兼容的音频插件。</string>
     <string name="audio_addon_settings_info">使用 HTTPS 清单网址添加兼容 BitChord 的音源。在搜索中选择该音源即可浏览曲库。</string>
     <string name="audio_addon_requires_bit_chord">此插件需要官方 BitChord 应用。</string>
+    <string name="prefer_audio_addons">优先尝试音频插件</string>
+    <string name="prefer_audio_addons_info">Prism 会向你的插件发送歌曲名称和艺人姓名，以搜索匹配的录音。无法播放时会尝试 YouTube Music。</string>
 </resources>

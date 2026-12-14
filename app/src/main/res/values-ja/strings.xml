@@ -6039,4 +6039,6 @@
     <string name="audio_addon_invalid_manifest">このリンクは対応する音声アドオンを提供していません。</string>
     <string name="audio_addon_settings_info">HTTPS マニフェスト URL を使って BitChord 互換の音源を追加できます。検索でその音源を選ぶとカタログを表示できます。</string>
     <string name="audio_addon_requires_bit_chord">このアドオンには公式の BitChord アプリが必要です。</string>
+    <string name="prefer_audio_addons">音声アドオンを優先する</string>
+    <string name="prefer_audio_addons_info">Prism は曲名とアーティスト名をアドオンに送信し、一致する音源を探します。再生できない場合は YouTube Music を試します。</string>
 </resources>

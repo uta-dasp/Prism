@@ -62,6 +62,17 @@ fun MediaItem.toSong(): Song? = mediaMetadata.extras?.getString(EXTRA_SONG)?.let
 
 val MediaItem.videoModeId: String? get() = mediaMetadata.extras?.getString(EXTRA_VIDEO)
 
+private const val ADDON_FALLBACK = "addonFallback"
+
+internal val MediaItem.addonFallback: Boolean
+    get() = localConfiguration?.uri?.getQueryParameter(ADDON_FALLBACK) == "1"
+
+/** A new Media3 period may use a different recording without sharing the previous period's bytes. */
+internal fun MediaItem.withAddonFallback(): MediaItem = buildUpon()
+    .setUri(Uri.parse("prism://audio/$mediaId?$ADDON_FALLBACK=1"))
+    .setCustomCacheKey(mediaId)
+    .build()
+
 /** I111: this item is a copy the listener put in the queue. */
 val MediaItem.queuedMark: Boolean get() = mediaMetadata.extras?.getBoolean(EXTRA_QUEUED) == true
 

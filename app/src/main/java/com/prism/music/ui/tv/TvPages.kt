@@ -249,7 +249,7 @@ const val TAG_STARTING = "tv_starting"
 @Composable
 fun TvPlayerPage(nav: TvNav) {
     val c = LocalContainer.current
-    val now = rememberTvNow(c)
+    val now = rememberTvNow(c, showAudioDetails = true)
     if (now == null) { TvStarting { nav.back() }; return }
     val accent = rememberTvAccent(now.art)
     val song by c.player.currentSong.collectAsState()

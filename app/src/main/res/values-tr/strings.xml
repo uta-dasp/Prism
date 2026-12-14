@@ -6130,4 +6130,6 @@
     <string name="audio_addon_invalid_manifest">Bu bağlantı uyumlu bir ses eklentisi sunmuyor.</string>
     <string name="audio_addon_settings_info">HTTPS manifesto URL’si ile BitChord uyumlu bir ses kaynağı ekleyin. Kataloğa göz atmak için Arama’da kaynağı seçin.</string>
     <string name="audio_addon_requires_bit_chord">Bu eklenti, resmi BitChord uygulamasını gerektirir.</string>
+    <string name="prefer_audio_addons">Önce ses eklentilerini dene</string>
+    <string name="prefer_audio_addons_info">Prism eşleşen kaydı bulmak için şarkı adını ve sanatçıyı eklentilerinize gönderir. Kaydı çalamazsa YouTube Music’i dener.</string>
 </resources>

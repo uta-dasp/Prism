@@ -6130,4 +6130,6 @@
     <string name="audio_addon_invalid_manifest">इस लिंक से संगत ऑडियो ऐड-ऑन नहीं मिलता।</string>
     <string name="audio_addon_settings_info">BitChord के साथ संगत ऑडियो स्रोत उसके HTTPS मैनिफ़ेस्ट URL से जोड़ें। उसका कैटलॉग देखने के लिए खोज में उसे चुनें।</string>
     <string name="audio_addon_requires_bit_chord">इस ऐड-ऑन के लिए आधिकारिक BitChord ऐप ज़रूरी है।</string>
+    <string name="prefer_audio_addons">पहले ऑडियो ऐड-ऑन आज़माएँ</string>
+    <string name="prefer_audio_addons_info">सही रिकॉर्डिंग खोजने के लिए Prism गाने का नाम और कलाकार आपके ऐड-ऑन को भेजता है। अगर वह रिकॉर्डिंग नहीं बजा पाता, तो YouTube Music आज़माता है।</string>
 </resources>

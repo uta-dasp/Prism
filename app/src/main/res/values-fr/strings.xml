@@ -6221,4 +6221,6 @@
     <string name="audio_addon_invalid_manifest">Ce lien ne fournit aucune extension audio compatible.</string>
     <string name="audio_addon_settings_info">Ajoutez une source audio compatible avec BitChord via l’URL HTTPS de son manifeste. Sélectionnez-la dans la recherche pour parcourir son catalogue.</string>
     <string name="audio_addon_requires_bit_chord">Cette extension nécessite l’application officielle BitChord.</string>
+    <string name="prefer_audio_addons">Essayer les extensions audio en premier</string>
+    <string name="prefer_audio_addons_info">Prism envoie le titre et le nom de l’artiste à vos extensions pour trouver un enregistrement correspondant. Si la lecture échoue, Prism essaie YouTube Music.</string>
 </resources>

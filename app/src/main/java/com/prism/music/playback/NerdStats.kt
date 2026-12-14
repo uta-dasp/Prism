@@ -34,6 +34,17 @@ data class NerdStats(
     val underruns: Int = 0,
     /** The format ("ALAC") of this song's file on the phone that this phone couldn't decode, so its stream plays; blank when none. */
     val undecodedFile: String = "",
+    val addonProvider: String? = null,
+    val observedAudio: ObservedAudio? = null,
+)
+
+/** Format reported by Media3 for the selected input. */
+data class ObservedAudio(
+    val codec: String,
+    val sampleRate: Int,
+    val bitDepth: Int,
+    val channels: Int,
+    val bitrateKbps: Int,
 )
 
 /** A music file's format by its MIME type, as people know it: "audio/x-wav" → "WAV", "audio/mpeg" → "MP3". */

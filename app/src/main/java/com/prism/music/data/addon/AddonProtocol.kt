@@ -23,6 +23,8 @@ data class AddonTrack(
     val artists: List<String>,
     val album: String?,
     val durationSec: Int,
+    val explicit: Boolean? = null,
+    val alternateType: Boolean = false,
 )
 
 data class AddonStream(val url: String, val mimeType: String, val bitrateKbps: Int?)
@@ -70,7 +72,13 @@ internal object AddonProtocol {
             }.orEmpty().ifEmpty { listOfNotNull(row.string("artist").clean(160)) }
             val duration = (row["duration"] as? JsonPrimitive)?.doubleOrNull
                 ?.takeIf { it.isFinite() && it in 0.0..604_800.0 }?.roundToInt() ?: 0
-            AddonTrack(id, title, artists, row.string("album").clean(200), duration)
+            AddonTrack(
+                id, title, artists, row.string("album").clean(200), duration,
+                explicit = row.boolean("explicit") ?: row.boolean("isExplicit"),
+                alternateType = ALTERNATE_TRACK_FLAGS.any { row.flag(it) } ||
+                    PREVIEW_TYPE_FIELDS.any { row.string(it)?.lowercase() in PREVIEW_TYPES } ||
+                    row.string("audioMode")?.contains("atmos", ignoreCase = true) == true,
+            )
         }.distinctBy(AddonTrack::id).take(60).toList()
     }
 
@@ -125,7 +133,12 @@ internal object AddonProtocol {
     private fun JsonObject.string(key: String): String? = (this[key] as? JsonPrimitive)?.takeIf { it.isString }?.contentOrNull
     private fun JsonObject.scalar(key: String): String? = (this[key] as? JsonPrimitive)?.contentOrNull
         ?.takeIf { it.isNotBlank() && it.length <= 160 && it.none(Char::isISOControl) }
-    private fun JsonObject.flag(key: String): Boolean = scalar(key)?.lowercase() in setOf("1", "true")
+    private fun JsonObject.flag(key: String): Boolean = boolean(key) == true
+    private fun JsonObject.boolean(key: String): Boolean? = when (scalar(key)?.lowercase()) {
+        "1", "true" -> true
+        "0", "false" -> false
+        else -> null
+    }
     private fun JsonObject.hasProtection(key: String): Boolean {
         val value = this[key] ?: return false
         if (value is JsonNull) return false
@@ -139,6 +152,9 @@ internal object AddonProtocol {
     }
 
     private val SETTING_KEY = Regex("[A-Za-z][A-Za-z0-9_-]{0,39}")
+    private val ALTERNATE_TRACK_FLAGS = setOf("isLive", "live", "isVideo", "isEpisode", "isPreview", "preview", "previewOnly", "atmos")
+    private val PREVIEW_TYPE_FIELDS = setOf("type", "mediaType", "format")
+    private val PREVIEW_TYPES = setOf("preview", "preview_clip", "preview-clip", "preview_only", "preview-only", "audio_preview", "snippet")
     private val DRM_FIELDS = setOf("encrypted", "drm", "licenseUrl", "licenseURL", "keySystem", "pssh")
     private val DIRECT_TRANSPORTS = setOf("", "none", "progressive", "file")
     private val DIRECT_MEDIA_TYPES = DIRECT_TRANSPORTS + setOf("audio", "audio/flac", "audio/mp4", "audio/mpeg", "audio/aac", "audio/ogg", "audio/wav", "audio/webm")

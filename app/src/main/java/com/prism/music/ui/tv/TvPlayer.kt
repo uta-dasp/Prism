@@ -101,6 +101,30 @@ fun TvNowPlayingScreen(
                 TvFitGap(4.dp)
                 Text(now.artist, style = MaterialTheme.typography.titleLarge, color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 if (now.album != null) Text(now.album, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                now.audioDetails?.let { details ->
+                    TvFitGap(10.dp)
+                    Row(
+                        Modifier.testTag("$TAG_PLAYER/audio"),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        details.source?.let { source ->
+                            Text(
+                                source, Modifier.weight(1f, fill = false).testTag("$TAG_PLAYER/audio/source"),
+                                style = MaterialTheme.typography.labelLarge, color = scheme.primary,
+                                maxLines = 1, overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                        details.quality?.let { quality ->
+                            val label = if (details.source == null) quality else "· $quality"
+                            Text(
+                                label, Modifier.testTag("$TAG_PLAYER/audio/quality"),
+                                style = MaterialTheme.typography.labelLarge, color = scheme.onSurfaceVariant,
+                                maxLines = 1, overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                }
                 TvFitGap(22.dp)
                 // Up from the controls lands on it; ← → seek, OK pauses; Down goes back to the controls. A live
                 // stream has nothing to seek in: a plain line.

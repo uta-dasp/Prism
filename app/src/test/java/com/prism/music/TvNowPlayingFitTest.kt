@@ -26,6 +26,7 @@ import com.prism.music.ui.theme.PrismIcons
 import com.prism.music.ui.tv.TAG_PLAYER
 import com.prism.music.ui.tv.TvAction
 import com.prism.music.ui.tv.TvActionPanel
+import com.prism.music.ui.tv.TvAudioDetails
 import com.prism.music.ui.tv.TvFit
 import com.prism.music.ui.tv.TvNavFrame
 import com.prism.music.ui.tv.TvNow
@@ -63,6 +64,7 @@ class TvNowPlayingFitTest {
     private fun now(title: String) = TvNow(
         title, "Mira Vale, The Lanterns and Ines Calder", "Tidewater (Deluxe Edition)", null, 0.38f, "1:24", "3:41", playing = true, liked = true,
         hasLyrics = true, hasVideo = true, next = "Northern Static · The Lanterns",
+        audioDetails = TvAudioDetails("Music Provider", "FLAC · 24-bit · 96 kHz"),
     )
 
     private var screen by mutableStateOf<Pair<String, @Composable () -> Unit>?>(null)
@@ -108,6 +110,7 @@ class TvNowPlayingFitTest {
         val parts = listOf(
             "title" to textBounds(n.title.take(12)),
             "artist" to textBounds(n.artist.take(12)),
+            "source and audio quality" to node("$TAG_PLAYER/audio").boundsInRoot,
             "progress" to node("$TAG_PLAYER/progress").boundsInRoot,
             "play" to node("$TAG_PLAYER/playpause").boundsInRoot,
             "lyrics" to node("$TAG_PLAYER/lyrics").boundsInRoot,

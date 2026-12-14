@@ -20,11 +20,14 @@ import androidx.media3.common.Format
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
+import androidx.media3.common.Timeline
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.HttpDataSource
 import androidx.media3.exoplayer.DecoderReuseEvaluation
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.analytics.AnalyticsListener
+import androidx.media3.exoplayer.source.LoadEventInfo
+import androidx.media3.exoplayer.source.MediaLoadData
 import androidx.media3.exoplayer.audio.AudioSink
 import androidx.media3.session.CommandButton
 import androidx.media3.session.DefaultMediaNotificationProvider
@@ -63,6 +66,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
 import java.io.File
+import java.io.IOException
 import kotlin.math.roundToInt
 
 data class VideoLookup(val id: String?, val lookupFailed: Boolean = false)
@@ -320,6 +324,7 @@ open class PlaybackService : MediaLibraryService(), Player.Listener {
                     localAudio = { item -> losslessFileFor(item) },
                     liveDsf = c.liveDataSourceFactory(),
                     prepareGate = c.cast.prepareGate,
+                    preferredAudio = { item, fallback -> c.preferredAddonAudioFactory(item, fallback) },
                 )
             )
             .setAudioAttributes(
@@ -763,10 +768,11 @@ open class PlaybackService : MediaLibraryService(), Player.Listener {
         return ExoPlayer.Builder(this, renderers)
             .setMediaSourceFactory(
                 PrismMediaSourceFactory(
-                    c.playbackDataSourceFactory(), c.videoDataSourceFactory(),
+                    c.playbackDataSourceFactory(reportSource = false), c.videoDataSourceFactory(),
                     localFiles(),
                     localAudio = { item -> losslessFileFor(item) },
                     liveDsf = c.liveDataSourceFactory(),
+                    preferredAudio = { item, fallback -> c.preferredAddonAudioFactory(item, fallback, reportSource = false) },
                 )
             )
             // The whole ending (a blend plus its lead-in is at most 35 s, #351) is loaded as soon as the tail is made, seconds
@@ -1326,7 +1332,12 @@ open class PlaybackService : MediaLibraryService(), Player.Listener {
             android.util.Log.i("PrismStream", "${player.currentMediaItem?.mediaId} stalled ${now - stalledAt} ms at ${player.currentPosition} ms")
             stalledAt = 0
         }
-        if (playbackState == Player.STATE_READY) { carQuietPrepare = false; checkLength() }
+        if (playbackState == Player.STATE_READY) {
+            carQuietPrepare = false
+            // A container can be recognized but have no playable audio, including a video-only response.
+            if (!player.currentTracks.isTypeSupported(C.TRACK_TYPE_AUDIO) && retryWithoutAddon()) return
+            checkLength()
+        }
     }
 
     /** The song whose length was last checked against what's playing ([checkLength]). */
@@ -1408,8 +1419,25 @@ open class PlaybackService : MediaLibraryService(), Player.Listener {
         // The next song couldn't be had, found as the playing one's last sound is read: the player reports that as the
         // playing song's failure, which would then have its music video looked up and be retried for what isn't its fault.
         // On to the song it's about, whose failure this then is.
-        val failedSong = generateSequence(error as Throwable) { it.cause }.filterIsInstance<com.prism.music.data.stream.SongStreamException>().firstOrNull()?.songId
-        val nextItem = player.nextMediaItemIndex.takeIf { it != C.INDEX_UNSET }?.let { player.getMediaItemAt(it) }
+        val causes = generateSequence(error as Throwable) { it.cause }
+        val addonFailure = causes.filterIsInstance<AddonAudioReadException>().firstOrNull()
+        val failedSong = addonFailure?.songId ?: causes.filterIsInstance<com.prism.music.data.stream.SongStreamException>().firstOrNull()?.songId
+        val nextIndex = player.nextMediaItemIndex
+        val nextItem = nextIndex.takeIf { it != C.INDEX_UNSET }?.let { player.getMediaItemAt(it) }
+        val notedFailure = lastAddonLoadFailure.takeIf { failure -> causes.any { it === failure?.error } }
+        lastAddonLoadFailure = null
+        val failedPeriod = notedFailure?.periodUid
+            ?: (error as? androidx.media3.exoplayer.ExoPlaybackException)?.mediaPeriodId?.periodUid
+        val timeline = player.currentTimeline
+        val failedWindow = failedPeriod?.let(timeline::getIndexOfPeriod)?.takeIf { it != C.INDEX_UNSET }
+            ?.let { timeline.getPeriod(it, Timeline.Period()).windowIndex }
+        val addonWindow = when {
+            addonFailure != null && addonFailure.songId == nextItem?.mediaId && addonFailure.songId != id -> nextIndex
+            failedWindow != null -> failedWindow
+            else -> player.currentMediaItemIndex
+        }
+        if (addonWindow != player.currentMediaItemIndex && addonWindow in 0 until player.mediaItemCount &&
+            retryQueuedWithoutAddon(addonWindow)) return
         if (readAheadFailed(failedSong, setOfNotNull(id, player.currentMediaItem?.videoModeId), setOfNotNull(nextItem?.mediaId, nextItem?.videoModeId))) {
             AudioDiagnostics.log("song", "$failedSong couldn't be had as $id ends (${(error.cause ?: error).message?.take(80)}): on to it")
             player.seekToNextMediaItem()
@@ -1417,6 +1445,7 @@ open class PlaybackService : MediaLibraryService(), Player.Listener {
             player.play()
             return
         }
+        if (addonWindow == player.currentMediaItemIndex && (failedSong == null || failedSong == id) && retryWithoutAddon()) return
         // Media3 gives up on a "playing" song whose position hasn't moved for 10 s (Reddit, 1.8.1.1: stuck at 0:00 over
         // Bluetooth, with its English message). The song isn't at fault: the sound isn't getting out, or the decoder stopped.
         // It plays on from there with a new decoder and audio track, twice at most, before it counts as a failed song.
@@ -1669,6 +1698,36 @@ open class PlaybackService : MediaLibraryService(), Player.Listener {
         player.prepare()
         player.seekTo(pos)
         if (!paused) player.play()
+    }
+
+    private fun retryWithoutAddon(): Boolean {
+        val item = player.currentMediaItem ?: return false
+        val id = item.mediaId
+        if (item.addonFallback || item.videoModeId != null || AddonTrackId.hasPrefix(id) || c.addonProviders.remove(id) == null) return false
+        val index = player.currentMediaItemIndex
+        val position = player.currentPosition
+        val previous = c.nerdStats.value
+        c.nerdStats.value = NerdStats(videoId = id, outputDevice = previous.outputDevice)
+        c.streamDetails.remove(id)
+        AudioDiagnostics.log("song", "$id: Audio add-on couldn't play, switching to YouTube Music")
+        swapInPlace(index, item.withAddonFallback())
+        player.seekTo(index, position)
+        player.prepare()
+        return true
+    }
+
+    private fun retryQueuedWithoutAddon(index: Int): Boolean {
+        val item = player.getMediaItemAt(index)
+        val current = player.currentMediaItem ?: return false
+        if (item.addonFallback || item.videoModeId != null || AddonTrackId.hasPrefix(item.mediaId) ||
+            !c.addonProviders.containsKey(item.mediaId)) return false
+        if (item.mediaId != current.mediaId) {
+            c.addonProviders.remove(item.mediaId)
+            c.streamDetails.remove(item.mediaId)
+        }
+        swapInPlace(index, item.withAddonFallback())
+        playOnFrom(player.currentMediaItemIndex, current.mediaId, player.currentPosition)
+        return true
     }
 
     /** The move to the next song after one that wouldn't play, while it's waiting. */
@@ -3039,14 +3098,16 @@ open class PlaybackService : MediaLibraryService(), Player.Listener {
     fun applyStreamStats(id: String) {
         val (source, s) = c.streamDetails[id] ?: return
         if (player.currentMediaItem?.mediaId != id && player.currentMediaItem?.videoModeId != id) return
+        val addonProvider = c.addonProviders[id]
         // Downloaded and cached songs have no stream info this session: work the bitrate out
         // from the saved file's size over the song's length.
-        val savedBytes = if (s == null) savedLength(id) else 0L
+        val savedBytes = if (s == null && addonProvider == null) savedLength(id) else 0L
         val durationMs = player.duration.takeIf { it > 0 && it != C.TIME_UNSET }
             ?: player.currentMediaItem?.toSong()?.durationSec?.takeIf { it > 0 }?.times(1000L) ?: 0L
         val savedKbps = if (savedBytes > 0 && durationMs > 0) (savedBytes * 8 / durationMs).toInt() else 0
         c.nerdStats.value = c.nerdStats.value.copy(
             source = source,
+            addonProvider = addonProvider,
             itag = s?.itag ?: 0,
             container = s?.mimeType ?: c.nerdStats.value.container,
             codec = s?.codec ?: c.nerdStats.value.codec,
@@ -3568,19 +3629,40 @@ open class PlaybackService : MediaLibraryService(), Player.Listener {
     }
     // ------------------------------------------------------------ Stats for nerds
 
+    private data class AddonLoadFailure(val periodUid: Any, val error: IOException)
+    private var lastAddonLoadFailure: AddonLoadFailure? = null
+
     private inner class StatsListener : AnalyticsListener {
         private fun update(block: NerdStats.() -> NerdStats) {
             c.nerdStats.value = c.nerdStats.value.block()
+        }
+
+        override fun onLoadError(
+            eventTime: AnalyticsListener.EventTime,
+            loadEventInfo: LoadEventInfo,
+            mediaLoadData: MediaLoadData,
+            error: IOException,
+            wasCanceled: Boolean,
+        ) {
+            val period = eventTime.mediaPeriodId ?: return
+            if (eventTime.windowIndex !in 0 until eventTime.timeline.windowCount) return
+            val id = eventTime.timeline.getWindow(eventTime.windowIndex, Timeline.Window()).mediaItem.mediaId
+            if (c.addonProviders.containsKey(id)) lastAddonLoadFailure = AddonLoadFailure(period.periodUid, error)
         }
 
         override fun onAudioInputFormatChanged(
             eventTime: AnalyticsListener.EventTime,
             format: Format,
             decoderReuseEvaluation: DecoderReuseEvaluation?,
-        ) = update {
-            copy(
-                codec = format.codecs ?: format.sampleMimeType ?: codec,
-                sampleRate = format.sampleRate.takeIf { it > 0 } ?: sampleRate,
+        ) {
+            if (eventTime.mediaPeriodId != eventTime.currentMediaPeriodId) return
+            if (eventTime.windowIndex !in 0 until eventTime.timeline.windowCount) return
+            val item = eventTime.timeline.getWindow(eventTime.windowIndex, Timeline.Window()).mediaItem
+            if (item != player.currentMediaItem || item.mediaId != c.nerdStats.value.videoId) return
+
+            val observed = ObservedAudio(
+                codec = format.codecs ?: format.sampleMimeType.orEmpty(),
+                sampleRate = format.sampleRate.coerceAtLeast(0),
                 bitDepth = when (format.pcmEncoding) {
                     C.ENCODING_PCM_8BIT -> 8
                     C.ENCODING_PCM_16BIT, C.ENCODING_PCM_16BIT_BIG_ENDIAN -> 16
@@ -3588,11 +3670,20 @@ open class PlaybackService : MediaLibraryService(), Player.Listener {
                     C.ENCODING_PCM_32BIT, C.ENCODING_PCM_32BIT_BIG_ENDIAN, C.ENCODING_PCM_FLOAT -> 32
                     else -> 0
                 },
-                channels = format.channelCount.takeIf { it > 0 } ?: channels,
-                container = format.containerMimeType ?: container,
-                streamBitrateKbps = streamBitrateKbps.takeIf { it > 0 }
-                    ?: (format.averageBitrate.takeIf { it > 0 } ?: format.bitrate.takeIf { it > 0 })?.let { it / 1000 } ?: 0,
+                channels = format.channelCount.coerceAtLeast(0),
+                bitrateKbps = (format.averageBitrate.takeIf { it > 0 } ?: format.bitrate).coerceAtLeast(0) / 1000,
             )
+            update {
+                copy(
+                    codec = observed.codec.ifBlank { codec },
+                    sampleRate = observed.sampleRate.takeIf { it > 0 } ?: sampleRate,
+                    bitDepth = observed.bitDepth,
+                    channels = observed.channels.takeIf { it > 0 } ?: channels,
+                    container = format.containerMimeType ?: container,
+                    streamBitrateKbps = streamBitrateKbps.takeIf { it > 0 } ?: observed.bitrateKbps,
+                    observedAudio = observed,
+                )
+            }
         }
 
         // The length isn't always known when a downloaded song starts; fill its bitrate in once it is.

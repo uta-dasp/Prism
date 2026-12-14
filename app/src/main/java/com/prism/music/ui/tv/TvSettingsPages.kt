@@ -265,6 +265,12 @@ fun TvSettingsPlace(nav: TvNav) {
             TvSettingRow(TvSetting(tr(R.string.check_for_updates)), TvSettingAction.Run { scope.launch { say(runCatching { c.updates.checkNow()?.let { tr(R.string.tv_update_ready, it) } ?: tr(R.string.you_re_up_to_date) }.getOrElse { it.message ?: tr(R.string.you_re_up_to_date) }) } }),
         ),
         TvSettingGroup(tr(R.string.sources), PrismIcons.Song, emptyList()) to buildList {
+            if (settings.audioAddonManifests.isNotEmpty()) {
+                add(TvSettingRow(
+                    TvSetting(tr(R.string.prefer_audio_addons), on = settings.preferAudioAddons, info = tr(R.string.prefer_audio_addons_info)),
+                    TvSettingAction.Flip(c.settings::setPreferAudioAddons, settings.preferAudioAddons),
+                ))
+            }
             add(TvSettingRow(
                 TvSetting(tr(R.string.audio_addon), value = tr(R.string.add), info = tr(R.string.audio_addon_settings_info)),
                 TvSettingAction.Run { editingAddon = "" },

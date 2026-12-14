@@ -6221,4 +6221,6 @@
     <string name="audio_addon_invalid_manifest">Acest link nu furnizează un modul audio compatibil.</string>
     <string name="audio_addon_settings_info">Adaugă o sursă audio compatibilă cu BitChord prin URL-ul HTTPS al manifestului. Alege-o în Căutare pentru a răsfoi catalogul.</string>
     <string name="audio_addon_requires_bit_chord">Acest modul necesită aplicația oficială BitChord.</string>
+    <string name="prefer_audio_addons">Încearcă mai întâi modulele audio</string>
+    <string name="prefer_audio_addons_info">Prism trimite titlul melodiei și numele artistului către modulele tale pentru a găsi înregistrarea potrivită. Dacă nu o poate reda, încearcă YouTube Music.</string>
 </resources>

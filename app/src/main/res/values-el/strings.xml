@@ -6130,4 +6130,6 @@
     <string name="audio_addon_invalid_manifest">Αυτός ο σύνδεσμος δεν παρέχει συμβατό πρόσθετο ήχου.</string>
     <string name="audio_addon_settings_info">Προσθέστε μια πηγή ήχου συμβατή με το BitChord με τη διεύθυνση HTTPS της δήλωσής της. Επιλέξτε την στην Αναζήτηση για να δείτε τον κατάλογό της.</string>
     <string name="audio_addon_requires_bit_chord">Αυτό το πρόσθετο απαιτεί την επίσημη εφαρμογή BitChord.</string>
+    <string name="prefer_audio_addons">Δοκιμή πρώτα των πρόσθετων ήχου</string>
+    <string name="prefer_audio_addons_info">Το Prism στέλνει τον τίτλο και τον καλλιτέχνη στα πρόσθετά σας για να βρει αντίστοιχη εγγραφή. Αν δεν μπορεί να την αναπαραγάγει, δοκιμάζει το YouTube Music.</string>
 </resources>

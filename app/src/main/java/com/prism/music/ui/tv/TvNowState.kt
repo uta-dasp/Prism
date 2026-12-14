@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -11,6 +12,8 @@ import com.prism.music.AppContainer
 import com.prism.music.data.model.Song
 import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 
 /** How often the TV's progress line moves (it's a thin line seen from across the room: twice a second is smooth). */
 private const val TICK_MS = 500L
@@ -59,7 +62,7 @@ fun tvNow(
 
 /** The song playing now as [TvNow] (null when nothing is lined up), its progress moving while it's on screen. */
 @Composable
-fun rememberTvNow(c: AppContainer): TvNow? {
+fun rememberTvNow(c: AppContainer, showAudioDetails: Boolean = false): TvNow? {
     val song by c.player.currentSong.collectAsState()
     val playing by c.player.isPlaying.collectAsState()
     val shuffle by c.player.shuffle.collectAsState()
@@ -86,5 +89,17 @@ fun rememberTvNow(c: AppContainer): TvNow? {
     }
     val s = song ?: return null
     val next = upNext.firstOrNull()?.let { i -> queue.getOrNull(i)?.song }
-    return tvNow(s, playing, position, duration, s.id in likedIds, shuffle, repeat, video, next)
+    val now = tvNow(s, playing, position, duration, s.id in likedIds, shuffle, repeat, video, next)
+    if (!showAudioDetails) return now
+    val audioDetails = key(s.id) {
+        val updates = remember(c, s.id) {
+            c.nerdStats.distinctUntilChanged { a, b ->
+                a.videoId == b.videoId && a.source == b.source && a.addonProvider == b.addonProvider &&
+                    a.observedAudio == b.observedAudio
+            }.map { tvAudioDetails(s, it) }.distinctUntilChanged()
+        }
+        val details by updates.collectAsState(initial = tvAudioDetails(s, c.nerdStats.value))
+        details
+    }
+    return now.copy(audioDetails = audioDetails)
 }

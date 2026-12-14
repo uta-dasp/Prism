@@ -6039,4 +6039,6 @@
     <string name="audio_addon_invalid_manifest">Liên kết này không cung cấp tiện ích âm thanh tương thích.</string>
     <string name="audio_addon_settings_info">Thêm nguồn âm thanh tương thích với BitChord qua URL HTTPS của bản kê khai. Chọn nguồn trong Tìm kiếm để xem danh mục.</string>
     <string name="audio_addon_requires_bit_chord">Tiện ích này yêu cầu ứng dụng BitChord chính thức.</string>
+    <string name="prefer_audio_addons">Thử tiện ích âm thanh trước</string>
+    <string name="prefer_audio_addons_info">Prism gửi tên bài hát và nghệ sĩ tới các tiện ích của bạn để tìm bản thu phù hợp. Nếu không phát được, Prism sẽ thử YouTube Music.</string>
 </resources>

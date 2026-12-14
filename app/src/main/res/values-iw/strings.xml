@@ -6221,4 +6221,6 @@
     <string name="audio_addon_invalid_manifest">הקישור לא מספק תוסף שמע תואם.</string>
     <string name="audio_addon_settings_info">אפשר להוסיף מקור שמע תואם BitChord באמצעות כתובת ה-HTTPS של המניפסט שלו. בחרו בו בחיפוש כדי לעיין בקטלוג.</string>
     <string name="audio_addon_requires_bit_chord">תוסף זה דורש את האפליקציה הרשמית של BitChord.</string>
+    <string name="prefer_audio_addons">לנסות קודם את תוספי השמע</string>
+    <string name="prefer_audio_addons_info">Prism שולחת את שם השיר והאמן לתוספים שלך כדי למצוא הקלטה תואמת. אם אי אפשר לנגן אותה, היא מנסה את YouTube Music.</string>
 </resources>

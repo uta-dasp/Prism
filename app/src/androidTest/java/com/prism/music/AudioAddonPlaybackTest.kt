@@ -17,6 +17,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -88,10 +89,97 @@ class AudioAddonPlaybackTest {
         }
     }
 
-    /** A silent 24-bit, 96 kHz WAV with enough duration to seek. */
-    private fun wav(): ByteArray {
-        val rate = 96_000
-        val bytesPerSample = 3
+    @Test fun youtubeSongsTryTheAddonAndRecoverFromAudioFailures() {
+        val c = Fixture.container
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val catalog = "https://studio.addon.example"
+        val manifest = BitChordAddon.manifestUrl(catalog)
+        val search = "$catalog/search"
+        val artist = "Fixture Artist"
+        val provider = "Fixture Studio"
+        val matched = Song("addonOkay01", "Studio Recording", listOf(ArtistRef(artist)), durationSec = 16)
+        val refused = Song("addonFail02", "Refused Recording", listOf(ArtistRef(artist)), durationSec = 16)
+        val unreadable = Song("addonData03", "Unreadable Recording", listOf(ArtistRef(artist)), durationSec = 16)
+        val disabled = Song("addonPref04", "Preference Disabled", listOf(ArtistRef(artist)), durationSec = 16)
+        val tracks = listOf(matched, refused, unreadable, disabled)
+        val addonMedia = "https://media.addon.example"
+        val youtubeMedia = "https://rr1---sn-test.googlevideo.com/videoplayback"
+        val originalAnswer = RecordedNetwork.answering
+        val previousAutoplay = c.settings.current.autoplay
+        val previousPreference = c.settings.current.preferAudioAddons
+        val usedUrls = mutableListOf<String>()
+        val fallbackAudio = wav(rate = 48_000, bytesPerSample = 2)
+        fun serve(url: String, type: String, body: ByteArray, code: Int = 200) {
+            RecordedNetwork.byteAnswers[url] = ByteAnswer(type, body, code)
+            usedUrls.add(url)
+        }
+        fun json(url: String, body: String) = serve(url, "application/json", body.encodeToByteArray())
+        fun streamUrl(id: String) = "$youtubeMedia?id=o-$id&itag=251&expire=9999999999&clen=${fallbackAudio.size}&c=VISIONOS"
+
+        json(manifest, """{"id":"fixture-studio","name":"$provider","resources":["search","stream"]}""")
+        val rows = tracks.mapIndexed { i, song ->
+            """{"id":"take$i","title":"${song.title}","artist":"$artist","duration":16}"""
+        }
+        json(search, """{"tracks":[${rows.joinToString(",")}]}""")
+        tracks.forEachIndexed { i, song ->
+            json("$catalog/stream/take$i", """{"url":"$addonMedia/take$i.wav","codec":"pcm","container":"wav"}""")
+            serve("$youtubeMedia?id=o-${song.id}", "audio/wav", fallbackAudio)
+        }
+        serve("$addonMedia/take0.wav", "audio/wav", wav())
+        serve("$addonMedia/take1.wav", "text/plain", byteArrayOf(), code = 404)
+        serve("$addonMedia/take2.wav", "audio/wav", "invalid WAV data".encodeToByteArray())
+        serve("$addonMedia/take3.wav", "audio/wav", wav())
+        RecordedNetwork.answering = { url, body ->
+            val song = tracks.firstOrNull { url.substringBefore('?').endsWith("/player") && body.contains(it.id) }
+            if (song == null) originalAnswer?.invoke(url, body)
+            else """{"playabilityStatus":{"status":"OK"},"streamingData":{"expiresInSeconds":"21600","adaptiveFormats":
+                [{"itag":251,"mimeType":"audio/webm; codecs=\"opus\"","url":"${streamUrl(song.id)}","averageBitrate":"768000",
+                "contentLength":"${fallbackAudio.size}","approxDurationMs":"16000"}]},
+                "videoDetails":{"videoId":"${song.id}","lengthSeconds":"16"}}"""
+        }
+        try {
+            Fixture.ready()
+            c.settings.setAutoplay(false)
+            c.settings.setAudioAddonManifest(manifest)
+            runBlocking {
+                withTimeout(10_000) { c.settings.flow.first { manifest in it.audioAddonManifests && !it.autoplay } }
+            }
+            assertTrue(c.settings.current.preferAudioAddons)
+            Fixture.launch().use {
+                for ((index, song) in tracks.withIndex()) {
+                    if (song == disabled) {
+                        c.settings.setPreferAudioAddons(false)
+                        runBlocking { withTimeout(10_000) { c.settings.flow.first { !it.preferAudioAddons } } }
+                    }
+                    instrumentation.runOnMainSync { c.player.playSingle(song) }
+                    val rate = if (index == 0) 96_000 else 48_000
+                    val depth = if (index == 0) 24 else 16
+                    await("${song.title} to play at $rate Hz") {
+                        val stats = c.nerdStats.value
+                        val audio = stats.observedAudio
+                        val sourceMatches = if (index == 0) stats.source == provider && stats.addonProvider == provider
+                        else stats.addonProvider == null && stats.source in setOf("Streaming", "Cached")
+                        c.player.currentSong.value?.id == song.id && c.player.isPlaying.value &&
+                            stats.videoId == song.id && audio != null && audio.sampleRate == rate && audio.bitDepth == depth && sourceMatches
+                    }
+                    val requests = RecordedNetwork.asked.toList()
+                    assertEquals(song != disabled, requests.any { it.url.toString() == "$addonMedia/take$index.wav" })
+                    assertEquals(index != 0, requests.any { it.url.host.endsWith("googlevideo.com") && it.url.queryParameter("id") == "o-${song.id}" })
+                }
+            }
+        } finally {
+            instrumentation.runOnMainSync { c.player.stop() }
+            c.settings.setAutoplay(previousAutoplay)
+            c.settings.setPreferAudioAddons(previousPreference)
+            c.settings.setAudioAddonManifest("", replacing = manifest)
+            usedUrls.forEach(RecordedNetwork.byteAnswers::remove)
+            RecordedNetwork.asked.clear()
+            RecordedNetwork.answering = originalAnswer
+        }
+    }
+
+    /** A silent WAV with enough duration to seek. */
+    private fun wav(rate: Int = 96_000, bytesPerSample: Int = 3): ByteArray {
         val audioBytes = rate * bytesPerSample * 16
         return ByteBuffer.allocate(44 + audioBytes).order(ByteOrder.LITTLE_ENDIAN).apply {
             put("RIFF".encodeToByteArray())
@@ -103,7 +191,7 @@ class AudioAddonPlaybackTest {
             putInt(rate)
             putInt(rate * bytesPerSample)
             putShort(bytesPerSample.toShort())
-            putShort(24)
+            putShort((8 * bytesPerSample).toShort())
             put("data".encodeToByteArray())
             putInt(audioBytes)
         }.array()
