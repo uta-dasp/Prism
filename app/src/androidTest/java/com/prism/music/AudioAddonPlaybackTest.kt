@@ -1,6 +1,7 @@
 package com.prism.music
 
 import android.os.SystemClock
+import androidx.media3.common.Timeline
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.prism.music.data.addon.BitChordAddon
@@ -181,6 +182,20 @@ class AudioAddonPlaybackTest {
                         releaseLookup.countDown()
                         await("the add-on to take over Studio Recording") { plays(song, 96_000, 24, provider) }
                         assertTrue("The switch reset the song position", position() >= before - 500)
+                        await("the upgraded track's default start to return to the beginning") {
+                            var defaultPositionMs = -1L
+                            instrumentation.runOnMainSync {
+                                c.player.player?.let { active ->
+                                    defaultPositionMs = active.currentTimeline
+                                        .getWindow(active.currentMediaItemIndex, Timeline.Window()).defaultPositionMs
+                                }
+                            }
+                            defaultPositionMs == 0L
+                        }
+                        instrumentation.runOnMainSync { c.player.player?.seekToDefaultPosition() }
+                        await("the upgraded track to restart from the beginning") {
+                            plays(song, 96_000, 24, provider) && position() < 2_000
+                        }
                     } else if (song != disabled) {
                         await("an add-on response for ${song.title}") {
                             RecordedNetwork.asked.any { it.url.toString() == "$addonMedia/take$index.wav" }

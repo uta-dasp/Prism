@@ -59,6 +59,33 @@ internal class AddonAudioPreload(
     private val progressive = ProgressiveMediaSource.Factory(dataSource, DefaultExtractorsFactory().setConstantBitrateSeekingEnabled(true))
         .setLoadErrorHandlingPolicy(AddonAudioLoadPolicy())
 
+    private val candidateSource = object : WrappingMediaSource(
+        FilteringMediaSource(progressive.createMediaSource(item), C.TRACK_TYPE_AUDIO),
+    ) {
+        private var originalTimeline: Timeline? = null
+        private var useHandoffPosition = true
+
+        override fun onChildSourceInfoRefreshed(newTimeline: Timeline) {
+            originalTimeline = newTimeline
+            if (!newTimeline.isEmpty) {
+                val window = newTimeline.getWindow(0, Timeline.Window())
+                seekable = window.isSeekable
+                durationMs = window.durationMs
+            }
+            val timeline = if (useHandoffPosition) object : ForwardingTimeline(newTimeline) {
+                override fun getWindow(windowIndex: Int, window: Timeline.Window, defaultPositionProjectionUs: Long): Timeline.Window =
+                    super.getWindow(windowIndex, window, defaultPositionProjectionUs).apply { defaultPositionUs = positionMs * 1_000 }
+            } else newTimeline
+            super.onChildSourceInfoRefreshed(timeline)
+        }
+
+        fun restoreDefaultPosition() {
+            useHandoffPosition = false
+            val timeline = originalTimeline ?: return
+            super.onChildSourceInfoRefreshed(timeline)
+        }
+    }
+
     val source: PreloadMediaSource = PreloadMediaSource.Factory(
         progressive,
         object : PreloadMediaSource.PreloadControl {
@@ -82,7 +109,10 @@ internal class AddonAudioPreload(
 
             override fun onUsedByPlayer(mediaSource: PreloadMediaSource) {
                 // The playback period claims the preloaded samples after prepareSource returns.
-                handler.postDelayed({ release() }, 500L)
+                handler.postDelayed({
+                    candidateSource.restoreDefaultPosition()
+                    release()
+                }, 500L)
             }
 
             override fun onPreloadError(error: PreloadException, mediaSource: PreloadMediaSource) {
@@ -97,21 +127,7 @@ internal class AddonAudioPreload(
         Array(player.rendererCount) { player.getRenderer(it).capabilities },
         loadControl,
         player.playbackLooper,
-    ).createMediaSource(object : WrappingMediaSource(
-        FilteringMediaSource(progressive.createMediaSource(item), C.TRACK_TYPE_AUDIO),
-    ) {
-        override fun onChildSourceInfoRefreshed(newTimeline: Timeline) {
-            if (!newTimeline.isEmpty) {
-                val window = newTimeline.getWindow(0, Timeline.Window())
-                seekable = window.isSeekable
-                durationMs = window.durationMs
-            }
-            super.onChildSourceInfoRefreshed(object : ForwardingTimeline(newTimeline) {
-                override fun getWindow(windowIndex: Int, window: Timeline.Window, defaultPositionProjectionUs: Long): Timeline.Window =
-                    super.getWindow(windowIndex, window, defaultPositionProjectionUs).apply { defaultPositionUs = positionMs * 1_000 }
-            })
-        }
-    }).also { it.preload(positionMs * 1_000) }
+    ).createMediaSource(candidateSource).also { it.preload(positionMs * 1_000) }
 
     suspend fun awaitReady(): Boolean = ready.await()
 
