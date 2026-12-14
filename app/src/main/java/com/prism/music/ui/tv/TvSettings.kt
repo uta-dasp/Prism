@@ -100,7 +100,9 @@ fun TvSettingsScreen(
                     )
                 }
             }
-            Column(Modifier.weight(1f).fillMaxHeight().tvGlass(TvShapes.panel, scheme.surface)) {
+            Column(
+                Modifier.weight(1f).fillMaxHeight().tvGlass(TvShapes.panel, scheme.surface).testTag("$TAG_SETTINGS/panel"),
+            ) {
                 if (currentGroup != null) {
                     Text(
                         currentGroup.title,
