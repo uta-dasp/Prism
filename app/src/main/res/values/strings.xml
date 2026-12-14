@@ -6206,4 +6206,6 @@
     <string name="audio_addon_requires_bit_chord">This add-on requires the official BitChord app.</string>
     <string name="prefer_audio_addons">Upgrade audio with add-ons</string>
     <string name="prefer_audio_addons_info">YouTube Music starts right away. Prism sends the title and artist to your add-ons and switches when a higher-quality match is ready.</string>
+    <string name="audio_addon_priority_position">Priority %1$d of %2$d</string>
+    <string name="audio_addon_priority_info">Prism checks add-ons from top to bottom for playback upgrades.</string>
 </resources>

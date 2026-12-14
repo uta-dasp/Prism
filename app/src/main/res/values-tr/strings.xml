@@ -6132,4 +6132,6 @@
     <string name="audio_addon_requires_bit_chord">Bu eklenti, resmi BitChord uygulamasını gerektirir.</string>
     <string name="prefer_audio_addons">Eklentilerle ses kalitesini yükselt</string>
     <string name="prefer_audio_addons_info">YouTube Music hemen çalmaya başlar. Prism şarkı adını ve sanatçıyı eklentilerinize gönderir ve eşleşen daha kaliteli kayıt hazır olduğunda ona geçer.</string>
+    <string name="audio_addon_priority_position">Öncelik %1$d / %2$d</string>
+    <string name="audio_addon_priority_info">Prism daha yüksek kaliteli ses bulmak için eklentileri yukarıdan aşağıya doğru kontrol eder.</string>
 </resources>

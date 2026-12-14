@@ -6314,4 +6314,6 @@
     <string name="audio_addon_requires_bit_chord">Для цього доповнення потрібен офіційний застосунок BitChord.</string>
     <string name="prefer_audio_addons">Покращувати звук за допомогою доповнень</string>
     <string name="prefer_audio_addons_info">YouTube Music починає відтворення одразу. Prism надсилає назву й виконавця доповненням і перемикається, коли готовий відповідний запис вищої якості.</string>
+    <string name="audio_addon_priority_position">Пріоритет %1$d з %2$d</string>
+    <string name="audio_addon_priority_info">Prism перевіряє доповнення згори вниз у пошуках звуку вищої якості.</string>
 </resources>

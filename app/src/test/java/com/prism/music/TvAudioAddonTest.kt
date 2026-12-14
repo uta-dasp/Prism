@@ -28,6 +28,7 @@ import com.prism.music.ui.tv.LocalTvScreen
 import com.prism.music.ui.tv.TAG_AUDIO_ADDON
 import com.prism.music.ui.tv.TAG_SEARCH
 import com.prism.music.ui.tv.TvAudioAddonPanel
+import com.prism.music.ui.tv.TvAudioAddonPriority
 import com.prism.music.ui.tv.TvFocusMemory
 import com.prism.music.ui.tv.TvSearchAddonSource
 import com.prism.music.ui.tv.TvSearchScreen
@@ -164,5 +165,48 @@ class TvAudioAddonTest {
         compose.runOnIdle { focus.moveFocus(FocusDirection.Right) }
         confirm("$TAG_AUDIO_ADDON/remove")
         compose.runOnIdle { assertEquals(true, removed) }
+    }
+
+    @Test fun dpadCanMoveAnAddonInBothDirectionsAndKeepFocusAtTheBoundaries() {
+        val configured = "https://music.example/manifest.json"
+        val radio = "https://radio.example/manifest.json"
+        val studio = "https://studio.example/manifest.json"
+        var manifests by mutableStateOf(listOf(configured, radio, studio))
+        val down = "$TAG_AUDIO_ADDON/move_down"
+        val up = "$TAG_AUDIO_ADDON/move_up"
+        compose.setContent {
+            screen {
+                Box(Modifier.fillMaxSize()) {
+                    TvAudioAddonPanel(
+                        configured = configured,
+                        inspect = { it to "Music Example" },
+                        onSave = {},
+                        onRemove = {},
+                        onClose = {},
+                        priority = TvAudioAddonPriority(manifests.indexOf(configured), manifests.size) { offset ->
+                            val position = manifests.indexOf(configured)
+                            manifests = manifests.toMutableList().apply { add(position + offset, removeAt(position)) }
+                        },
+                    )
+                }
+            }
+        }
+        awaitFocus("$TAG_AUDIO_ADDON/url")
+        compose.runOnIdle { focus.moveFocus(FocusDirection.Down) }
+        awaitFocus("$TAG_AUDIO_ADDON/save")
+        compose.runOnIdle { focus.moveFocus(FocusDirection.Down) }
+        confirm(down)
+        node("$TAG_AUDIO_ADDON/priority").assertTextEquals(tr(R.string.audio_addon_priority_position, 2, 3))
+        confirm(down)
+        awaitFocus(up)
+        node(down).assertDoesNotExist()
+        compose.runOnIdle { assertEquals(listOf(radio, studio, configured), manifests) }
+
+        confirm(up)
+        node("$TAG_AUDIO_ADDON/priority").assertTextEquals(tr(R.string.audio_addon_priority_position, 2, 3))
+        confirm(up)
+        awaitFocus(down)
+        node(up).assertDoesNotExist()
+        compose.runOnIdle { assertEquals(listOf(configured, radio, studio), manifests) }
     }
 }

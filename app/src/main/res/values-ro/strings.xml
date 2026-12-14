@@ -6223,4 +6223,6 @@
     <string name="audio_addon_requires_bit_chord">Acest modul necesită aplicația oficială BitChord.</string>
     <string name="prefer_audio_addons">Îmbunătățește sunetul cu module</string>
     <string name="prefer_audio_addons_info">YouTube Music pornește imediat. Prism trimite titlul și artistul către modulele tale și comută când înregistrarea corespunzătoare, de calitate mai bună, este gata.</string>
+    <string name="audio_addon_priority_position">Prioritate %1$d din %2$d</string>
+    <string name="audio_addon_priority_info">Prism verifică extensiile de sus în jos pentru a găsi sunet de calitate superioară.</string>
 </resources>

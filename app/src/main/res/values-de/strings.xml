@@ -6132,4 +6132,6 @@
     <string name="audio_addon_requires_bit_chord">Diese Erweiterung benötigt die offizielle BitChord-App.</string>
     <string name="prefer_audio_addons">Audio mit Erweiterungen verbessern</string>
     <string name="prefer_audio_addons_info">YouTube Music startet sofort. Prism sendet Titel und Interpret an deine Erweiterungen und wechselt, sobald eine passende Aufnahme in höherer Qualität bereit ist.</string>
+    <string name="audio_addon_priority_position">Priorität %1$d von %2$d</string>
+    <string name="audio_addon_priority_info">Prism prüft die Add-ons von oben nach unten auf höhere Audioqualität.</string>
 </resources>

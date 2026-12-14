@@ -101,6 +101,31 @@ class AddonCatalogTest {
         }
     }
 
+    @Test fun theFirstMatchingProviderWinsInEitherConfiguredOrder() = runBlocking {
+        val requests = CopyOnWriteArrayList<Request>()
+        val addon = BitChordAddon(Interceptor { chain ->
+            val request = chain.request()
+            requests += request
+            when (request.url.pathSegments.first()) {
+                "manifest.json" -> reply(request, """{"id":"fixture","resources":["search","stream"]}""")
+                "search" -> reply(request, """{"tracks":[{"id":"tone-01","title":"L'ete","artist":"Jamie and Co",
+                    "album":"Studio Release","duration":241}]}""")
+                "stream" -> reply(request, """{"url":"https://${request.url.host}/tone.flac","codec":"flac"}""")
+                else -> error("Unexpected add-on request")
+            }
+        })
+        val first = "https://zulu.example/manifest.json"
+        val second = "https://alpha.example/manifest.json"
+        for (order in listOf(listOf(first, second), listOf(second, first))) {
+            requests.clear()
+            val found = addon.findCatalog(order, song)
+            assertEquals(order.first(), found?.manifestUrl)
+            assertEquals(order.first().substringBeforeLast('/') + "/tone.flac", found?.stream?.url)
+            assertEquals(listOf("/manifest.json", "/search", "/stream/tone-01"), requests.map { it.url.encodedPath })
+            assertEquals(listOf(order.first().removePrefix("https://").substringBefore('/')), requests.map { it.url.host }.distinct())
+        }
+    }
+
     @Test fun doesNotAskForAConflictingRecordingOrStream() = runBlocking {
         val requests = CopyOnWriteArrayList<String>()
         val addon = BitChordAddon(Interceptor { chain ->

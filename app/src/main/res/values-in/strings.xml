@@ -6041,4 +6041,6 @@
     <string name="audio_addon_requires_bit_chord">Add-on ini memerlukan aplikasi resmi BitChord.</string>
     <string name="prefer_audio_addons">Tingkatkan audio dengan add-on</string>
     <string name="prefer_audio_addons_info">YouTube Music langsung diputar. Prism mengirim judul dan artis ke add-on Anda, lalu beralih ketika rekaman yang cocok dan berkualitas lebih tinggi siap diputar.</string>
+    <string name="audio_addon_priority_position">Prioritas %1$d dari %2$d</string>
+    <string name="audio_addon_priority_info">Prism memeriksa add-on dari atas ke bawah untuk mencari audio berkualitas lebih tinggi.</string>
 </resources>

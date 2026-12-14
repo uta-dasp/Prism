@@ -3,34 +3,49 @@ package com.prism.music.data.addon
 import com.prism.music.data.imports.ImportKeys
 import com.prism.music.data.model.Song
 import com.prism.music.data.model.UNKNOWN_ARTIST
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import java.io.IOException
 import kotlin.math.abs
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.TimeSource
 
 internal data class CatalogAddonStream(val manifestUrl: String, val trackId: String, val stream: AddonStream, val providerName: String?)
 
-/** A miss leaves the original recording on YouTube. Cancellation stops metadata requests for a superseded song. */
-internal suspend fun BitChordAddon.findCatalog(configuredUrls: List<String>, song: Song): CatalogAddonStream? {
+/** Candidates are considered in saved order, with time spent checking audio excluded from the lookup budget. */
+internal suspend fun BitChordAddon.findCatalog(
+    configuredUrls: List<String>,
+    song: Song,
+    canContinue: () -> Boolean = { true },
+    accept: suspend (CatalogAddonStream) -> Boolean = { true },
+): CatalogAddonStream? {
     if (configuredUrls.isEmpty() || !catalogAddonEligible(song)) return null
     // No account, YouTube ID or listening context goes to an add-on. The remaining metadata is checked locally.
     val query = "${song.title.trim()} ${song.primaryArtist.trim()}"
     val urls = configuredUrls.distinct()
-    return withTimeoutOrNull(CATALOG_LOOKUP_MS) lookup@{
-        for (configuredUrl in urls) {
-            val found = withTimeoutOrNull(if (urls.size == 1) CATALOG_LOOKUP_MS else ONE_ADDON_LOOKUP_MS) attempt@{
+    var remaining = CATALOG_LOOKUP_MS.milliseconds
+    val providerLimit = if (urls.size == 1) remaining else ONE_ADDON_LOOKUP_MS.milliseconds
+    for (configuredUrl in urls) {
+        if (remaining <= Duration.ZERO || !canContinue()) break
+        val started = TimeSource.Monotonic.markNow()
+        val found = withTimeoutOrNull(minOf(providerLimit, remaining)) {
+            withContext(Dispatchers.IO) {
                 try {
                     val url = BitChordAddon.manifestUrl(configuredUrl)
-                    val track = catalogAddonMatch(song, search(url, query)) ?: return@attempt null
+                    val track = catalogAddonMatch(song, search(url, query)) ?: return@withContext null
                     val stream = resolveCancellable(url, track.id)
                     CatalogAddonStream(url, track.id, stream, providerName(url))
                 } catch (_: IOException) {
                     null
                 }
             }
-            if (found != null) return@lookup found
         }
-        null
+        remaining -= started.elapsedNow()
+        if (found != null && canContinue() && accept(found)) return found
     }
+    return null
 }
 
 internal fun catalogAddonEligible(song: Song): Boolean =

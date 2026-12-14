@@ -6041,4 +6041,6 @@
     <string name="audio_addon_requires_bit_chord">Tiện ích này yêu cầu ứng dụng BitChord chính thức.</string>
     <string name="prefer_audio_addons">Nâng chất lượng âm thanh bằng tiện ích</string>
     <string name="prefer_audio_addons_info">YouTube Music phát ngay. Prism gửi tên bài hát và nghệ sĩ cho các tiện ích và chuyển sang bản thu phù hợp có chất lượng cao hơn khi bản thu đó sẵn sàng.</string>
+    <string name="audio_addon_priority_position">Ưu tiên %1$d trên %2$d</string>
+    <string name="audio_addon_priority_info">Prism kiểm tra các tiện ích bổ sung từ trên xuống dưới để tìm âm thanh chất lượng cao hơn.</string>
 </resources>

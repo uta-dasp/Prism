@@ -98,6 +98,9 @@ class AudioAddonPlaybackTest {
         val catalog = "https://studio.addon.example"
         val manifest = BitChordAddon.manifestUrl(catalog)
         val search = "$catalog/search"
+        val preferred = "https://preferred.addon.example"
+        val preferredManifest = BitChordAddon.manifestUrl(preferred)
+        val preferredSearch = "$preferred/search"
         val artist = "Fixture Artist"
         val provider = "Fixture Studio"
         val matched = Song("addonOkay01", "Studio Recording", listOf(ArtistRef(artist)), durationSec = 16)
@@ -107,6 +110,7 @@ class AudioAddonPlaybackTest {
         val equivalent = Song("addonSame05", "Same Resolution", listOf(ArtistRef(artist)), durationSec = 16)
         val tracks = listOf(matched, refused, unreadable, equivalent, disabled)
         val addonMedia = "https://media.addon.example"
+        val preferredAudio = "$addonMedia/preferred.wav"
         val youtubeMedia = "https://rr1---sn-test.googlevideo.com/videoplayback"
         val originalAnswer = RecordedNetwork.answering
         val previousAutoplay = c.settings.current.autoplay
@@ -128,6 +132,10 @@ class AudioAddonPlaybackTest {
             """{"id":"take$i","title":"${song.title}","artist":"$artist","duration":16}"""
         }
         json(search, """{"tracks":[${rows.joinToString(",")}]}""")
+        json(preferredManifest, """{"id":"preferred-studio","name":"First Studio","resources":["search","stream"]}""")
+        json(preferredSearch, """{"tracks":[${rows.first()}]}""")
+        json("$preferred/stream/take0", """{"url":"$preferredAudio","codec":"pcm","container":"wav"}""")
+        serve(preferredAudio, "audio/wav", fallbackAudio)
         tracks.forEachIndexed { i, song ->
             json("$catalog/stream/take$i", """{"url":"$addonMedia/take$i.wav","codec":"pcm","container":"wav"}""")
             serve("$youtubeMedia?id=o-${song.id}", "audio/wav", fallbackAudio)
@@ -138,7 +146,7 @@ class AudioAddonPlaybackTest {
         serve("$addonMedia/take3.wav", "audio/wav", fallbackAudio)
         serve("$addonMedia/take4.wav", "audio/wav", wav())
         RecordedNetwork.answering = { url, body ->
-            if (url.startsWith(search) && url.contains("Studio")) {
+            if (url.startsWith(preferredSearch) && url.contains("Studio")) {
                 lookupEntered.countDown()
                 releaseLookup.await(2, TimeUnit.SECONDS)
             }
@@ -153,13 +161,19 @@ class AudioAddonPlaybackTest {
             Fixture.ready()
             c.settings.setAutoplay(false)
             c.settings.setAudioDiagnostics(true)
+            c.settings.setAudioAddonManifest(preferredManifest)
             c.settings.setAudioAddonManifest(manifest)
             runBlocking {
                 withTimeout(10_000) {
-                    c.settings.flow.first { manifest in it.audioAddonManifests && !it.autoplay && it.audioDiagnostics }
+                    c.settings.flow.first {
+                        preferredManifest in it.audioAddonManifests && manifest in it.audioAddonManifests &&
+                            !it.autoplay && it.audioDiagnostics
+                    }
                 }
             }
             assertTrue(c.settings.current.preferAudioAddons)
+            val order = c.settings.current.audioAddonManifests
+            assertTrue(order.indexOf(preferredManifest) < order.indexOf(manifest))
             Fixture.launch().use {
                 fun position(): Long {
                     var ms = 0L
@@ -188,6 +202,11 @@ class AudioAddonPlaybackTest {
                             "source=${c.nerdStats.value.source}, input=${c.nerdStats.value.observedAudio}, " +
                                 "position=${position()}, add-on requests=${RecordedNetwork.asked.filter { it.url.host.endsWith(".addon.example") }.map { it.url.encodedPath }}"
                         }) { plays(song, 96_000, 24, provider) }
+                        val requests = RecordedNetwork.asked.toList()
+                        val firstAudio = requests.indexOfFirst { it.url.toString() == preferredAudio }
+                        val nextSearch = requests.indexOfFirst { it.url.toString().startsWith(search) }
+                        assertTrue("The next provider was searched before the first provider's audio was checked",
+                            firstAudio >= 0 && nextSearch > firstAudio)
                         assertTrue("The switch reset the song position", position() >= before - 500)
                         await("the upgraded track's default start to return to the beginning") {
                             var defaultPositionMs = -1L
@@ -223,6 +242,7 @@ class AudioAddonPlaybackTest {
             c.settings.setAutoplay(previousAutoplay)
             c.settings.setAudioDiagnostics(previousDiagnostics)
             c.settings.setPreferAudioAddons(previousPreference)
+            c.settings.setAudioAddonManifest("", replacing = preferredManifest)
             c.settings.setAudioAddonManifest("", replacing = manifest)
             usedUrls.forEach(RecordedNetwork.byteAnswers::remove)
             RecordedNetwork.asked.clear()

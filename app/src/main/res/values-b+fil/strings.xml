@@ -6132,4 +6132,6 @@
     <string name="audio_addon_requires_bit_chord">Kailangan ng add-on na ito ang opisyal na BitChord app.</string>
     <string name="prefer_audio_addons">Pagandahin ang audio gamit ang mga add-on</string>
     <string name="prefer_audio_addons_info">Magsisimula agad ang YouTube Music. Ipapadala ng Prism ang pamagat at artist sa iyong mga add-on at lilipat kapag may nakahandang tugmang mas mataas ang kalidad.</string>
+    <string name="audio_addon_priority_position">Priyoridad %1$d sa %2$d</string>
+    <string name="audio_addon_priority_info">Sinusuri ng Prism ang mga add-on mula sa itaas pababa para mapahusay ang kalidad ng playback.</string>
 </resources>

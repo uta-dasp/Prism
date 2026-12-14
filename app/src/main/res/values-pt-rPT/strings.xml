@@ -6223,4 +6223,6 @@
     <string name="audio_addon_requires_bit_chord">Este suplemento requer a aplicação oficial do BitChord.</string>
     <string name="prefer_audio_addons">Melhorar o áudio com suplementos</string>
     <string name="prefer_audio_addons_info">O YouTube Music começa a tocar de imediato. O Prism envia o título e o artista aos seus suplementos e muda para a versão correspondente de melhor qualidade quando estiver pronta.</string>
+    <string name="audio_addon_priority_position">Prioridade %1$d de %2$d</string>
+    <string name="audio_addon_priority_info">O Prism verifica os extras de cima para baixo para encontrar áudio de melhor qualidade.</string>
 </resources>

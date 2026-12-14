@@ -6132,4 +6132,6 @@
     <string name="audio_addon_requires_bit_chord">اس ایڈ آن کے لیے آفیشل BitChord ایپ درکار ہے۔</string>
     <string name="prefer_audio_addons">ایڈ آنز سے آڈیو کا معیار بہتر کریں</string>
     <string name="prefer_audio_addons_info">YouTube Music فوراً چلنا شروع ہوتا ہے۔ Prism گانے کا عنوان اور فنکار کا نام آپ کے ایڈ آنز کو بھیجتا ہے اور بہتر معیار کی مماثل ریکارڈنگ تیار ہونے پر اس پر منتقل ہو جاتا ہے۔</string>
+    <string name="audio_addon_priority_position">ترجیح %1$d از %2$d</string>
+    <string name="audio_addon_priority_info">Prism بہتر معیار کی آڈیو ڈھونڈنے کے لیے ایڈ آنز کو اوپر سے نیچے تک دیکھتا ہے۔</string>
 </resources>

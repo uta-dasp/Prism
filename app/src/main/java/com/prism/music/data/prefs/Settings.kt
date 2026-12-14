@@ -3853,6 +3853,17 @@ class SettingsRepository(
         else it[K.audioAddonManifests] = stored
     }
 
+    fun moveAudioAddon(manifest: String, offset: Int) = edit {
+        if (offset != -1 && offset != 1) return@edit
+        val manifests = addonManifests(it[K.audioAddonManifests]).toMutableList()
+        val from = manifests.indexOf(manifest)
+        val to = from + offset
+        if (from < 0 || to !in manifests.indices) return@edit
+        manifests[from] = manifests[to]
+        manifests[to] = manifest
+        it[K.audioAddonManifests] = manifests.joinToString("\n")
+    }
+
     private fun addonManifests(stored: String?) = stored.orEmpty().lines().filter(String::isNotBlank).distinct()
     fun setNormalize(v: Boolean) = edit { it[K.normalize] = v }
     fun setMix(v: Boolean) = edit { it[K.mix] = v }

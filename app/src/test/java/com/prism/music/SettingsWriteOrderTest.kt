@@ -96,6 +96,31 @@ class SettingsWriteOrderTest {
         assertEquals("b:false", stored(r)["haptics"])
     }
 
+    @Test fun addonPriorityMovesOnePositionAndPersistsInTheStore() = runBlocking {
+        val r = repo()
+        val first = "https://music.example/manifest.json"
+        val second = "https://music.example/other/manifest.json"
+        val third = "https://radio.example/manifest.json"
+        r.setAudioAddonManifest(first)
+        r.setAudioAddonManifest(second)
+        r.setAudioAddonManifest(third)
+        r.moveAudioAddon(third, -1)
+        r.moveAudioAddon(first, 1)
+        withTimeout(10_000) { r.editNow {} }
+
+        val expected = listOf(third, first, second)
+        assertEquals(expected, repo().stored.value.audioAddonManifests)
+
+        r.moveAudioAddon(third, -1)
+        r.moveAudioAddon(second, 1)
+        r.moveAudioAddon("https://missing.example/manifest.json", 1)
+        r.moveAudioAddon(first, 0)
+        r.moveAudioAddon(third, 2)
+        r.moveAudioAddon(second, -2)
+        withTimeout(10_000) { r.editNow {} }
+        assertEquals(expected, repo().stored.value.audioAddonManifests)
+    }
+
     /** From the callers' own places: the main thread's runBlocking, the IO pool, a plain thread (Handoff), many at once. */
     @Test fun editNowDoesntHangFromCallersContexts() {
         val r = repo()

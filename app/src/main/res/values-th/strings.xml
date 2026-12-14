@@ -6041,4 +6041,6 @@
     <string name="audio_addon_requires_bit_chord">ส่วนเสริมนี้ต้องใช้แอป BitChord อย่างเป็นทางการ</string>
     <string name="prefer_audio_addons">ปรับปรุงคุณภาพเสียงด้วยส่วนเสริม</string>
     <string name="prefer_audio_addons_info">YouTube Music เริ่มเล่นทันที Prism ส่งชื่อเพลงและศิลปินไปยังส่วนเสริม และสลับเมื่อเสียงบันทึกที่ตรงกันและคุณภาพสูงกว่าพร้อมเล่น</string>
+    <string name="audio_addon_priority_position">ลำดับความสำคัญ %1$d จาก %2$d</string>
+    <string name="audio_addon_priority_info">Prism ตรวจสอบส่วนเสริมจากบนลงล่างเพื่อหาเสียงคุณภาพสูงขึ้น</string>
 </resources>

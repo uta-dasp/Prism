@@ -6132,4 +6132,6 @@
     <string name="audio_addon_requires_bit_chord">এই অ্যাড-অনের জন্য অফিসিয়াল BitChord অ্যাপ প্রয়োজন।</string>
     <string name="prefer_audio_addons">অ্যাড-অন দিয়ে অডিওর মান উন্নত করুন</string>
     <string name="prefer_audio_addons_info">YouTube Music সঙ্গে সঙ্গে শুরু হয়। Prism গানের নাম ও শিল্পীকে আপনার অ্যাড-অনে পাঠায় এবং বেশি মানের মিল প্রস্তুত হলে সেখানে বদলে যায়।</string>
+    <string name="audio_addon_priority_position">অগ্রাধিকার %2$dটির মধ্যে %1$d</string>
+    <string name="audio_addon_priority_info">উন্নত মানের অডিও পেতে Prism উপর থেকে নিচের ক্রমে অ্যাড-অনগুলো পরীক্ষা করে।</string>
 </resources>

@@ -154,10 +154,14 @@ fun TvSettingsPlace(nav: TvNav) {
     var pickingLyricsStyle by remember { mutableStateOf(false) }
     var editingAddon by rememberSaveable { mutableStateOf<String?>(null) }
     var addonReturns by remember { mutableIntStateOf(0) }
+    var requestedAddonPosition by remember { mutableStateOf<Int?>(null) }
+    var returnedAddonRow by remember { mutableStateOf<Int?>(null) }
     val screen = LocalTvScreen.current
     val memory = LocalTvFocusMemory.current
-    val closeAddon: () -> Unit = {
+    val closeAddon: (Int?) -> Unit = { row ->
         editingAddon = null
+        returnedAddonRow = row
+        if (row != null) memory.lastFocused[screen] = "$TAG_SETTINGS/setting/$row"
         memory.opening(screen)
         addonReturns++
     }
@@ -267,18 +271,34 @@ fun TvSettingsPlace(nav: TvNav) {
         TvSettingGroup(tr(R.string.sources), PrismIcons.Song, emptyList()) to buildList {
             if (settings.audioAddonManifests.isNotEmpty()) {
                 add(TvSettingRow(
-                    TvSetting(tr(R.string.prefer_audio_addons), on = settings.preferAudioAddons, info = tr(R.string.prefer_audio_addons_info)),
+                    TvSetting(
+                        tr(R.string.prefer_audio_addons), on = settings.preferAudioAddons,
+                        info = listOfNotNull(
+                            tr(R.string.prefer_audio_addons_info),
+                            tr(R.string.audio_addon_priority_info).takeIf { settings.audioAddonManifests.size > 1 },
+                        ).joinToString("\n\n"),
+                    ),
                     TvSettingAction.Flip(c.settings::setPreferAudioAddons, settings.preferAudioAddons),
                 ))
             }
             add(TvSettingRow(
                 TvSetting(tr(R.string.audio_addon), value = tr(R.string.add), info = tr(R.string.audio_addon_settings_info)),
-                TvSettingAction.Run { editingAddon = "" },
+                TvSettingAction.Run {
+                    requestedAddonPosition = null
+                    editingAddon = ""
+                },
             ))
-            settings.audioAddonManifests.forEach { manifest ->
+            val addons = settings.audioAddonManifests
+            addons.forEachIndexed { index, manifest ->
                 add(TvSettingRow(
-                    TvSetting(audioAddonLabel(manifest), value = tr(R.string.edit)),
-                    TvSettingAction.Run { editingAddon = manifest },
+                    TvSetting(
+                        audioAddonLabel(manifest),
+                        value = if (addons.size > 1) tr(R.string.audio_addon_priority_position, index + 1, addons.size) else tr(R.string.edit),
+                    ),
+                    TvSettingAction.Run {
+                        requestedAddonPosition = index
+                        editingAddon = manifest
+                    },
                 ))
             }
         },
@@ -288,7 +308,10 @@ fun TvSettingsPlace(nav: TvNav) {
         key(addonReturns) {
             TvSettingsScreen(
                 groups.map { (g, r) -> g.copy(settings = r.map { it.setting }) },
-                group, { group = it },
+                group, {
+                    group = it
+                    returnedAddonRow = null
+                },
                 onSetting = { i ->
                     when (val a = rows.getOrNull(i)?.action) {
                         is TvSettingAction.Flip -> a.set(!a.now)
@@ -298,10 +321,18 @@ fun TvSettingsPlace(nav: TvNav) {
                     }
                 },
                 onInfo = { i -> info = rows.getOrNull(i)?.setting },
+                focusedSetting = returnedAddonRow,
             )
         }
         editingAddon?.let { current ->
-            BackHandler { closeAddon() }
+            val addons = settings.audioAddonManifests
+            val index = addons.indexOf(current)
+            val dismiss = {
+                // The installed add-ons are the last rows in Sources. A move may still be queued when Back is pressed.
+                val position = if (index >= 0) (requestedAddonPosition ?: index).coerceIn(addons.indices) else null
+                closeAddon(position?.let { rows.size - addons.size + it })
+            }
+            BackHandler(onBack = dismiss)
             TvPanelBox("$screen/audio-addon") {
                 TvAudioAddonPanel(
                     configured = current,
@@ -311,13 +342,19 @@ fun TvSettingsPlace(nav: TvNav) {
                     },
                     onSave = { value ->
                         c.settings.setAudioAddonManifest(value, replacing = current.takeIf { it.isNotEmpty() })
-                        closeAddon()
+                        closeAddon(null)
                     },
                     onRemove = {
                         c.settings.setAudioAddonManifest("", replacing = current)
-                        closeAddon()
+                        closeAddon(null)
                     },
-                    onClose = closeAddon,
+                    onClose = dismiss,
+                    priority = if (index >= 0 && addons.size > 1) {
+                        TvAudioAddonPriority(index, addons.size) { offset ->
+                            requestedAddonPosition = ((requestedAddonPosition ?: index) + offset).coerceIn(addons.indices)
+                            c.settings.moveAudioAddon(current, offset)
+                        }
+                    } else null,
                 )
             }
         }

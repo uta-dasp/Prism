@@ -1023,63 +1023,64 @@ open class PlaybackService : MediaLibraryService(), Player.Listener {
             val minimumRemainingMs = 4_000L
             if (duration == C.TIME_UNSET || !player.isCurrentMediaItemSeekable ||
                 duration - player.currentPosition < lookAheadMs + minimumRemainingMs) return@launch
-            val match = withContext(Dispatchers.IO) { c.findAddonAudio(song) }
-            if (match == null) {
-                trace("found no suitable recording")
-                return@launch
-            }
             val candidate = item.withPlayingAddon(occurrence)
-            val audio = c.addonPlaybackFactory(song.id, match)
-            for (attempt in 1..2) {
-                if (!stillPlaying()) {
-                    trace("skipped preparation because playback changed")
-                    return@launch
-                }
-                val anchor = player.currentPosition + lookAheadMs
-                if (duration - anchor < minimumRemainingMs) {
-                    trace("skipped preparation with too little track time left")
-                    return@launch
-                }
-                val startedAt = SystemClock.elapsedRealtime()
-                val preflight = AddonAudioPreload(this@PlaybackService, player, addonLoadControl, addonBandwidth, candidate,
-                    audio, initialFormat, duration, anchor)
-                addonWarmup = preflight
-                var transferred = false
-                try {
-                    val result = withTimeoutOrNull(3_200) { preflight.awaitReady() }
-                    trace("preload $attempt: ${result?.description ?: "timed out"} after ${SystemClock.elapsedRealtime() - startedAt} ms")
-                    if (result != AddonAudioPreload.WarmResult.READY) return@launch
-                    val deadline = startedAt + 4_200
-                    while (stillPlaying() && player.currentPosition < anchor && SystemClock.elapsedRealtime() < deadline) delay(20)
+            val selected = c.findAddonAudio(song, canContinue = {
+                stillPlaying() && duration - player.currentPosition >= lookAheadMs + minimumRemainingMs
+            }) attemptProvider@{ match ->
+                val audio = c.addonPlaybackFactory(song.id, match)
+                for (attempt in 1..2) {
                     if (!stillPlaying()) {
-                        trace("discarded preloaded audio because playback changed")
-                        return@launch
+                        trace("skipped preparation because playback changed")
+                        return@attemptProvider false
                     }
-                    val drift = player.currentPosition - anchor
-                    if (drift !in 0L..120L) {
-                        trace("missed handoff $attempt at $anchor ms (${drift} ms difference)")
-                        if (attempt == 1 && drift > 120) continue
-                        return@launch
+                    val anchor = player.currentPosition + lookAheadMs
+                    if (duration - anchor < minimumRemainingMs) {
+                        trace("skipped preparation with too little track time left")
+                        return@attemptProvider false
                     }
-                    val index = player.currentMediaItemIndex
-                    val name = match.providerName ?: android.net.Uri.parse(match.manifestUrl).host ?: tr(R.string.audio_addon)
-                    c.nerdStats.value = NerdStats(videoId = song.id, outputDevice = c.nerdStats.value.outputDevice)
-                    addonHandoff = preflight.source
+                    val startedAt = SystemClock.elapsedRealtime()
+                    val preflight = AddonAudioPreload(this@PlaybackService, player, addonLoadControl, addonBandwidth, candidate,
+                        audio, initialFormat, duration, anchor)
+                    addonWarmup = preflight
+                    var transferred = false
                     try {
-                        swapInPlace(index, candidate)
-                        player.seekTo(index, anchor)
-                        transferred = true
+                        val result = withTimeoutOrNull(3_200) { preflight.awaitReady() }
+                        trace("preload $attempt: ${result?.description ?: "timed out"} after ${SystemClock.elapsedRealtime() - startedAt} ms")
+                        if (result != AddonAudioPreload.WarmResult.READY) return@attemptProvider false
+                        val deadline = startedAt + 4_200
+                        while (stillPlaying() && player.currentPosition < anchor && SystemClock.elapsedRealtime() < deadline) delay(20)
+                        if (!stillPlaying()) {
+                            trace("discarded preloaded audio because playback changed")
+                            return@attemptProvider false
+                        }
+                        val drift = player.currentPosition - anchor
+                        if (drift !in 0L..120L) {
+                            trace("missed handoff $attempt at $anchor ms (${drift} ms difference)")
+                            if (attempt == 1 && drift > 120) continue
+                            return@attemptProvider false
+                        }
+                        val index = player.currentMediaItemIndex
+                        val name = match.providerName ?: android.net.Uri.parse(match.manifestUrl).host ?: tr(R.string.audio_addon)
+                        c.nerdStats.value = NerdStats(videoId = song.id, outputDevice = c.nerdStats.value.outputDevice)
+                        addonHandoff = preflight.source
+                        try {
+                            swapInPlace(index, candidate)
+                            player.seekTo(index, anchor)
+                            transferred = true
+                        } finally {
+                            addonHandoff = null
+                        }
+                        c.reportAddonAudio(song.id, name)
+                        trace("selected preloaded audio at $anchor ms (${drift} ms difference)")
+                        return@attemptProvider true
                     } finally {
-                        addonHandoff = null
+                        if (addonWarmup === preflight) addonWarmup = null
+                        if (!transferred) preflight.release()
                     }
-                    c.reportAddonAudio(song.id, name)
-                    trace("selected preloaded audio at $anchor ms (${drift} ms difference)")
-                    return@launch
-                } finally {
-                    if (addonWarmup === preflight) addonWarmup = null
-                    if (!transferred) preflight.release()
                 }
+                false
             }
+            if (selected == null && stillPlaying()) trace("found no playable upgrade")
         }
     }
 

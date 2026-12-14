@@ -6041,4 +6041,6 @@
     <string name="audio_addon_requires_bit_chord">このアドオンには公式の BitChord アプリが必要です。</string>
     <string name="prefer_audio_addons">アドオンで音質を向上する</string>
     <string name="prefer_audio_addons_info">YouTube Music ですぐに再生します。Prism は曲名とアーティスト名をアドオンに送信し、一致する高音質の音源が用意できたら切り替えます。</string>
+    <string name="audio_addon_priority_position">優先順位 %1$d / %2$d</string>
+    <string name="audio_addon_priority_info">Prism はより高音質な音源を探すため、上から順にアドオンを確認します。</string>
 </resources>

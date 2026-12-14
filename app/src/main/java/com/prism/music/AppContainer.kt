@@ -53,6 +53,7 @@ import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.builtins.serializer
 import okhttp3.OkHttpClient
 import okio.Path.Companion.toPath
@@ -1194,12 +1195,19 @@ class AppContainer(val app: Application) {
 
     private val addonAudioHttp by lazy { OkHttpDataSource.Factory(audioAddon.audioHttp) }
 
-    internal suspend fun findAddonAudio(song: Song): CatalogAddonStream? {
+    internal suspend fun findAddonAudio(
+        song: Song,
+        canContinue: () -> Boolean,
+        accept: suspend (CatalogAddonStream) -> Boolean,
+    ): CatalogAddonStream? {
         val current = settings.current
-        if (!current.preferAudioAddons || current.audioAddonManifests.isEmpty() || !catalogAddonEligible(song) ||
-            !network.isOnline() || dataSaving() || versions.of(song.id) != null || soundFrom.containsKey(song.id) ||
-            downloadedWhole(song.id)) return null
-        return audioAddon.findCatalog(current.audioAddonManifests, song)
+        val eligible = withContext(Dispatchers.IO) {
+            current.preferAudioAddons && current.audioAddonManifests.isNotEmpty() && catalogAddonEligible(song) &&
+                network.isOnline() && !dataSaving() && versions.of(song.id) == null && !soundFrom.containsKey(song.id) &&
+                !downloadedWhole(song.id)
+        }
+        if (!eligible) return null
+        return audioAddon.findCatalog(current.audioAddonManifests, song, canContinue, accept)
     }
 
     internal fun addonPlaybackFactory(id: String, match: CatalogAddonStream): DataSource.Factory = DataSource.Factory {

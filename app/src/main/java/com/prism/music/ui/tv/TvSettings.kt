@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -64,6 +65,7 @@ fun TvSettingsScreen(
     val scheme = MaterialTheme.colorScheme
     val currentGroup = groups.getOrNull(group)
     val firstSetting = remember { FocusRequester() }
+    val settingsList = rememberLazyListState(initialFirstVisibleItemIndex = ((focusedSetting ?: 0) - 1).coerceAtLeast(0))
     val rowShape = ListItemDefaults.shape(TvShapes.card)
     val rowBorder = ListItemDefaults.border(focusedBorder = tvFocusBorder(TvShapes.card, TV_RING_THIN))
     val rowColors = ListItemDefaults.colors(
@@ -114,7 +116,10 @@ fun TvSettingsScreen(
                 // Right enters a group's settings at its first row.
                 LazyColumn(
                     Modifier.weight(1f).fillMaxWidth().padding(horizontal = 12.dp)
-                        .focusProperties { onEnter = { if (byDpad()) firstSetting.requestFocus() } }.focusGroup(),
+                        .focusProperties {
+                            onEnter = { if (byDpad()) runCatching { firstSetting.requestFocus() } }
+                        }.focusGroup(),
+                    state = settingsList,
                     contentPadding = PaddingValues(top = 4.dp, bottom = 12.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {

@@ -6314,4 +6314,6 @@
     <string name="audio_addon_requires_bit_chord">Tento doplněk vyžaduje oficiální aplikaci BitChord.</string>
     <string name="prefer_audio_addons">Zlepšit zvuk pomocí doplňků</string>
     <string name="prefer_audio_addons_info">YouTube Music začne hrát hned. Prism odešle název a interpreta doplňkům a přepne na odpovídající nahrávku vyšší kvality, jakmile bude připravena.</string>
+    <string name="audio_addon_priority_position">Priorita %1$d z %2$d</string>
+    <string name="audio_addon_priority_info">Prism prochází doplňky shora dolů a hledá zvuk ve vyšší kvalitě.</string>
 </resources>

@@ -6314,4 +6314,6 @@
     <string name="audio_addon_requires_bit_chord">Для этого дополнения нужно официальное приложение BitChord.</string>
     <string name="prefer_audio_addons">Улучшать звук с помощью дополнений</string>
     <string name="prefer_audio_addons_info">YouTube Music начинает играть сразу. Prism отправляет название песни и исполнителя дополнениям и переключается, когда готова соответствующая запись более высокого качества.</string>
+    <string name="audio_addon_priority_position">Приоритет %1$d из %2$d</string>
+    <string name="audio_addon_priority_info">Prism проверяет дополнения сверху вниз в поисках звука более высокого качества.</string>
 </resources>

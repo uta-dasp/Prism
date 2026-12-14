@@ -6132,4 +6132,6 @@
     <string name="audio_addon_requires_bit_chord">Ehhez a bővítményhez a hivatalos BitChord alkalmazás szükséges.</string>
     <string name="prefer_audio_addons">Hangminőség javítása bővítményekkel</string>
     <string name="prefer_audio_addons_info">A YouTube Music azonnal elindul. A Prism elküldi a címet és az előadót a bővítményeidnek, majd átvált, amikor elkészült a megfelelő, jobb minőségű felvétel.</string>
+    <string name="audio_addon_priority_position">Prioritás: %1$d / %2$d</string>
+    <string name="audio_addon_priority_info">A Prism fentről lefelé ellenőrzi a bővítményeket a jobb hangminőségért.</string>
 </resources>

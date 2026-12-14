@@ -19,6 +19,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -66,6 +67,8 @@ internal fun audioAddonError(error: Exception): String = tr(when ((error as? Add
     else -> R.string.audio_addon_unavailable
 })
 
+internal data class TvAudioAddonPriority(val index: Int, val count: Int, val onMove: (Int) -> Unit)
+
 @Composable
 internal fun BoxScope.TvAudioAddonPanel(
     configured: String,
@@ -73,6 +76,7 @@ internal fun BoxScope.TvAudioAddonPanel(
     onSave: (String) -> Unit,
     onRemove: () -> Unit,
     onClose: () -> Unit,
+    priority: TvAudioAddonPriority? = null,
 ) {
     val scheme = MaterialTheme.colorScheme
     val keyboard = LocalSoftwareKeyboardController.current
@@ -135,7 +139,17 @@ internal fun BoxScope.TvAudioAddonPanel(
             .padding(24.dp).testTag(TAG_AUDIO_ADDON),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Text(tr(R.string.audio_addon), style = MaterialTheme.typography.headlineSmall, color = scheme.onSurface)
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(tr(R.string.audio_addon), Modifier.weight(1f), style = MaterialTheme.typography.headlineSmall, color = scheme.onSurface)
+            if (priority != null) Text(
+                tr(R.string.audio_addon_priority_position, priority.index + 1, priority.count),
+                Modifier.testTag("$TAG_AUDIO_ADDON/priority"), style = MaterialTheme.typography.labelLarge, color = scheme.primary,
+            )
+        }
         Text(tr(R.string.audio_addon_manifest_url), style = MaterialTheme.typography.labelLarge, color = scheme.onSurfaceVariant)
         if (editing) {
             BasicTextField(
@@ -193,5 +207,44 @@ internal fun BoxScope.TvAudioAddonPanel(
             if (configured.isNotEmpty()) TvButton(tr(R.string.remove), onRemove, Modifier.tvItem("$TAG_AUDIO_ADDON/remove"))
             TvButton(tr(R.string.cancel), onClose, Modifier.tvItem("$TAG_AUDIO_ADDON/cancel"))
         }
+        if (priority != null) TvAudioAddonMoves(priority)
+    }
+}
+
+@Composable
+private fun TvAudioAddonMoves(priority: TvAudioAddonPriority) {
+    val up = remember { FocusRequester() }
+    val down = remember { FocusRequester() }
+    val canMoveUp = priority.index > 0
+    val canMoveDown = priority.index < priority.count - 1
+    var restoreDirection by remember { mutableIntStateOf(0) }
+    // At an edge the pressed button disappears. Focus the only remaining direction so Back still closes this panel.
+    LaunchedEffect(priority.index, priority.count) {
+        when {
+            restoreDirection == 1 && !canMoveUp && canMoveDown -> down.requestFocus()
+            restoreDirection == -1 && !canMoveDown && canMoveUp -> up.requestFocus()
+            else -> return@LaunchedEffect
+        }
+        restoreDirection = 0
+    }
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (canMoveUp) TvButton(
+            tr(R.string.move_up),
+            {
+                restoreDirection = 1
+                priority.onMove(-1)
+            },
+            Modifier.focusRequester(up).tvItem("$TAG_AUDIO_ADDON/move_up"),
+            icon = PrismIcons.ChevronUp,
+        )
+        if (canMoveDown) TvButton(
+            tr(R.string.move_down),
+            {
+                restoreDirection = -1
+                priority.onMove(1)
+            },
+            Modifier.focusRequester(down).tvItem("$TAG_AUDIO_ADDON/move_down"),
+            icon = PrismIcons.ChevronDown,
+        )
     }
 }
