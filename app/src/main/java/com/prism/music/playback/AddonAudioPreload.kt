@@ -40,8 +40,15 @@ internal class AddonAudioPreload(
     originalDurationMs: Long,
     positionMs: Long,
 ) {
+    enum class WarmResult(val description: String) {
+        READY("ready"),
+        FORMAT_REJECTED("input format offered no upgrade"),
+        POSITION_REJECTED("duration or seekability did not match"),
+        SOURCE_ERROR("media could not be prepared"),
+    }
+
     private val handler = Handler(player.playbackLooper)
-    private val ready = CompletableDeferred<Boolean>()
+    private val ready = CompletableDeferred<WarmResult>()
     private val released = AtomicBoolean()
 
     // These values are both set and consumed on the main player's playback thread.
@@ -93,18 +100,18 @@ internal class AddonAudioPreload(
 
             override fun onTracksSelected(mediaSource: PreloadMediaSource): Boolean {
                 val eligible = isAddonAudioUpgrade(original, selectedFormat)
-                if (!eligible) ready.complete(false)
+                if (!eligible) ready.complete(WarmResult.FORMAT_REJECTED)
                 return eligible
             }
 
             override fun onContinueLoadingRequested(mediaSource: PreloadMediaSource, bufferedDurationUs: Long): Boolean {
                 if (bufferedDurationUs < 1_200_000) return true
-                ready.complete(canPlayAtPosition())
+                completeRange()
                 return false
             }
 
             override fun onLoadedToTheEndOfSource(mediaSource: PreloadMediaSource) {
-                ready.complete(canPlayAtPosition())
+                completeRange()
             }
 
             override fun onUsedByPlayer(mediaSource: PreloadMediaSource) {
@@ -116,11 +123,13 @@ internal class AddonAudioPreload(
             }
 
             override fun onPreloadError(error: PreloadException, mediaSource: PreloadMediaSource) {
-                ready.complete(false)
+                ready.complete(WarmResult.SOURCE_ERROR)
             }
 
-            private fun canPlayAtPosition(): Boolean = seekable && durationMs > positionMs + 1_200 &&
-                abs(durationMs - originalDurationMs) <= 1_750
+            private fun completeRange() {
+                val aligned = seekable && durationMs > positionMs + 1_200 && abs(durationMs - originalDurationMs) <= 1_750
+                ready.complete(if (aligned) WarmResult.READY else WarmResult.POSITION_REJECTED)
+            }
         },
         trackSelector,
         bandwidthMeter,
@@ -129,7 +138,7 @@ internal class AddonAudioPreload(
         player.playbackLooper,
     ).createMediaSource(candidateSource).also { it.preload(positionMs * 1_000) }
 
-    suspend fun awaitReady(): Boolean = ready.await()
+    suspend fun awaitReady(): WarmResult = ready.await()
 
     fun release() {
         if (!released.compareAndSet(false, true)) return

@@ -111,6 +111,7 @@ class AudioAddonPlaybackTest {
         val originalAnswer = RecordedNetwork.answering
         val previousAutoplay = c.settings.current.autoplay
         val previousPreference = c.settings.current.preferAudioAddons
+        val previousDiagnostics = c.settings.current.audioDiagnostics
         val usedUrls = mutableListOf<String>()
         val fallbackAudio = wav(rate = 48_000, bytesPerSample = 2)
         val lookupEntered = CountDownLatch(1)
@@ -151,9 +152,12 @@ class AudioAddonPlaybackTest {
         try {
             Fixture.ready()
             c.settings.setAutoplay(false)
+            c.settings.setAudioDiagnostics(true)
             c.settings.setAudioAddonManifest(manifest)
             runBlocking {
-                withTimeout(10_000) { c.settings.flow.first { manifest in it.audioAddonManifests && !it.autoplay } }
+                withTimeout(10_000) {
+                    c.settings.flow.first { manifest in it.audioAddonManifests && !it.autoplay && it.audioDiagnostics }
+                }
             }
             assertTrue(c.settings.current.preferAudioAddons)
             Fixture.launch().use {
@@ -180,7 +184,10 @@ class AudioAddonPlaybackTest {
                     if (song == matched) {
                         val before = position()
                         releaseLookup.countDown()
-                        await("the add-on to take over Studio Recording") { plays(song, 96_000, 24, provider) }
+                        await("the add-on to take over Studio Recording", diagnostics = {
+                            "source=${c.nerdStats.value.source}, input=${c.nerdStats.value.observedAudio}, " +
+                                "position=${position()}, add-on requests=${RecordedNetwork.asked.filter { it.url.host.endsWith(".addon.example") }.map { it.url.encodedPath }}"
+                        }) { plays(song, 96_000, 24, provider) }
                         assertTrue("The switch reset the song position", position() >= before - 500)
                         await("the upgraded track's default start to return to the beginning") {
                             var defaultPositionMs = -1L
@@ -214,6 +221,7 @@ class AudioAddonPlaybackTest {
             releaseLookup.countDown()
             instrumentation.runOnMainSync { c.player.stop() }
             c.settings.setAutoplay(previousAutoplay)
+            c.settings.setAudioDiagnostics(previousDiagnostics)
             c.settings.setPreferAudioAddons(previousPreference)
             c.settings.setAudioAddonManifest("", replacing = manifest)
             usedUrls.forEach(RecordedNetwork.byteAnswers::remove)
@@ -241,10 +249,13 @@ class AudioAddonPlaybackTest {
         }.array()
     }
 
-    private fun await(description: String, condition: () -> Boolean) {
+    private fun await(description: String, diagnostics: () -> String = { "" }, condition: () -> Boolean) {
         val deadline = SystemClock.elapsedRealtime() + 20_000
         while (!condition()) {
-            if (SystemClock.elapsedRealtime() >= deadline) throw AssertionError("Timed out waiting for $description")
+            if (SystemClock.elapsedRealtime() >= deadline) {
+                val detail = diagnostics()
+                throw AssertionError("Timed out waiting for $description" + if (detail.isBlank()) "" else "\n$detail")
+            }
             SystemClock.sleep(80)
         }
     }

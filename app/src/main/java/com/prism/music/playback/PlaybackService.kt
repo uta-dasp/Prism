@@ -354,7 +354,7 @@ open class PlaybackService : MediaLibraryService(), Player.Listener {
         player.addAnalyticsListener(DiagnosticsListener())
         scope.launch {
             c.settings.flow.map { listOf(it.preferAudioAddons, it.audioAddonManifests, it.dataSaver, it.mix.on) }
-                .distinctUntilChanged().collect { invalidateAddonPreparation() }
+                .distinctUntilChanged().collect { invalidateAddonPreparation("settings changed") }
         }
         if (com.prism.music.BuildConfig.DEBUG) PlaybackServices.playerForTest = player
         // (Its position already counts the silence left out.)
@@ -500,6 +500,7 @@ open class PlaybackService : MediaLibraryService(), Player.Listener {
         // is looked up afresh too (its lookup ahead of time may have failed, and a link can be bound to the old address).
         scope.launch {
             c.network.changes.drop(1).collect {
+                invalidateAddonPreparation("network changed")
                 val next = player.nextMediaItemIndex.takeIf { it != C.INDEX_UNSET }?.let { player.getMediaItemAt(it).mediaId }
                 val ids = failedHere.take(listOf(next)).filterNot {
                     it.startsWith(Song.LOCAL_PREFIX) || it.startsWith(Song.RSS_PREFIX) || AddonTrackId.hasPrefix(it)
@@ -974,7 +975,10 @@ open class PlaybackService : MediaLibraryService(), Player.Listener {
     private var attemptedAddonOccurrence = -1L
     private var addonHandoff: androidx.media3.exoplayer.source.preload.PreloadMediaSource? = null
 
-    private fun invalidateAddonPreparation() {
+    private fun invalidateAddonPreparation(reason: String? = null) {
+        if (reason != null && addonPreparation?.isActive == true) {
+            AudioDiagnostics.log("song", "${player.currentMediaItem?.mediaId}: audio add-on preparation canceled ($reason)")
+        }
         addonPreparation?.cancel()
         addonPreparation = null
         addonWarmup?.release()
@@ -994,8 +998,11 @@ open class PlaybackService : MediaLibraryService(), Player.Listener {
         val initialTimeline = player.currentTimeline
         val period = player.currentPeriodIndex.takeIf { it in 0 until initialTimeline.periodCount } ?: return
         val periodUid = initialTimeline.getUidOfPeriod(period)
+        val networkVersion = c.network.changes.value
         attemptedAddonOccurrence = occurrence
         addonPreparation = scope.launch {
+            fun trace(message: String) = AudioDiagnostics.log("song", "${song.id}: audio add-on $message")
+
             fun stillPlaying(): Boolean {
                 val current = c.settings.current
                 val timeline = player.currentTimeline
@@ -1004,7 +1011,7 @@ open class PlaybackService : MediaLibraryService(), Player.Listener {
                     timeline.getUidOfPeriod(index) == periodUid && item.localConfiguration?.uri == player.currentMediaItem?.localConfiguration?.uri &&
                     current.preferAudioAddons && current.audioAddonManifests == prefs.audioAddonManifests && !current.mix.on &&
                     !c.cast.casting && !c.dataSaving() && !c.queue.followingHost && c.network.online.value &&
-                    c.versions.of(song.id) == null
+                    c.network.changes.value == networkVersion && c.versions.of(song.id) == null
             }
 
             // The initial stream already rendered enough to report its input format. Give it priority while it starts.
@@ -1012,37 +1019,66 @@ open class PlaybackService : MediaLibraryService(), Player.Listener {
             if (!stillPlaying() || c.streamDetails[song.id]?.first !in setOf("Streaming", "Cached")) return@launch
             val initialFormat = player.audioFormat ?: return@launch
             val duration = player.duration
-            if (duration == C.TIME_UNSET || !player.isCurrentMediaItemSeekable || duration - player.currentPosition < 7_000) return@launch
-            val match = withContext(Dispatchers.IO) { c.findAddonAudio(song) } ?: return@launch
-            if (!stillPlaying()) return@launch
-            val anchor = player.currentPosition + 2_500
-            if (duration - anchor < 4_000) return@launch
+            val lookAheadMs = 3_500L
+            val minimumRemainingMs = 4_000L
+            if (duration == C.TIME_UNSET || !player.isCurrentMediaItemSeekable ||
+                duration - player.currentPosition < lookAheadMs + minimumRemainingMs) return@launch
+            val match = withContext(Dispatchers.IO) { c.findAddonAudio(song) }
+            if (match == null) {
+                trace("found no suitable recording")
+                return@launch
+            }
             val candidate = item.withPlayingAddon(occurrence)
-            val preflight = AddonAudioPreload(this@PlaybackService, player, addonLoadControl, addonBandwidth, candidate,
-                c.addonPlaybackFactory(song.id, match), initialFormat, duration, anchor)
-            addonWarmup = preflight
-            var transferred = false
-            try {
-                if (withTimeoutOrNull(2_500) { preflight.awaitReady() } != true) return@launch
-                val deadline = SystemClock.elapsedRealtime() + 3_000
-                while (stillPlaying() && player.currentPosition < anchor && SystemClock.elapsedRealtime() < deadline) delay(20)
-                if (!stillPlaying() || player.currentPosition - anchor !in 0..120) return@launch
-                val index = player.currentMediaItemIndex
-                val name = match.providerName ?: android.net.Uri.parse(match.manifestUrl).host ?: tr(R.string.audio_addon)
-                c.nerdStats.value = NerdStats(videoId = song.id, outputDevice = c.nerdStats.value.outputDevice)
-                addonHandoff = preflight.source
-                try {
-                    swapInPlace(index, candidate)
-                    player.seekTo(index, anchor)
-                    transferred = true
-                } finally {
-                    addonHandoff = null
+            val audio = c.addonPlaybackFactory(song.id, match)
+            for (attempt in 1..2) {
+                if (!stillPlaying()) {
+                    trace("skipped preparation because playback changed")
+                    return@launch
                 }
-                c.reportAddonAudio(song.id, name)
-                AudioDiagnostics.log("song", "${song.id}: audio add-on prepared and selected at ${anchor / 1_000} s")
-            } finally {
-                if (addonWarmup === preflight) addonWarmup = null
-                if (!transferred) preflight.release()
+                val anchor = player.currentPosition + lookAheadMs
+                if (duration - anchor < minimumRemainingMs) {
+                    trace("skipped preparation with too little track time left")
+                    return@launch
+                }
+                val startedAt = SystemClock.elapsedRealtime()
+                val preflight = AddonAudioPreload(this@PlaybackService, player, addonLoadControl, addonBandwidth, candidate,
+                    audio, initialFormat, duration, anchor)
+                addonWarmup = preflight
+                var transferred = false
+                try {
+                    val result = withTimeoutOrNull(3_200) { preflight.awaitReady() }
+                    trace("preload $attempt: ${result?.description ?: "timed out"} after ${SystemClock.elapsedRealtime() - startedAt} ms")
+                    if (result != AddonAudioPreload.WarmResult.READY) return@launch
+                    val deadline = startedAt + 4_200
+                    while (stillPlaying() && player.currentPosition < anchor && SystemClock.elapsedRealtime() < deadline) delay(20)
+                    if (!stillPlaying()) {
+                        trace("discarded preloaded audio because playback changed")
+                        return@launch
+                    }
+                    val drift = player.currentPosition - anchor
+                    if (drift !in 0L..120L) {
+                        trace("missed handoff $attempt at $anchor ms (${drift} ms difference)")
+                        if (attempt == 1 && drift > 120) continue
+                        return@launch
+                    }
+                    val index = player.currentMediaItemIndex
+                    val name = match.providerName ?: android.net.Uri.parse(match.manifestUrl).host ?: tr(R.string.audio_addon)
+                    c.nerdStats.value = NerdStats(videoId = song.id, outputDevice = c.nerdStats.value.outputDevice)
+                    addonHandoff = preflight.source
+                    try {
+                        swapInPlace(index, candidate)
+                        player.seekTo(index, anchor)
+                        transferred = true
+                    } finally {
+                        addonHandoff = null
+                    }
+                    c.reportAddonAudio(song.id, name)
+                    trace("selected preloaded audio at $anchor ms (${drift} ms difference)")
+                    return@launch
+                } finally {
+                    if (addonWarmup === preflight) addonWarmup = null
+                    if (!transferred) preflight.release()
+                }
             }
         }
     }
@@ -1062,13 +1098,13 @@ open class PlaybackService : MediaLibraryService(), Player.Listener {
         if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED && mediaItem != null &&
             mediaItem.mediaId == swappingInPlace && mediaItem.mediaId == trackedSong?.id
         ) {
-            if (addonHandoff == null) invalidateAddonPreparation()
+            if (addonHandoff == null) invalidateAddonPreparation("source changed")
             applyLiveVideo()
             updateButtons()
             scheduleSave()
             return
         }
-        invalidateAddonPreparation()
+        invalidateAddonPreparation("queue item changed")
         addonOccurrence++
         if (player.isPlaying) startAddonPreparation()
         // Next pressed (or a song picked) before this one had its say: a skip, for recommendations' sake.
@@ -1345,6 +1381,7 @@ open class PlaybackService : MediaLibraryService(), Player.Listener {
 
     override fun onIsPlayingChanged(isPlaying: Boolean) {
         if (isPlaying) startAddonPreparation()
+        else if (player.playbackSuppressionReason != Player.PLAYBACK_SUPPRESSION_REASON_NONE) invalidateAddonPreparation("playback suppressed")
         if (isPlaying) setNotificationClosed(false)
         PlayTileService.update(this)
         val now = SystemClock.elapsedRealtime()
@@ -1366,7 +1403,7 @@ open class PlaybackService : MediaLibraryService(), Player.Listener {
     }
 
     override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
-        if (!playWhenReady) invalidateAddonPreparation()
+        if (!playWhenReady) invalidateAddonPreparation("playback paused")
         if (playWhenReady) carQuietPrepare = false
         // #216: the explicit song left current when none that may play came after it stays paused, whatever presses Play.
         if (!playWhenReady || c.queue.followingHost) return
@@ -1494,13 +1531,14 @@ open class PlaybackService : MediaLibraryService(), Player.Listener {
      * did the moving (the remote, the notification, a car), the song there starts loading.
      */
     override fun onPositionDiscontinuity(oldPosition: Player.PositionInfo, newPosition: Player.PositionInfo, reason: Int) {
-        if (reason == Player.DISCONTINUITY_REASON_SEEK && addonHandoff == null) invalidateAddonPreparation()
+        if (reason == Player.DISCONTINUITY_REASON_SEEK && addonHandoff == null) invalidateAddonPreparation("seek")
         if (reason == Player.DISCONTINUITY_REASON_SEEK && player.playbackState == Player.STATE_IDLE && player.playerError != null) player.prepare()
         // 1.8.8: a seek by the listener during a skip-blend finishes it at once on the new song.
         if (::skipFade.isInitialized) skipFade.discontinuity(reason)
     }
 
     override fun onPlayerError(error: PlaybackException) {
+        invalidateAddonPreparation("playback error")
         AudioDiagnostics.session.error(
             error.errorCodeName,
             generateSequence(error as Throwable) { it.cause }.filterIsInstance<HttpDataSource.InvalidResponseCodeException>().firstOrNull()?.responseCode,
