@@ -21,6 +21,7 @@ import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.pressKey
 import com.prism.music.data.prefs.AppSettings
 import com.prism.music.ui.tv.LocalTvFocusMemory
 import com.prism.music.ui.tv.LocalTvScreen
