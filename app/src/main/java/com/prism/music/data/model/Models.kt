@@ -44,6 +44,8 @@ data class Song(
      * knows nothing of, so its id never goes there, and it can't be liked, downloaded, shared or put in a playlist.
      */
     val isRss: Boolean get() = id.startsWith(RSS_PREFIX)
+    /** A music track supplied by an independently configured audio add-on. */
+    val isAddon: Boolean get() = AddonTrackId.hasPrefix(id)
 
     companion object {
         /** Local songs' ids: this, then the file's MediaStore id. */

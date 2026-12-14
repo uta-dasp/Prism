@@ -6212,4 +6212,13 @@
     <string name="tv_ambient_keep_player">להשאיר את הנגן מוצג</string>
     <string name="tv_ambient_keep_info">להשאיר את הנגן מוצג: בזמן שמוזיקה מתנגנת, הנגן נשאר על המסך, במקום המסך הרגוע או שומר המסך של הטלוויזיה.</string>
     <string name="moved">״%1$s״ הועבר</string>
+    <string name="audio_addon">תוסף שמע</string>
+    <string name="audio_addon_manifest_url">כתובת המניפסט של התוסף</string>
+    <string name="audio_addon_needs_https">יש להזין כתובת HTTPS ציבורית של המניפסט.</string>
+    <string name="audio_addon_test">בדיקת התוסף</string>
+    <string name="audio_addon_connected">מחובר אל %1$s</string>
+    <string name="audio_addon_unavailable">לא ניתן להתחבר לתוסף השמע.</string>
+    <string name="audio_addon_invalid_manifest">הקישור לא מספק תוסף שמע תואם.</string>
+    <string name="audio_addon_settings_info">אפשר להוסיף מקור שמע תואם BitChord באמצעות כתובת ה-HTTPS של המניפסט שלו. בחרו בו בחיפוש כדי לעיין בקטלוג.</string>
+    <string name="audio_addon_requires_bit_chord">תוסף זה דורש את האפליקציה הרשמית של BitChord.</string>
 </resources>

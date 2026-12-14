@@ -6121,4 +6121,13 @@
     <string name="tv_ambient_keep_player">Speler in beeld houden</string>
     <string name="tv_ambient_keep_info">Speler in beeld houden: de speler blijft op het scherm terwijl er muziek speelt, in plaats van het sfeerscherm of de screensaver van de tv.</string>
     <string name="moved">“%1$s” verplaatst</string>
+    <string name="audio_addon">Audio-add-on</string>
+    <string name="audio_addon_manifest_url">Manifest-URL van de add-on</string>
+    <string name="audio_addon_needs_https">Voer een openbare HTTPS-URL voor het manifest in.</string>
+    <string name="audio_addon_test">Add-on testen</string>
+    <string name="audio_addon_connected">Verbonden met %1$s</string>
+    <string name="audio_addon_unavailable">De audio-add-on is niet bereikbaar.</string>
+    <string name="audio_addon_invalid_manifest">Deze link biedt geen compatibele audio-add-on.</string>
+    <string name="audio_addon_settings_info">Voeg een met BitChord compatibele audiobron toe via de HTTPS-manifest-URL. Selecteer de bron in Zoeken om door de catalogus te bladeren.</string>
+    <string name="audio_addon_requires_bit_chord">Voor deze add-on is de officiële BitChord-app vereist.</string>
 </resources>

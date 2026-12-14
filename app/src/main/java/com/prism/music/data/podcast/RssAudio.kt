@@ -6,26 +6,50 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.DataSpec
 import androidx.media3.datasource.TransferListener
+import com.prism.music.data.model.AddonTrackId
 import com.prism.music.data.model.Song
+import java.io.IOException
 
 /**
- * An episode from a feed reads through [rss], everything else through [songs], so a feed's audio never goes near the
- * clients and resolvers that talk to YouTube, and no song near [RssGuard]'s. Picked per `open`, by the song id in
- * `prism://audio/<id>`: Cast's decoder and the tail player get it the same way as the main player.
+ * Selects a transport by the track ID in a Prism media URI. Each source keeps its HTTP client,
+ * resolver and cache policy separate. The main player, tail player and Cast decoder share this route.
  */
 @OptIn(UnstableApi::class)
 class RssOrSongSource(private val rss: DataSource, private val songs: DataSource) : DataSource {
+    private var createAddon: (() -> DataSource)? = null
     private var opened: DataSource? = null
+    private var addon: DataSource? = null
+    private var addonListeners: List<TransferListener> = emptyList()
+
+    internal constructor(rss: DataSource, songs: DataSource, createAddon: () -> DataSource) : this(rss, songs) {
+        this.createAddon = createAddon
+    }
 
     override fun addTransferListener(transferListener: TransferListener) {
         rss.addTransferListener(transferListener)
+        val source = addon
+        if (source == null) addonListeners += transferListener else source.addTransferListener(transferListener)
         songs.addTransferListener(transferListener)
     }
 
     override fun open(dataSpec: DataSpec): Long {
-        val source = if (isRss(dataSpec.uri)) rss else songs
+        val id = dataSpec.uri.takeIf { it.scheme == "prism" }?.lastPathSegment.orEmpty()
+        val source = when {
+            AddonTrackId.hasPrefix(id) -> addonSource()
+            isRss(dataSpec.uri) -> rss
+            else -> songs
+        }
         opened = source
         return source.open(dataSpec)
+    }
+
+    private fun addonSource(): DataSource {
+        addon?.let { return it }
+        val source = createAddon?.invoke() ?: throw IOException("Add-on audio is unavailable")
+        addonListeners.forEach(source::addTransferListener)
+        addonListeners = emptyList()
+        addon = source
+        return source
     }
 
     override fun read(buffer: ByteArray, offset: Int, length: Int): Int = opened?.read(buffer, offset, length) ?: error("not open")

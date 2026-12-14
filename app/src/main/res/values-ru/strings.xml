@@ -6303,4 +6303,13 @@
     <string name="tv_ambient_keep_player">Оставлять плеер на экране</string>
     <string name="tv_ambient_keep_info">Оставлять плеер на экране: пока играет музыка, плеер остаётся на экране вместо фонового экрана или заставки телевизора.</string>
     <string name="moved">Перемещено: «%1$s»</string>
+    <string name="audio_addon">Аудиодополнение</string>
+    <string name="audio_addon_manifest_url">URL манифеста дополнения</string>
+    <string name="audio_addon_needs_https">Введите общедоступный HTTPS-адрес манифеста.</string>
+    <string name="audio_addon_test">Проверить дополнение</string>
+    <string name="audio_addon_connected">Подключено к %1$s</string>
+    <string name="audio_addon_unavailable">Не удалось связаться с аудиодополнением.</string>
+    <string name="audio_addon_invalid_manifest">По этой ссылке нет совместимого аудиодополнения.</string>
+    <string name="audio_addon_settings_info">Добавьте источник звука, совместимый с BitChord, по HTTPS-адресу его манифеста. Выберите его в поиске, чтобы просмотреть каталог.</string>
+    <string name="audio_addon_requires_bit_chord">Для этого дополнения нужно официальное приложение BitChord.</string>
 </resources>

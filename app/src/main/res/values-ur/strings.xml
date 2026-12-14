@@ -6121,4 +6121,13 @@
     <string name="tv_ambient_keep_player">پلیئر اسکرین پر رکھیں</string>
     <string name="tv_ambient_keep_info">پلیئر اسکرین پر رکھیں: موسیقی چلتے ہوئے پرسکون اسکرین یا ٹی وی کے اسکرین سیور کی جگہ پلیئر ہی اسکرین پر رہتا ہے۔</string>
     <string name="moved">“%1$s” منتقل کر دیا گیا</string>
+    <string name="audio_addon">آڈیو ایڈ آن</string>
+    <string name="audio_addon_manifest_url">ایڈ آن مینی فیسٹ کا یو آر ایل</string>
+    <string name="audio_addon_needs_https">عوامی HTTPS مینی فیسٹ کا یو آر ایل درج کریں۔</string>
+    <string name="audio_addon_test">ایڈ آن کی جانچ کریں</string>
+    <string name="audio_addon_connected">%1$s سے منسلک ہے</string>
+    <string name="audio_addon_unavailable">آڈیو ایڈ آن تک رسائی نہیں ہو سکی۔</string>
+    <string name="audio_addon_invalid_manifest">یہ لنک موافق آڈیو ایڈ آن فراہم نہیں کرتا۔</string>
+    <string name="audio_addon_settings_info">HTTPS مینی فیسٹ کے یو آر ایل سے BitChord کے موافق آڈیو ماخذ شامل کریں۔ کیٹلاگ دیکھنے کے لیے تلاش میں اسے منتخب کریں۔</string>
+    <string name="audio_addon_requires_bit_chord">اس ایڈ آن کے لیے آفیشل BitChord ایپ درکار ہے۔</string>
 </resources>

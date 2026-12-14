@@ -362,8 +362,8 @@ class Sing(private val c: AppContainer) : VocalStemProcessor.Source {
         if (job?.isActive != true) job = scope.launch { drain() }
     }
 
-    /** Songs Sing works with: not live streams, not podcast episodes. */
-    fun canSing(song: Song) = !song.isLive && !song.isEpisode
+    /** Songs Sing works with. */
+    fun canSing(song: Song) = !song.isLive && !song.isEpisode && !song.isAddon
 
     private suspend fun drain() {
         while (true) {

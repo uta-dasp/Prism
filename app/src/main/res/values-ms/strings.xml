@@ -6030,4 +6030,13 @@
     <string name="tv_ambient_keep_player">Kekalkan pemain</string>
     <string name="tv_ambient_keep_info">Kekalkan pemain: pemain kekal pada skrin semasa muzik dimainkan, menggantikan skrin ambien atau penyelamat skrin TV.</string>
     <string name="moved">“%1$s” dialihkan</string>
+    <string name="audio_addon">Alat tambah audio</string>
+    <string name="audio_addon_manifest_url">URL manifes alat tambah</string>
+    <string name="audio_addon_needs_https">Masukkan URL manifes HTTPS yang umum.</string>
+    <string name="audio_addon_test">Uji alat tambah</string>
+    <string name="audio_addon_connected">Disambungkan ke %1$s</string>
+    <string name="audio_addon_unavailable">Alat tambah audio tidak dapat dihubungi.</string>
+    <string name="audio_addon_invalid_manifest">Pautan ini tidak menyediakan alat tambah audio yang serasi.</string>
+    <string name="audio_addon_settings_info">Tambah sumber audio serasi BitChord dengan URL HTTPS manifesnya. Pilih sumber itu dalam Carian untuk menyemak katalognya.</string>
+    <string name="audio_addon_requires_bit_chord">Alat tambah ini memerlukan aplikasi rasmi BitChord.</string>
 </resources>

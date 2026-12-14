@@ -50,9 +50,9 @@ fun tvNow(
         liked = liked,
         shuffle = shuffle,
         repeat = repeat,
-        // Every song can have lyrics; the lyrics screen says when none are found.
-        hasLyrics = !song.isEpisode,
-        hasVideo = hasVideo,
+        hasLyrics = !song.isEpisode && !song.isAddon,
+        hasVideo = hasVideo && !song.isAddon,
+        isAddon = song.isAddon,
         next = next?.let { "${it.title} · ${it.artistText}" },
     )
 }

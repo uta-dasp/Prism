@@ -747,6 +747,10 @@ fun TvSongLyrics(onGone: () -> Unit, overVideo: Boolean = false) {
     val now = rememberTvNow(c)
     val s = song
     if (s == null || now == null) { TvStarting(onGone); return }
+    if (s.isAddon) {
+        LaunchedEffect(s.id) { onGone() }
+        return
+    }
     val state = com.prism.music.ui.player.rememberLyricsState(s)
     // Made again at each seek, so one while paused still moves the lines (the release check); paused, it stands still
     // rather than looking every frame.

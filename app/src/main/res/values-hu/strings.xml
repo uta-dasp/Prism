@@ -6121,4 +6121,13 @@
     <string name="tv_ambient_keep_player">Lejátszó megtartása</string>
     <string name="tv_ambient_keep_info">Lejátszó megtartása: amíg szól a zene, a lejátszó marad a képernyőn a nyugalmi képernyő vagy a tévé képernyővédője helyett.</string>
     <string name="moved">Áthelyezve: „%1$s”</string>
+    <string name="audio_addon">Hangbővítmény</string>
+    <string name="audio_addon_manifest_url">A bővítmény manifestfájljának URL-je</string>
+    <string name="audio_addon_needs_https">Adj meg egy nyilvános HTTPS URL-t a manifestfájlhoz.</string>
+    <string name="audio_addon_test">Bővítmény tesztelése</string>
+    <string name="audio_addon_connected">Csatlakozva ehhez: %1$s</string>
+    <string name="audio_addon_unavailable">A hangbővítmény nem érhető el.</string>
+    <string name="audio_addon_invalid_manifest">Ez a hivatkozás nem biztosít kompatibilis hangbővítményt.</string>
+    <string name="audio_addon_settings_info">Adj hozzá egy BitChord-kompatibilis hangforrást a manifestfájl HTTPS URL-jével. Válaszd ki a Keresésben a katalógus böngészéséhez.</string>
+    <string name="audio_addon_requires_bit_chord">Ehhez a bővítményhez a hivatalos BitChord alkalmazás szükséges.</string>
 </resources>

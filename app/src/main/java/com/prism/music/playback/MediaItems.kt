@@ -19,15 +19,16 @@ const val EXTRA_QUEUED = "prism.queued"
  * keeps the same URI (so switching doesn't reload the stream) and only turns the video track on.
  */
 fun Song.toMediaItem(videoId: String? = null): MediaItem {
-    val uri = if (isLive) Uri.Builder().scheme("prism").authority("live").appendPath(id).build()
+    val video = videoId.takeUnless { isAddon }
+    val uri = if (isLive && !isAddon) Uri.Builder().scheme("prism").authority("live").appendPath(id).build()
     else Uri.Builder().scheme("prism").authority("audio").appendPath(id).apply {
-        if (videoId != null) appendQueryParameter("video", videoId)
+        if (video != null) appendQueryParameter("video", video)
         // The listener's own upload (#101): asked for as their account from the start.
-        if (isUpload) appendQueryParameter("upload", "1")
+        if (isUpload && !isAddon) appendQueryParameter("upload", "1")
     }.build()
     val extras = Bundle().apply {
         putString(EXTRA_SONG, InnerTube.json.encodeToString(Song.serializer(), this@toMediaItem))
-        if (videoId != null) putString(EXTRA_VIDEO, videoId)
+        if (video != null) putString(EXTRA_VIDEO, video)
     }
     // #328: shown as the version picked to play in its place (the item itself stays the song, for history and likes).
     val shown = com.prism.music.data.SongVersions.shownOf(this)

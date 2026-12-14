@@ -6030,4 +6030,13 @@
     <string name="tv_ambient_keep_player">持續顯示播放器</string>
     <string name="tv_ambient_keep_info">持續顯示播放器：音樂播放時，螢幕會一直顯示播放器，而不是氛圍螢幕或電視的螢幕保護程式。</string>
     <string name="moved">已移動「%1$s」</string>
+    <string name="audio_addon">音訊外掛</string>
+    <string name="audio_addon_manifest_url">外掛資訊清單網址</string>
+    <string name="audio_addon_needs_https">請輸入公開的 HTTPS 資訊清單網址。</string>
+    <string name="audio_addon_test">測試外掛</string>
+    <string name="audio_addon_connected">已連線至 %1$s</string>
+    <string name="audio_addon_unavailable">無法連線至音訊外掛。</string>
+    <string name="audio_addon_invalid_manifest">此連結未提供相容的音訊外掛。</string>
+    <string name="audio_addon_settings_info">使用 HTTPS 資訊清單網址新增相容 BitChord 的音源。在搜尋中選取該音源即可瀏覽曲庫。</string>
+    <string name="audio_addon_requires_bit_chord">此外掛需要官方 BitChord 應用程式。</string>
 </resources>

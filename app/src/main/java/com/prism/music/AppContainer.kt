@@ -17,11 +17,14 @@ import androidx.media3.datasource.cache.NoOpCacheEvictor
 import androidx.media3.datasource.cache.SimpleCache
 import androidx.media3.datasource.okhttp.OkHttpDataSource
 import com.prism.music.data.LibraryRepository
+import com.prism.music.data.addon.BitChordAddon
 import com.prism.music.data.db.PrismDatabase
 import com.prism.music.data.innertube.InnerTube
 import com.prism.music.data.innertube.YouTubeMusic
 import com.prism.music.data.lyrics.LyricsRepository
 import com.prism.music.data.meta.MetaRepository
+import com.prism.music.data.model.AddonTrackId
+import com.prism.music.data.podcast.RssOrSongSource
 import com.prism.music.data.prefs.SettingsRepository
 import com.prism.music.data.stream.CachedFormat
 import com.prism.music.data.stream.ResolvedStream
@@ -360,6 +363,7 @@ class AppContainer(val app: Application) {
     @Volatile private var resolverMade: StreamResolver? = null
 
     val innerTube = InnerTube(http, { settings.current }, settings::setVisitorData)
+    internal val audioAddon by lazy { BitChordAddon(TestHooks.network) }
     val ytm = YouTubeMusic(
         innerTube,
         songsEverywhere = { settings.current.let { it.radioSongsOnly && it.songsEverywhere } },
@@ -842,9 +846,11 @@ class AppContainer(val app: Application) {
     fun dataSaving(): Boolean = settings.current.dataSaver && network.metered.value
 
     /** Whether a song plays without the network: a file on the phone, a finished download, or a song cached whole. */
-    fun availableOffline(id: String): Boolean =
-        id.startsWith(com.prism.music.data.model.Song.LOCAL_PREFIX) || downloads.isDownloaded(id) ||
+    fun availableOffline(id: String): Boolean {
+        if (AddonTrackId.hasPrefix(id)) return false
+        return id.startsWith(com.prism.music.data.model.Song.LOCAL_PREFIX) || downloads.isDownloaded(id) ||
             runCatching { playerCache.fullyCached(songCacheKey(id), 0, C.LENGTH_UNSET.toLong()) }.getOrDefault(false)
+    }
 
     private fun Cache.fullyCached(key: String, position: Long, length: Long): Boolean {
         val total = ContentMetadata.getContentLength(getContentMetadata(key))
@@ -910,6 +916,7 @@ class AppContainer(val app: Application) {
         val uri = spec.uri
         if (uri.scheme != "prism") return spec
         val song = uri.lastPathSegment ?: return spec
+        if (AddonTrackId.hasPrefix(song)) throw IOException(tr(R.string.no_playable_audio_stream_was_found))
         // Played (and cached) as the video it plays from, so its bytes never mix with the song's own. Downloads keep
         // the song's own key, so they aren't swapped.
         // A download refused every way comes down as its music video's sound (1.8.7, [downloadSoundOf]), under the song's
@@ -1100,6 +1107,7 @@ class AppContainer(val app: Application) {
     ) {
         if (id.startsWith(com.prism.music.data.model.Song.LOCAL_PREFIX)) return // a file on the phone is ready already
         if (id.startsWith(com.prism.music.data.model.Song.RSS_PREFIX)) return // an hour of a feed's audio isn't fetched on the chance
+        if (AddonTrackId.hasPrefix(id)) return
         if (downloadCache.fullyCached(id, 0, C.LENGTH_UNSET.toLong())) return
         yieldToPlaying(if (forSing) null else id)
         val s = runCatching { streams.resolve(id) }.getOrNull() ?: return // live streams and failures: nothing to save
@@ -1169,7 +1177,28 @@ class AppContainer(val app: Application) {
             .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR)
         val songs = ResolvingDataSource.Factory(downloadsFirst) { spec -> resolveAudio(spec, true) }
         val rss = rssDataSourceFactory()
-        return DataSource.Factory { com.prism.music.data.podcast.RssOrSongSource(rss.createDataSource(), songs.createDataSource()) }
+        return DataSource.Factory {
+            RssOrSongSource(rss.createDataSource(), songs.createDataSource()) { addonDataSource.createDataSource() }
+        }
+    }
+
+    private val addonDataSource by lazy {
+        val audio = OkHttpDataSource.Factory(audioAddon.audioHttp)
+        ResolvingDataSource.Factory(audio) { spec ->
+            val id = spec.uri.lastPathSegment.orEmpty()
+            val stream = try {
+                val track = AddonTrackId.parse(id)?.takeIf { spec.uri.authority == "audio" }
+                    ?: throw IOException(tr(R.string.couldn_t_resolve_stream))
+                val manifest = settings.current.audioAddonManifests.firstOrNull(track::belongsTo)
+                    ?: throw IOException(tr(R.string.couldn_t_resolve_stream))
+                audioAddon.resolve(manifest, track.trackId)
+            } catch (error: IOException) {
+                throw com.prism.music.data.stream.SongStreamException(id, error.message ?: tr(R.string.couldn_t_resolve_stream), error)
+            }
+            streamDetails[id] = tr(R.string.audio_addon) to null
+            onStreamResolved?.invoke(id)
+            spec.buildUpon().setUri(stream.url).build()
+        }
     }
 
     /**
@@ -1257,6 +1286,9 @@ class AppContainer(val app: Application) {
     suspend fun radio(
         videoId: String?, playlistId: String?, params: String? = null, continuation: String? = null, keepFirst: Boolean = false,
     ): com.prism.music.data.model.NextResult {
+        if (AddonTrackId.hasPrefix(videoId.orEmpty()) || AddonTrackId.hasPrefix(playlistId.orEmpty().removePrefix("RDAMVM"))) {
+            return com.prism.music.data.model.NextResult(emptyList(), null, null, emptyMap())
+        }
         val r = ytm.next(videoId, playlistId, params, continuation)
         plays.learnAll(r.songPairs(), com.prism.music.data.meta.PairSource.RADIO)
         val base = if (settings.current.radioSongsOnly) r.songsOnly(keepFirst) else r

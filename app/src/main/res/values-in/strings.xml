@@ -6030,4 +6030,13 @@
     <string name="tv_ambient_keep_player">Tetap tampilkan pemutar</string>
     <string name="tv_ambient_keep_info">Tetap tampilkan pemutar: pemutar tetap ada di layar saat musik diputar, alih-alih layar ambien atau screensaver TV.</string>
     <string name="moved">“%1$s” dipindahkan</string>
+    <string name="audio_addon">Add-on audio</string>
+    <string name="audio_addon_manifest_url">URL manifes add-on</string>
+    <string name="audio_addon_needs_https">Masukkan URL HTTPS publik untuk manifes.</string>
+    <string name="audio_addon_test">Uji add-on</string>
+    <string name="audio_addon_connected">Terhubung ke %1$s</string>
+    <string name="audio_addon_unavailable">Tidak dapat terhubung ke add-on audio.</string>
+    <string name="audio_addon_invalid_manifest">Tautan ini tidak menyediakan add-on audio yang kompatibel.</string>
+    <string name="audio_addon_settings_info">Tambahkan sumber audio yang kompatibel dengan BitChord menggunakan URL HTTPS manifesnya. Pilih sumber itu di Pencarian untuk melihat katalognya.</string>
+    <string name="audio_addon_requires_bit_chord">Add-on ini memerlukan aplikasi resmi BitChord.</string>
 </resources>

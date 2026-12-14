@@ -6212,4 +6212,13 @@
     <string name="tv_ambient_keep_player">Garder le lecteur affiché</string>
     <string name="tv_ambient_keep_info">Garder le lecteur affiché : le lecteur reste à l\'écran pendant la lecture de musique, à la place de l\'écran d\'ambiance ou de l\'économiseur d\'écran du téléviseur.</string>
     <string name="moved">« %1$s » déplacé</string>
+    <string name="audio_addon">Extension audio</string>
+    <string name="audio_addon_manifest_url">URL du manifeste de l’extension</string>
+    <string name="audio_addon_needs_https">Saisissez une URL HTTPS publique pour le manifeste.</string>
+    <string name="audio_addon_test">Tester l’extension</string>
+    <string name="audio_addon_connected">Connecté à %1$s</string>
+    <string name="audio_addon_unavailable">Impossible de joindre l’extension audio.</string>
+    <string name="audio_addon_invalid_manifest">Ce lien ne fournit aucune extension audio compatible.</string>
+    <string name="audio_addon_settings_info">Ajoutez une source audio compatible avec BitChord via l’URL HTTPS de son manifeste. Sélectionnez-la dans la recherche pour parcourir son catalogue.</string>
+    <string name="audio_addon_requires_bit_chord">Cette extension nécessite l’application officielle BitChord.</string>
 </resources>

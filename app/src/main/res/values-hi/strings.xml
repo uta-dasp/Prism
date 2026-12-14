@@ -6121,4 +6121,13 @@
     <string name="tv_ambient_keep_player">प्लेयर चालू रखें</string>
     <string name="tv_ambient_keep_info">प्लेयर चालू रखें: संगीत चलते समय एम्बिएंट स्क्रीन या टीवी के स्क्रीनसेवर की जगह प्लेयर ही स्क्रीन पर रहता है।</string>
     <string name="moved">“%1$s” खिसकाया गया</string>
+    <string name="audio_addon">ऑडियो ऐड-ऑन</string>
+    <string name="audio_addon_manifest_url">ऐड-ऑन मैनिफ़ेस्ट का URL</string>
+    <string name="audio_addon_needs_https">सार्वजनिक HTTPS मैनिफ़ेस्ट URL डालें।</string>
+    <string name="audio_addon_test">ऐड-ऑन जाँचें</string>
+    <string name="audio_addon_connected">%1$s से कनेक्ट हो गया</string>
+    <string name="audio_addon_unavailable">ऑडियो ऐड-ऑन से कनेक्ट नहीं हो सका।</string>
+    <string name="audio_addon_invalid_manifest">इस लिंक से संगत ऑडियो ऐड-ऑन नहीं मिलता।</string>
+    <string name="audio_addon_settings_info">BitChord के साथ संगत ऑडियो स्रोत उसके HTTPS मैनिफ़ेस्ट URL से जोड़ें। उसका कैटलॉग देखने के लिए खोज में उसे चुनें।</string>
+    <string name="audio_addon_requires_bit_chord">इस ऐड-ऑन के लिए आधिकारिक BitChord ऐप ज़रूरी है।</string>
 </resources>

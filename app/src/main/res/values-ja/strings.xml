@@ -6030,4 +6030,13 @@
     <string name="tv_ambient_keep_player">プレーヤーを表示したままにする</string>
     <string name="tv_ambient_keep_info">プレーヤーを表示したままにする：音楽の再生中は、アンビエント画面やテレビのスクリーンセーバーに切り替わらず、プレーヤーが表示され続けます。</string>
     <string name="moved">「%1$s」を移動しました</string>
+    <string name="audio_addon">音声アドオン</string>
+    <string name="audio_addon_manifest_url">アドオンのマニフェスト URL</string>
+    <string name="audio_addon_needs_https">公開 HTTPS マニフェスト URL を入力してください。</string>
+    <string name="audio_addon_test">アドオンをテスト</string>
+    <string name="audio_addon_connected">%1$s に接続しました</string>
+    <string name="audio_addon_unavailable">音声アドオンに接続できませんでした。</string>
+    <string name="audio_addon_invalid_manifest">このリンクは対応する音声アドオンを提供していません。</string>
+    <string name="audio_addon_settings_info">HTTPS マニフェスト URL を使って BitChord 互換の音源を追加できます。検索でその音源を選ぶとカタログを表示できます。</string>
+    <string name="audio_addon_requires_bit_chord">このアドオンには公式の BitChord アプリが必要です。</string>
 </resources>

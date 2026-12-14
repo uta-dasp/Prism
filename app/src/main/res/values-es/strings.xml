@@ -6212,4 +6212,13 @@
     <string name="tv_ambient_keep_player">Mantener el reproductor</string>
     <string name="tv_ambient_keep_info">Mantener el reproductor: el reproductor sigue en pantalla mientras suena música, en lugar de la pantalla ambiente o el salvapantallas de la TV.</string>
     <string name="moved">Se movió “%1$s”</string>
+    <string name="audio_addon">Complemento de audio</string>
+    <string name="audio_addon_manifest_url">URL del manifiesto del complemento</string>
+    <string name="audio_addon_needs_https">Introduce una URL HTTPS pública del manifiesto.</string>
+    <string name="audio_addon_test">Probar complemento</string>
+    <string name="audio_addon_connected">Conectado a %1$s</string>
+    <string name="audio_addon_unavailable">No se pudo conectar con el complemento de audio.</string>
+    <string name="audio_addon_invalid_manifest">Este enlace no proporciona un complemento de audio compatible.</string>
+    <string name="audio_addon_settings_info">Añade una fuente de audio compatible con BitChord mediante la URL HTTPS de su manifiesto. Selecciónala en Buscar para explorar su catálogo.</string>
+    <string name="audio_addon_requires_bit_chord">Este complemento requiere la aplicación oficial de BitChord.</string>
 </resources>

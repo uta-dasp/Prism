@@ -365,6 +365,10 @@ fun TvVideoPage(nav: TvNav) {
     val now = rememberTvNow(c)
     val video by c.player.videoMode.collectAsState()
     val song by c.player.currentSong.collectAsState()
+    if (song?.isAddon == true) {
+        LaunchedEffect(Unit) { nav.back() }
+        return
+    }
     val loading by c.player.videoLoading.collectAsState()
     val failedFor by c.player.videoFailedFor.collectAsState()
     val frames = rememberTvVideoFrames(c.player.player)

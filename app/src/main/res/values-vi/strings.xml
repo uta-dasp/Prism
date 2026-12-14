@@ -6030,4 +6030,13 @@
     <string name="tv_ambient_keep_player">Giữ trình phát trên màn hình</string>
     <string name="tv_ambient_keep_info">Giữ trình phát trên màn hình: trình phát vẫn hiển thị khi nhạc đang phát, thay cho màn hình thư giãn hoặc trình bảo vệ màn hình của TV.</string>
     <string name="moved">Đã di chuyển “%1$s”</string>
+    <string name="audio_addon">Tiện ích âm thanh</string>
+    <string name="audio_addon_manifest_url">URL bản kê khai của tiện ích</string>
+    <string name="audio_addon_needs_https">Nhập URL HTTPS công khai của bản kê khai.</string>
+    <string name="audio_addon_test">Kiểm tra tiện ích</string>
+    <string name="audio_addon_connected">Đã kết nối với %1$s</string>
+    <string name="audio_addon_unavailable">Không thể kết nối với tiện ích âm thanh.</string>
+    <string name="audio_addon_invalid_manifest">Liên kết này không cung cấp tiện ích âm thanh tương thích.</string>
+    <string name="audio_addon_settings_info">Thêm nguồn âm thanh tương thích với BitChord qua URL HTTPS của bản kê khai. Chọn nguồn trong Tìm kiếm để xem danh mục.</string>
+    <string name="audio_addon_requires_bit_chord">Tiện ích này yêu cầu ứng dụng BitChord chính thức.</string>
 </resources>

@@ -6303,4 +6303,13 @@
     <string name="tv_ambient_keep_player">Zostaw odtwarzacz na ekranie</string>
     <string name="tv_ambient_keep_info">Zostaw odtwarzacz na ekranie: gdy gra muzyka, odtwarzacz pozostaje na ekranie, zamiast ekranu wyciszenia lub wygaszacza telewizora.</string>
     <string name="moved">Przeniesiono „%1$s”</string>
+    <string name="audio_addon">Dodatek audio</string>
+    <string name="audio_addon_manifest_url">Adres URL manifestu dodatku</string>
+    <string name="audio_addon_needs_https">Wprowadź publiczny adres HTTPS manifestu.</string>
+    <string name="audio_addon_test">Sprawdź dodatek</string>
+    <string name="audio_addon_connected">Połączono z %1$s</string>
+    <string name="audio_addon_unavailable">Nie udało się połączyć z dodatkiem audio.</string>
+    <string name="audio_addon_invalid_manifest">Ten link nie udostępnia zgodnego dodatku audio.</string>
+    <string name="audio_addon_settings_info">Dodaj źródło dźwięku zgodne z BitChord, używając adresu HTTPS jego manifestu. Wybierz je w wyszukiwarce, aby przeglądać katalog.</string>
+    <string name="audio_addon_requires_bit_chord">Ten dodatek wymaga oficjalnej aplikacji BitChord.</string>
 </resources>

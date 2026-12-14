@@ -1,0 +1,142 @@
+package com.prism.music.data.addon
+
+import kotlinx.coroutines.suspendCancellableCoroutine
+import okhttp3.Call
+import okhttp3.Callback
+import okhttp3.HttpUrl
+import okhttp3.HttpUrl.Companion.toHttpUrl
+import okhttp3.Interceptor
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.Response
+import okio.Buffer
+import java.io.IOException
+import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
+
+/** An isolated client for a user-configured public BitChord-compatible audio catalog. */
+class BitChordAddon internal constructor(networkHook: Interceptor?) {
+    constructor() : this(null)
+
+    private val metadataHttp = addonHttpClient(audio = false, networkHook = networkHook)
+    val audioHttp: OkHttpClient = addonHttpClient(audio = true, networkHook = networkHook)
+
+    private data class CachedManifest(val value: AddonProtocol.Manifest, val expiresAtNs: Long)
+    private val manifests = LinkedHashMap<String, CachedManifest>(8, 0.75f, true)
+
+    suspend fun inspect(configuredUrl: String): AddonManifest {
+        val url = manifestUrl(configuredUrl)
+        return get(url.toHttpUrl(), AddonError.INCOMPATIBLE, AddonProtocol::manifest).also { cache(url, it) }.details
+    }
+
+    suspend fun search(configuredUrl: String, query: String): List<AddonTrack> {
+        val words = query.trim().take(200)
+        if (words.isEmpty()) return emptyList()
+        val url = manifestUrl(configuredUrl)
+        val manifest = cached(url) ?: get(url.toHttpUrl(), AddonError.INCOMPATIBLE, AddonProtocol::manifest).also { cache(url, it) }
+        val endpoint = endpoint(url, manifest).addPathSegment("search").addQueryParameter("q", words).build()
+        return get(endpoint, AddonError.INCOMPATIBLE, AddonProtocol::tracks)
+    }
+
+    /** Playback's data source calls this off the main thread. Media reads use [audioHttp]. */
+    fun resolve(configuredUrl: String, trackId: String): AddonStream {
+        if (!validTrackId(trackId)) throw AddonException(AddonError.UNAVAILABLE, "The track ID is missing or invalid.")
+        val url = manifestUrl(configuredUrl)
+        val manifest = cached(url) ?: loadManifest(url)
+        val endpoint = endpoint(url, manifest).addPathSegment("stream").addPathSegment(trackId).build()
+        return AddonProtocol.stream(getBlocking(endpoint, AddonError.UNAVAILABLE))
+    }
+
+    private fun loadManifest(url: String): AddonProtocol.Manifest =
+        AddonProtocol.manifest(getBlocking(url.toHttpUrl(), AddonError.INCOMPATIBLE)).also { cache(url, it) }
+
+    private fun cached(url: String): AddonProtocol.Manifest? = synchronized(manifests) {
+        manifests[url]?.takeIf { System.nanoTime() - it.expiresAtNs < 0 }?.value
+    }
+
+    private fun cache(url: String, value: AddonProtocol.Manifest) = synchronized(manifests) {
+        manifests[url] = CachedManifest(value, System.nanoTime() + MANIFEST_TTL_NS)
+        if (manifests.size > MAX_CACHED_MANIFESTS) manifests.remove(manifests.keys.first())
+    }
+
+    private fun endpoint(manifestUrl: String, manifest: AddonProtocol.Manifest): HttpUrl.Builder {
+        val manifestLocation = manifestUrl.toHttpUrl()
+        return manifestLocation.newBuilder()
+            .removePathSegment(manifestLocation.pathSize - 1)
+            .apply { manifest.parameters.forEach { (key, value) -> addQueryParameter(key, value) } }
+    }
+
+    private fun call(url: HttpUrl): Call = metadataHttp.newCall(
+        Request.Builder().url(url).header("Accept", "application/json").header("User-Agent", "Prism").build(),
+    )
+
+    private suspend fun <T> get(url: HttpUrl, onMissing: AddonError, parse: (String) -> T): T =
+        suspendCancellableCoroutine { continuation ->
+            val call = call(url)
+            continuation.invokeOnCancellation { call.cancel() }
+            call.enqueue(object : Callback {
+                override fun onFailure(call: Call, e: IOException) = continuation.resumeWithException(e.forAddon())
+
+                override fun onResponse(call: Call, response: Response) {
+                    val result = try {
+                        response.use { parse(readMetadata(it, onMissing)) }
+                    } catch (e: IOException) {
+                        continuation.resumeWithException(e.forAddon())
+                        return
+                    }
+                    continuation.resume(result)
+                }
+            })
+        }
+
+    private fun getBlocking(url: HttpUrl, onMissing: AddonError): String = try {
+        call(url).execute().use { readMetadata(it, onMissing) }
+    } catch (e: IOException) {
+        throw e.forAddon()
+    }
+
+    private fun IOException.forAddon(): AddonException = this as? AddonException
+        ?: AddonException(AddonError.UNREACHABLE, "Prism could not reach the add-on. Check its address and try again.")
+
+    private fun readMetadata(response: Response, onMissing: AddonError): String {
+        if (response.code in setOf(401, 403)) {
+            throw AddonException(AddonError.AUTH_REQUIRED, "The add-on refused public access or requires authentication.")
+        }
+        if (response.code == 404) {
+            val message = if (onMissing == AddonError.UNAVAILABLE) "The add-on does not have this track." else "The add-on endpoint was not found."
+            throw AddonException(onMissing, message)
+        }
+        if (!response.isSuccessful) {
+            val kind = if (response.code == 429 || response.code >= 500) AddonError.UNREACHABLE else AddonError.INCOMPATIBLE
+            throw AddonException(kind, "The add-on returned HTTP ${response.code}.")
+        }
+        val body = response.body
+        if (body.contentLength() > MAX_METADATA_BYTES) tooLarge()
+        val source = body.source()
+        val buffer = Buffer()
+        while (buffer.size <= MAX_METADATA_BYTES) {
+            if (source.read(buffer, MAX_METADATA_BYTES + 1 - buffer.size) == -1L) return buffer.readUtf8()
+        }
+        tooLarge()
+    }
+
+    private fun tooLarge(): Nothing = throw AddonException(AddonError.INCOMPATIBLE, "The add-on returned too much metadata.")
+
+    companion object {
+        private const val MAX_METADATA_BYTES = 256L * 1024
+        private const val MANIFEST_TTL_NS = 120L * 1_000_000_000
+        private const val MAX_CACHED_MANIFESTS = 8
+        private const val MANIFEST_PATH = "/manifest.json"
+
+        /** Normalizes a base address or a manifest address to the same saved URL. */
+        fun manifestUrl(input: String): String {
+            val url = addonHttpsUrl(input.trim())
+            if (url.query != null) {
+                throw AddonException(AddonError.INVALID_URL, "Use an add-on address without query parameters.")
+            }
+            val path = url.encodedPath.trimEnd('/')
+            val manifest = if (url.pathSegments.lastOrNull { it.isNotEmpty() } == "manifest.json") path else path + MANIFEST_PATH
+            return url.newBuilder().encodedPath(manifest).build().toString()
+        }
+    }
+}

@@ -597,7 +597,7 @@ class DownloadRepository(private val context: Context, private val c: AppContain
      * those (your own artwork), else the one YouTube Music shows, at full size.
      */
     private suspend fun saveCover(song: Song) {
-        if (song.isLocal || song.isRss) return
+        if (song.isLocal || song.isRss || song.isAddon) return
         val lossless = isLosslessOnly(song.id)
         // A cover kept small for the library (an album's, 544 px) is fetched again at full size (#86).
         if (if (lossless) c.artwork.has(song.thumbnail) else c.artwork.hasFull(song.thumbnail)) return
@@ -643,7 +643,7 @@ class DownloadRepository(private val context: Context, private val c: AppContain
 
     fun download(song: Song, asIs: Boolean = false) {
         // A file on the phone is already offline. (Episodes from a feed don't download yet.)
-        if (song.isLocal || song.isRss) return
+        if (song.isLocal || song.isRss || song.isAddon) return
         c.keptPlaylists.forgive(setOf(song.id, keptAs(song.id)) + rowsKeptAs().filterValues { it == song.id }.keys)
         // A lossless file that was taken out of Downloads just comes back.
         if (c.losslessSync.unhide(song.id)) return

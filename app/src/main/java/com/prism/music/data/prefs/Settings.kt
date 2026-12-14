@@ -1926,6 +1926,7 @@ data class AppSettings(
     val lossless: Boolean = true,
     /** The lossless add-on: play matching FLAC/WAV/AIFF files on the phone instead of the stream. */
     val losslessLocal: Boolean = false,
+    val audioAddonManifests: List<String> = emptyList(),
     val normalize: Boolean = true,
     val skipSilence: Boolean = false,
     val videoMaxHeight: Int = 1080,
@@ -2328,6 +2329,7 @@ class SettingsRepository(
         val videoContinues = booleanPreferencesKey("video_continues")
         val lossless = booleanPreferencesKey("lossless")
         val losslessLocal = booleanPreferencesKey("lossless_local")
+        val audioAddonManifests = stringPreferencesKey("audio_addon_manifests")
         val normalize = booleanPreferencesKey("normalize")
         val skipSilence = booleanPreferencesKey("skip_silence")
         val mix = booleanPreferencesKey("mix")
@@ -2783,7 +2785,7 @@ class SettingsRepository(
                 "hold_seek_seconds", "canvas_with_downloads", "canvas_with_downloads_cellular", "audio_quality", "cellular_quality",
                 "premium_stream", "autoplay", "autoplay_source", "radio_songs_only", "songs_everywhere", "show_track_length",
                 "audio_diagnostics", "search_keyboard", "double_tap_seek_seconds", "stop_on_swipe_away", "data_saver",
-                "video_continues", "lossless", "lossless_local", "normalize", "skip_silence", "mix", "mix_seconds", "mix_auto",
+                "video_continues", "lossless", "lossless_local", "audio_addon_manifests", "normalize", "skip_silence", "mix", "mix_seconds", "mix_auto",
                 "mix_beat_match", "mix_tempo_cellular", "content_country", "video_max_height", "cache_size_mb", "download_wifi_only",
                 "download_likes", "smart_downloads", "smart_download_gb", "offline_gb", "smart_downloads_cellular", "eq",
                 "home_layout", "auto_add_sections", "home_hide_kinds", "home_header_picture", "search_sections", "search_chips", "replay_hours", "greeting_text", "greeting_show_name", "home_shortcuts",
@@ -3014,6 +3016,7 @@ class SettingsRepository(
             videoContinues = p[K.videoContinues] ?: d.videoContinues,
             lossless = p[K.lossless] ?: d.lossless,
             losslessLocal = p[K.losslessLocal] ?: d.losslessLocal,
+            audioAddonManifests = addonManifests(p[K.audioAddonManifests]),
             normalize = p[K.normalize] ?: d.normalize,
             contentCountry = p[K.contentCountry] ?: d.contentCountry,
             skipSilence = p[K.skipSilence] ?: d.skipSilence,
@@ -3837,6 +3840,16 @@ class SettingsRepository(
     fun setVideoContinues(v: Boolean) = edit { it[K.videoContinues] = v }
     fun setLossless(v: Boolean) = edit { it[K.lossless] = v }
     fun setLosslessLocal(v: Boolean) = edit { it[K.losslessLocal] = v }
+    fun setAudioAddonManifest(value: String, replacing: String? = null) = edit {
+        val previous = addonManifests(it[K.audioAddonManifests])
+        val updated = previous.map { url -> if (url == replacing) value else url }.toMutableList()
+        if (replacing == null) updated.add(value)
+        val stored = updated.filter(String::isNotBlank).distinct().joinToString("\n")
+        if (stored.isEmpty()) it.remove(K.audioAddonManifests)
+        else it[K.audioAddonManifests] = stored
+    }
+
+    private fun addonManifests(stored: String?) = stored.orEmpty().lines().filter(String::isNotBlank).distinct()
     fun setNormalize(v: Boolean) = edit { it[K.normalize] = v }
     fun setMix(v: Boolean) = edit { it[K.mix] = v }
     fun setMixSeconds(v: Int) = edit { it[K.mixSeconds] = v.coerceIn(1, MAX_CROSSFADE_SECONDS) }

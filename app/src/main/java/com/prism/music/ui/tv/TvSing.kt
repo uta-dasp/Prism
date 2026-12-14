@@ -137,6 +137,10 @@ fun TvSingPage(nav: TvNav) {
     val semitones by c.sing.semitones.collectAsState()
     val s = song
     if (s == null || now == null) { TvStarting { nav.back() }; return }
+    if (s.isAddon) {
+        LaunchedEffect(s.id) { nav.back() }
+        return
+    }
     var engineMissing by remember { mutableStateOf(false) }
     DisposableEffect(Unit) {
         c.sing.setOn(true)

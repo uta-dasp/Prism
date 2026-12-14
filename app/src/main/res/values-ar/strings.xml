@@ -6485,4 +6485,13 @@
     <string name="tv_ambient_keep_player">إبقاء المشغّل ظاهرًا</string>
     <string name="tv_ambient_keep_info">إبقاء المشغّل ظاهرًا: يبقى المشغّل على الشاشة أثناء تشغيل الموسيقى، بدلًا من الشاشة الهادئة أو شاشة توقف التلفزيون.</string>
     <string name="moved">تم نقل «%1$s»</string>
+    <string name="audio_addon">إضافة صوتية</string>
+    <string name="audio_addon_manifest_url">رابط بيان الإضافة</string>
+    <string name="audio_addon_needs_https">أدخل رابط HTTPS عامًا لبيان الإضافة.</string>
+    <string name="audio_addon_test">اختبار الإضافة</string>
+    <string name="audio_addon_connected">تم الاتصال بـ %1$s</string>
+    <string name="audio_addon_unavailable">تعذّر الاتصال بالإضافة الصوتية.</string>
+    <string name="audio_addon_invalid_manifest">هذا الرابط لا يوفّر إضافة صوتية متوافقة.</string>
+    <string name="audio_addon_settings_info">أضف مصدر صوت متوافقًا مع BitChord عبر رابط HTTPS لبيانه. حدّده في البحث لتصفّح محتواه.</string>
+    <string name="audio_addon_requires_bit_chord">تتطلّب هذه الإضافة تطبيق BitChord الرسمي.</string>
 </resources>

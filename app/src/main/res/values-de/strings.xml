@@ -6121,4 +6121,13 @@
     <string name="tv_ambient_keep_player">Player anzeigen lassen</string>
     <string name="tv_ambient_keep_info">Player anzeigen lassen: Während Musik läuft, bleibt der Player auf dem Bildschirm, statt des Ruhebildschirms oder des Bildschirmschoners des Fernsehers.</string>
     <string name="moved">„%1$s“ verschoben</string>
+    <string name="audio_addon">Audio-Erweiterung</string>
+    <string name="audio_addon_manifest_url">Manifest-URL der Erweiterung</string>
+    <string name="audio_addon_needs_https">Gib eine öffentliche HTTPS-URL für das Manifest ein.</string>
+    <string name="audio_addon_test">Erweiterung testen</string>
+    <string name="audio_addon_connected">Mit %1$s verbunden</string>
+    <string name="audio_addon_unavailable">Die Audio-Erweiterung ist nicht erreichbar.</string>
+    <string name="audio_addon_invalid_manifest">Dieser Link stellt keine kompatible Audio-Erweiterung bereit.</string>
+    <string name="audio_addon_settings_info">Füge eine mit BitChord kompatible Audioquelle über ihre HTTPS-Manifest-URL hinzu. Wähle sie in der Suche, um ihren Katalog zu durchsuchen.</string>
+    <string name="audio_addon_requires_bit_chord">Diese Erweiterung benötigt die offizielle BitChord-App.</string>
 </resources>

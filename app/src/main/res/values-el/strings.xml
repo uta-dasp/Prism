@@ -6121,4 +6121,13 @@
     <string name="tv_ambient_keep_player">Διατήρηση οθόνης αναπαραγωγής</string>
     <string name="tv_ambient_keep_info">Διατήρηση οθόνης αναπαραγωγής: όσο παίζει μουσική, μένει η οθόνη αναπαραγωγής, αντί για την ήρεμη οθόνη ή την προφύλαξη οθόνης της τηλεόρασης.</string>
     <string name="moved">Μετακινήθηκε το «%1$s»</string>
+    <string name="audio_addon">Πρόσθετο ήχου</string>
+    <string name="audio_addon_manifest_url">URL δήλωσης του πρόσθετου</string>
+    <string name="audio_addon_needs_https">Εισαγάγετε μια δημόσια διεύθυνση HTTPS για τη δήλωση.</string>
+    <string name="audio_addon_test">Δοκιμή πρόσθετου</string>
+    <string name="audio_addon_connected">Σύνδεση με %1$s</string>
+    <string name="audio_addon_unavailable">Δεν ήταν δυνατή η σύνδεση με το πρόσθετο ήχου.</string>
+    <string name="audio_addon_invalid_manifest">Αυτός ο σύνδεσμος δεν παρέχει συμβατό πρόσθετο ήχου.</string>
+    <string name="audio_addon_settings_info">Προσθέστε μια πηγή ήχου συμβατή με το BitChord με τη διεύθυνση HTTPS της δήλωσής της. Επιλέξτε την στην Αναζήτηση για να δείτε τον κατάλογό της.</string>
+    <string name="audio_addon_requires_bit_chord">Αυτό το πρόσθετο απαιτεί την επίσημη εφαρμογή BitChord.</string>
 </resources>

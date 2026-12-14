@@ -951,6 +951,7 @@ class LyricsRepository(
 
     /** [source]'s lyrics for [song] (saved copy first), with any starred-out words filled in ([uncensor]). */
     suspend fun fetch(song: Song, source: LyricsSource, force: Boolean = false): Lyrics? {
+        if (song.isAddon) return null
         // Fetched again on purpose: "another song's" is worked out afresh for what comes back.
         if (force && isOtherSong(song, source)) wordShifts?.edit()?.remove(shiftKey(song, source))?.apply()
         return fetchRaw(song, source, force)?.let { uncensor(song, it) }?.let { linedUp(song, it) }
@@ -1331,6 +1332,7 @@ class LyricsRepository(
      * The listener's own pick (or user-synced copy) for the song still wins.
      */
     suspend fun download(song: Song): Lyrics? {
+        if (song.isAddon) return null
         chosen(song)?.let { src -> fetch(song, src)?.let { return it } }
         if (chosen(song) == null) readUserLyrics(song)?.let { return it }
         val order = settings().lyricsSources

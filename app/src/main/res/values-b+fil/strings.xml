@@ -6121,4 +6121,13 @@
     <string name="tv_ambient_keep_player">Panatilihin ang player</string>
     <string name="tv_ambient_keep_info">Panatilihin ang player: nananatili sa screen ang player habang may tumutugtog, sa halip na ambient screen o screensaver ng TV.</string>
     <string name="moved">Inilipat ang “%1$s”</string>
+    <string name="audio_addon">Add-on ng audio</string>
+    <string name="audio_addon_manifest_url">URL ng manifest ng add-on</string>
+    <string name="audio_addon_needs_https">Maglagay ng pampublikong HTTPS URL ng manifest.</string>
+    <string name="audio_addon_test">Subukan ang add-on</string>
+    <string name="audio_addon_connected">Nakakonekta sa %1$s</string>
+    <string name="audio_addon_unavailable">Hindi makakonekta sa add-on ng audio.</string>
+    <string name="audio_addon_invalid_manifest">Walang tugmang add-on ng audio sa link na ito.</string>
+    <string name="audio_addon_settings_info">Magdagdag ng audio source na tugma sa BitChord gamit ang HTTPS URL ng manifest nito. Piliin ito sa Paghahanap para makita ang katalogo.</string>
+    <string name="audio_addon_requires_bit_chord">Kailangan ng add-on na ito ang opisyal na BitChord app.</string>
 </resources>

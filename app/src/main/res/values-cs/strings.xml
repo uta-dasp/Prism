@@ -6303,4 +6303,13 @@
     <string name="tv_ambient_keep_player">Nechat přehrávač zobrazený</string>
     <string name="tv_ambient_keep_info">Nechat přehrávač zobrazený: když hraje hudba, na obrazovce zůstává přehrávač místo klidné obrazovky nebo spořiče obrazovky televize.</string>
     <string name="moved">Přesunuto „%1$s“</string>
+    <string name="audio_addon">Zvukový doplněk</string>
+    <string name="audio_addon_manifest_url">URL manifestu doplňku</string>
+    <string name="audio_addon_needs_https">Zadejte veřejnou HTTPS adresu manifestu.</string>
+    <string name="audio_addon_test">Otestovat doplněk</string>
+    <string name="audio_addon_connected">Připojeno k %1$s</string>
+    <string name="audio_addon_unavailable">Ke zvukovému doplňku se nepodařilo připojit.</string>
+    <string name="audio_addon_invalid_manifest">Tento odkaz neposkytuje kompatibilní zvukový doplněk.</string>
+    <string name="audio_addon_settings_info">Přidejte zdroj zvuku kompatibilní s BitChordem přes HTTPS adresu manifestu. Jeho katalog najdete výběrem zdroje ve vyhledávání.</string>
+    <string name="audio_addon_requires_bit_chord">Tento doplněk vyžaduje oficiální aplikaci BitChord.</string>
 </resources>

@@ -6212,4 +6212,13 @@
     <string name="tv_ambient_keep_player">Păstrează playerul pe ecran</string>
     <string name="tv_ambient_keep_info">Păstrează playerul pe ecran: playerul rămâne pe ecran cât cântă muzica, în locul ecranului ambiental sau al economizorului de ecran al televizorului.</string>
     <string name="moved">„%1$s” a fost mutat</string>
+    <string name="audio_addon">Modul audio</string>
+    <string name="audio_addon_manifest_url">URL-ul manifestului modulului</string>
+    <string name="audio_addon_needs_https">Introdu o adresă HTTPS publică pentru manifest.</string>
+    <string name="audio_addon_test">Testează modulul</string>
+    <string name="audio_addon_connected">Conectat la %1$s</string>
+    <string name="audio_addon_unavailable">Modulul audio nu a putut fi contactat.</string>
+    <string name="audio_addon_invalid_manifest">Acest link nu furnizează un modul audio compatibil.</string>
+    <string name="audio_addon_settings_info">Adaugă o sursă audio compatibilă cu BitChord prin URL-ul HTTPS al manifestului. Alege-o în Căutare pentru a răsfoi catalogul.</string>
+    <string name="audio_addon_requires_bit_chord">Acest modul necesită aplicația oficială BitChord.</string>
 </resources>

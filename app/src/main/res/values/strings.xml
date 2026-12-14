@@ -6195,4 +6195,13 @@
     <string name="gb_cover_tap">Tap</string>
     <string name="gb_cover_tap_info">What a single tap on the player\'s cover does. In Cover layout or over a full-screen video, tapping still shows or hides the controls.</string>
     <string name="gb_cover_tap_keywords">tap cover single tap artwork action play pause lyrics queue like full bleed immersive</string>
+    <string name="audio_addon">Audio add-on</string>
+    <string name="audio_addon_manifest_url">Add-on manifest URL</string>
+    <string name="audio_addon_needs_https">Enter a public HTTPS manifest URL.</string>
+    <string name="audio_addon_test">Test add-on</string>
+    <string name="audio_addon_connected">Connected to %1$s</string>
+    <string name="audio_addon_unavailable">Could not reach the audio add-on.</string>
+    <string name="audio_addon_invalid_manifest">This link does not provide a compatible audio add-on.</string>
+    <string name="audio_addon_settings_info">Add a BitChord-compatible audio source with its HTTPS manifest URL. Select it in Search to browse its catalog.</string>
+    <string name="audio_addon_requires_bit_chord">This add-on requires the official BitChord app.</string>
 </resources>

@@ -6212,4 +6212,13 @@
     <string name="tv_ambient_keep_player">Manter o player na tela</string>
     <string name="tv_ambient_keep_info">Manter o player na tela: o player continua na tela enquanto a música toca, no lugar da tela ambiente ou do protetor de tela da TV.</string>
     <string name="moved">“%1$s” movida</string>
+    <string name="audio_addon">Complemento de áudio</string>
+    <string name="audio_addon_manifest_url">URL do manifesto do complemento</string>
+    <string name="audio_addon_needs_https">Insira um URL HTTPS público para o manifesto.</string>
+    <string name="audio_addon_test">Testar complemento</string>
+    <string name="audio_addon_connected">Conectado a %1$s</string>
+    <string name="audio_addon_unavailable">Não foi possível acessar o complemento de áudio.</string>
+    <string name="audio_addon_invalid_manifest">Este link não fornece um complemento de áudio compatível.</string>
+    <string name="audio_addon_settings_info">Adicione uma fonte de áudio compatível com o BitChord usando o URL HTTPS do manifesto. Selecione a fonte na busca para explorar o catálogo.</string>
+    <string name="audio_addon_requires_bit_chord">Este complemento requer o aplicativo oficial do BitChord.</string>
 </resources>

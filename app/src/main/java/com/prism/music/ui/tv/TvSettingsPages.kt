@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -22,6 +23,7 @@ import androidx.compose.ui.platform.LocalContext
 import com.prism.music.AppLanguage
 import com.prism.music.BuildConfig
 import com.prism.music.R
+import com.prism.music.data.addon.BitChordAddon
 import com.prism.music.data.prefs.AudioQuality
 import com.prism.music.tr
 import com.prism.music.ui.theme.LocalContainer
@@ -150,6 +152,15 @@ fun TvSettingsPlace(nav: TvNav) {
     var info by remember { mutableStateOf<TvSetting?>(null) }
     var pickingLight by remember { mutableStateOf(false) }
     var pickingLyricsStyle by remember { mutableStateOf(false) }
+    var editingAddon by rememberSaveable { mutableStateOf<String?>(null) }
+    var addonReturns by remember { mutableIntStateOf(0) }
+    val screen = LocalTvScreen.current
+    val memory = LocalTvFocusMemory.current
+    val closeAddon: () -> Unit = {
+        editingAddon = null
+        memory.opening(screen)
+        addonReturns++
+    }
     val say: (String) -> Unit = { Toast.makeText(context, it, Toast.LENGTH_LONG).show() }
     // For an answer that may come after Settings has closed.
     val app = context.applicationContext
@@ -253,22 +264,57 @@ fun TvSettingsPlace(nav: TvNav) {
             TvSettingRow(TvSetting(tr(R.string.tv_version, BuildConfig.VERSION_NAME)), TvSettingAction.Run {}),
             TvSettingRow(TvSetting(tr(R.string.check_for_updates)), TvSettingAction.Run { scope.launch { say(runCatching { c.updates.checkNow()?.let { tr(R.string.tv_update_ready, it) } ?: tr(R.string.you_re_up_to_date) }.getOrElse { it.message ?: tr(R.string.you_re_up_to_date) }) } }),
         ),
+        TvSettingGroup(tr(R.string.sources), PrismIcons.Song, emptyList()) to buildList {
+            add(TvSettingRow(
+                TvSetting(tr(R.string.audio_addon), value = tr(R.string.add), info = tr(R.string.audio_addon_settings_info)),
+                TvSettingAction.Run { editingAddon = "" },
+            ))
+            settings.audioAddonManifests.forEach { manifest ->
+                add(TvSettingRow(
+                    TvSetting(audioAddonLabel(manifest), value = tr(R.string.edit)),
+                    TvSettingAction.Run { editingAddon = manifest },
+                ))
+            }
+        },
     )
     val rows = groups.getOrNull(group)?.second.orEmpty()
     Box(Modifier.fillMaxSize()) {
-        TvSettingsScreen(
-            groups.map { (g, r) -> g.copy(settings = r.map { it.setting }) },
-            group, { group = it },
-            onSetting = { i ->
-                when (val a = rows.getOrNull(i)?.action) {
-                    is TvSettingAction.Flip -> a.set(!a.now)
-                    is TvSettingAction.Choose -> choosing = rows[i].setting.title to a.options
-                    is TvSettingAction.Run -> a.run()
-                    null -> Unit
-                }
-            },
-            onInfo = { i -> info = rows.getOrNull(i)?.setting },
-        )
+        key(addonReturns) {
+            TvSettingsScreen(
+                groups.map { (g, r) -> g.copy(settings = r.map { it.setting }) },
+                group, { group = it },
+                onSetting = { i ->
+                    when (val a = rows.getOrNull(i)?.action) {
+                        is TvSettingAction.Flip -> a.set(!a.now)
+                        is TvSettingAction.Choose -> choosing = rows[i].setting.title to a.options
+                        is TvSettingAction.Run -> a.run()
+                        null -> Unit
+                    }
+                },
+                onInfo = { i -> info = rows.getOrNull(i)?.setting },
+            )
+        }
+        editingAddon?.let { current ->
+            BackHandler { closeAddon() }
+            TvPanelBox("$screen/audio-addon") {
+                TvAudioAddonPanel(
+                    configured = current,
+                    inspect = { input ->
+                        val canonical = BitChordAddon.manifestUrl(input)
+                        canonical to c.audioAddon.inspect(canonical).name
+                    },
+                    onSave = { value ->
+                        c.settings.setAudioAddonManifest(value, replacing = current.takeIf { it.isNotEmpty() })
+                        closeAddon()
+                    },
+                    onRemove = {
+                        c.settings.setAudioAddonManifest("", replacing = current)
+                        closeAddon()
+                    },
+                    onClose = closeAddon,
+                )
+            }
+        }
         choosing?.let { (title, options) ->
             BackHandler { choosing = null }
             TvPanelBox(LocalTvScreen.current + "/choice") {

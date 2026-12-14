@@ -6212,4 +6212,13 @@
     <string name="tv_ambient_keep_player">Tieni il player a schermo</string>
     <string name="tv_ambient_keep_info">Tieni il player a schermo: il player resta visibile mentre suona la musica, al posto dello schermo ambiente o del salvaschermo della TV.</string>
     <string name="moved">“%1$s” spostato</string>
+    <string name="audio_addon">Componente audio</string>
+    <string name="audio_addon_manifest_url">URL del manifesto del componente</string>
+    <string name="audio_addon_needs_https">Inserisci un URL HTTPS pubblico per il manifesto.</string>
+    <string name="audio_addon_test">Verifica componente</string>
+    <string name="audio_addon_connected">Connesso a %1$s</string>
+    <string name="audio_addon_unavailable">Impossibile raggiungere il componente audio.</string>
+    <string name="audio_addon_invalid_manifest">Questo link non fornisce un componente audio compatibile.</string>
+    <string name="audio_addon_settings_info">Aggiungi una sorgente audio compatibile con BitChord tramite l’URL HTTPS del suo manifesto. Selezionala in Cerca per sfogliare il catalogo.</string>
+    <string name="audio_addon_requires_bit_chord">Questo componente richiede l’app ufficiale di BitChord.</string>
 </resources>

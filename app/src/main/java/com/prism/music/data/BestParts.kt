@@ -50,7 +50,7 @@ class BestParts(private val c: AppContainer) {
     private val memory = ConcurrentHashMap<String, Heatmap>()
     private val none = ConcurrentHashMap.newKeySet<String>()
 
-    private fun hasHeat(song: Song) = !song.isLocal && !song.isLive && !song.isEpisode
+    private fun hasHeat(song: Song) = !song.isLocal && !song.isLive && !song.isEpisode && !song.isAddon
 
     /** The heat curve for [videoId], from memory, the database, or (with [fetch]) youtube.com. */
     suspend fun heatmap(videoId: String, fetch: Boolean = true): Heatmap? = withContext(Dispatchers.IO) {

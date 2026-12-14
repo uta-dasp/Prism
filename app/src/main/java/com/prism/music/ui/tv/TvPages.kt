@@ -262,6 +262,7 @@ fun TvPlayerPage(nav: TvNav) {
     val screen = LocalTvScreen.current
     val memory = LocalTvFocusMemory.current
     val close: () -> Unit = { panel = Panel.NONE; memory.opening(screen); returns++ }
+    LaunchedEffect(now.isAddon, panel) { if (now.isAddon && panel == Panel.MORE) close() }
     Box(Modifier.fillMaxSize()) {
         androidx.compose.runtime.key(returns) {
             TvNowPlayingScreen(
@@ -284,7 +285,7 @@ fun TvPlayerPage(nav: TvNav) {
         when (panel) {
             Panel.NONE -> Unit
             Panel.QUEUE -> TvPanel("queue", close) { TvQueuePlace() }
-            Panel.MORE -> TvPanel("more", close) { TvActionPanel(song?.title ?: "", songActions(c, nav, song, singReady, close)) }
+            Panel.MORE -> if (!now.isAddon) TvPanel("more", close) { TvActionPanel(song?.title ?: "", songActions(c, nav, song, singReady, close)) }
         }
     }
 }
@@ -339,6 +340,7 @@ fun TvLyricsPage(nav: TvNav) = TvSongLyrics({ nav.back() })
  * check. [close] puts the panel away first.
  */
 internal fun songActions(c: AppContainer, nav: TvNav, s: com.prism.music.data.model.Song?, singReady: Boolean, close: () -> Unit): List<TvAction> = buildList {
+    if (s?.isAddon == true) return@buildList
     s?.album?.id?.let { id -> add(TvAction(tr(R.string.go_to_album), com.prism.music.ui.theme.PrismIcons.Album) { close(); nav.go(TvRoute.Collection(AlbumItem(id, s.album.title, s.primaryArtist, s.thumbnail))) }) }
     s?.artists?.filter { it.id != null }?.forEach { a -> add(TvAction(a.name, com.prism.music.ui.theme.PrismIcons.Person) { close(); nav.go(TvRoute.Artist(a.id!!)) }) }
     // Sing, once this TV passed its speed check (Settings → Sing).

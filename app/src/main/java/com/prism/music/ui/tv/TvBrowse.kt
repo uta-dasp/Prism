@@ -46,6 +46,7 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -84,6 +85,18 @@ fun TvShelfRow(shelf: TvShelf, onItem: (Int) -> Unit, tag: String, modifier: Mod
     }
 }
 
+/** The source switch and, while an add-on is selected, its loading, error or empty message. */
+data class TvSearchAddonSource(
+    val label: String,
+    val selected: Boolean,
+    val focus: FocusRequester,
+    val onOpen: () -> Unit,
+    val status: String? = null,
+    val onRetry: (() -> Unit)? = null,
+    val restoreSongId: String? = null,
+    val onRestoreFinished: () -> Unit = {},
+)
+
 /**
  * Search (TV): the search line (OK opens the TV's keyboard, typing shows suggestions as you go) and the microphone
  * (the remote's own voice button works anywhere too). With nothing typed: recent searches. With results: the top
@@ -108,10 +121,14 @@ fun TvSearchScreen(
     onStopTyping: () -> Unit = {},
     /** Counts searches sent: after each, focus goes to the first result once there is one (not left on the box). */
     submitted: Int = 0,
+    addonSource: TvSearchAddonSource? = null,
 ) {
     val scheme = MaterialTheme.colorScheme
     val nav = LocalTvNavFocus.current
+    val field = remember { FocusRequester() }
     val firstResult = remember { FocusRequester() }
+    val restoredResult = remember { FocusRequester() }
+    val list = rememberLazyListState()
     var focusedFor by remember { mutableIntStateOf(0) }
     val hasResults = top != null || songs.isNotEmpty()
     // The search line takes focus back as the keyboard goes (its entry, asked again for a moment until it has it): the
@@ -128,8 +145,26 @@ fun TvSearchScreen(
             kotlinx.coroutines.delay(50)
         }
     }
+    val restoreId = addonSource?.takeIf { it.selected }?.restoreSongId
+    val restoreIndex = if (restoreId == null) -1 else songs.indexOfFirst { it.id == restoreId }
+    androidx.compose.runtime.LaunchedEffect(restoreId, restoreIndex) {
+        if (restoreIndex < 0) return@LaunchedEffect
+        // The header and the Songs heading precede the add-on's results.
+        list.scrollToItem(restoreIndex + 2)
+        repeat(20) {
+            if (runCatching { restoredResult.requestFocus() }.getOrDefault(false)) {
+                addonSource?.onRestoreFinished?.invoke()
+                return@LaunchedEffect
+            }
+            kotlinx.coroutines.delay(50)
+        }
+    }
     LazyColumn(
-        modifier.fillMaxSize().testTag(TAG_SEARCH),
+        modifier.fillMaxSize().testTag(TAG_SEARCH).onPreviewKeyEvent {
+            if (restoreId != null && it.type == KeyEventType.KeyDown) addonSource?.onRestoreFinished?.invoke()
+            false
+        },
+        state = list,
         contentPadding = PaddingValues(top = 30.dp, bottom = 48.dp),
         verticalArrangement = Arrangement.spacedBy(22.dp),
     ) {
@@ -141,7 +176,8 @@ fun TvSearchScreen(
                     if (typing) TvSearchInput(query, onQueryChange, onSubmit, onStopTyping, Modifier.weight(1f))
                     else Surface(
                         onClick = onType,
-                        modifier = Modifier.weight(1f).height(58.dp).onFocusChanged { lineFocused = it.isFocused }
+                        modifier = Modifier.weight(1f).height(58.dp).focusRequester(field)
+                            .onFocusChanged { lineFocused = it.isFocused }
                             .focusProperties { if (nav != null) start = nav }
                             .tvItem("$TAG_SEARCH/field", entry = true),
                         shape = ClickableSurfaceDefaults.shape(SEARCH_FIELD_SHAPE),
@@ -156,10 +192,11 @@ fun TvSearchScreen(
                         }
                     }
                     TvIconButton(PrismIcons.Mic, tr(R.string.tv_voice_search), onVoice, Modifier.tvItem("$TAG_SEARCH/voice"))
+                    if (addonSource != null) TvSearchSourceButton(addonSource)
                 }
             }
         }
-        if (query.isEmpty()) {
+        if (query.isBlank()) {
             // How to search with a remote: the line, or the microphone beside it.
             item {
                 Column(
@@ -178,6 +215,37 @@ fun TvSearchScreen(
                         itemsIndexed(recent) { i, r -> TvButton(r, { onRecent(r) }, Modifier.tvItem("$TAG_SEARCH/recent/$i"), icon = PrismIcons.History) }
                     }
                 }
+            }
+        } else if (addonSource?.selected == true) {
+            if (addonSource.status != null) item {
+                Column(Modifier.fillMaxWidth().padding(horizontal = 48.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(
+                        addonSource.status, Modifier.testTag("$TAG_SEARCH/addon_status"),
+                        style = MaterialTheme.typography.bodyLarge, color = scheme.onSurfaceVariant,
+                    )
+                    val retry = addonSource.onRetry
+                    if (retry != null) TvButton(
+                        tr(R.string.try_again),
+                        {
+                            // The retry button goes away during the request. Keep a visible control focused.
+                            runCatching { field.requestFocus() }
+                            retry()
+                        },
+                        Modifier.tvItem("$TAG_SEARCH/addon_retry"),
+                    )
+                }
+            }
+            if (songs.isNotEmpty()) item {
+                TvRowTitle(tr(R.string.songs), Modifier.padding(horizontal = 48.dp))
+            }
+            itemsIndexed(songs, key = { _, song -> song.id }) { i, song ->
+                var focus = if (i == 0) Modifier.focusRequester(firstResult) else Modifier
+                if (i == restoreIndex) focus = focus.focusRequester(restoredResult)
+                TvSongRow(
+                    song.title, song.artist, song.length, { onSong(song) },
+                    focus.fillMaxWidth().padding(horizontal = 48.dp).tvItem("$TAG_SEARCH/song/$i"),
+                    art = song.art,
+                )
             }
         } else {
             item {
@@ -198,6 +266,35 @@ fun TvSearchScreen(
                 }
             }
             itemsIndexed(shelves) { r, shelf -> TvShelfRow(shelf, { i -> onItem(shelf.items[i]) }, "$TAG_SEARCH/row$r") }
+        }
+    }
+}
+
+@Composable
+private fun TvSearchSourceButton(source: TvSearchAddonSource) {
+    val scheme = MaterialTheme.colorScheme
+    val shape = TvShapes.card
+    Surface(
+        onClick = source.onOpen,
+        modifier = Modifier.widthIn(max = 200.dp).height(50.dp).focusRequester(source.focus)
+            .tvItem("$TAG_SEARCH/source"),
+        shape = ClickableSurfaceDefaults.shape(shape),
+        colors = ClickableSurfaceDefaults.colors(
+            containerColor = if (source.selected) scheme.primaryContainer else scheme.surfaceVariant,
+            contentColor = if (source.selected) scheme.onPrimaryContainer else scheme.onSurface,
+            focusedContainerColor = scheme.onSurface,
+            focusedContentColor = scheme.surface,
+        ),
+        border = ClickableSurfaceDefaults.border(focusedBorder = tvFocusBorder(shape, TV_RING_THIN)),
+        scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
+    ) {
+        Row(
+            Modifier.padding(horizontal = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(source.label, Modifier.weight(1f, fill = false), style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Icon(PrismIcons.ChevronDown, tr(R.string.source), Modifier.size(18.dp))
         }
     }
 }

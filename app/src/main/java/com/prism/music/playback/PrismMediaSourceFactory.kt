@@ -9,12 +9,14 @@ import androidx.media3.exoplayer.hls.HlsMediaSource
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DataSource
 import androidx.media3.exoplayer.drm.DrmSessionManagerProvider
+import androidx.media3.exoplayer.source.FilteringMediaSource
 import androidx.media3.exoplayer.source.MediaSource
 import androidx.media3.exoplayer.source.MergingMediaSource
 import androidx.media3.exoplayer.source.ProgressiveMediaSource
 import androidx.media3.exoplayer.upstream.DefaultLoadErrorHandlingPolicy
 import androidx.media3.exoplayer.upstream.LoadErrorHandlingPolicy
 import androidx.media3.extractor.DefaultExtractorsFactory
+import com.prism.music.data.model.AddonTrackId
 
 /**
  * Builds audio-only sources normally, and an audio+video merged source when a
@@ -63,6 +65,11 @@ class PrismMediaSourceFactory(
     }
 
     private fun buildMediaSource(mediaItem: MediaItem): MediaSource {
+        if (AddonTrackId.hasPrefix(mediaItem.mediaId)) {
+            val uri = Uri.Builder().scheme("prism").authority("audio").appendPath(mediaItem.mediaId).build()
+            val item = mediaItem.buildUpon().setUri(uri).setCustomCacheKey(null).build()
+            return FilteringMediaSource(audio.createMediaSource(item), C.TRACK_TYPE_AUDIO)
+        }
         if (live != null && mediaItem.localConfiguration?.uri?.authority == "live") {
             return live.createMediaSource(mediaItem.buildUpon().setMimeType(MimeTypes.APPLICATION_M3U8).setCustomCacheKey(null).build())
         }

@@ -6030,4 +6030,13 @@
     <string name="tv_ambient_keep_player">플레이어 계속 표시</string>
     <string name="tv_ambient_keep_info">플레이어 계속 표시: 음악이 재생되는 동안 앰비언트 화면이나 TV 화면 보호기 대신 플레이어가 화면에 계속 표시됩니다.</string>
     <string name="moved">“%1$s” 이동됨</string>
+    <string name="audio_addon">오디오 애드온</string>
+    <string name="audio_addon_manifest_url">애드온 매니페스트 URL</string>
+    <string name="audio_addon_needs_https">공개 HTTPS 매니페스트 URL을 입력하세요.</string>
+    <string name="audio_addon_test">애드온 테스트</string>
+    <string name="audio_addon_connected">%1$s에 연결됨</string>
+    <string name="audio_addon_unavailable">오디오 애드온에 연결할 수 없습니다.</string>
+    <string name="audio_addon_invalid_manifest">이 링크는 호환되는 오디오 애드온을 제공하지 않습니다.</string>
+    <string name="audio_addon_settings_info">HTTPS 매니페스트 URL로 BitChord 호환 오디오 소스를 추가하세요. 검색에서 선택하면 카탈로그를 찾아볼 수 있습니다.</string>
+    <string name="audio_addon_requires_bit_chord">이 애드온에는 공식 BitChord 앱이 필요합니다.</string>
 </resources>

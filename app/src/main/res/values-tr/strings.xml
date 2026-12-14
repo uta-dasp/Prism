@@ -6121,4 +6121,13 @@
     <string name="tv_ambient_keep_player">Oynatıcı ekranda kalsın</string>
     <string name="tv_ambient_keep_info">Oynatıcı ekranda kalsın: müzik çalarken ortam ekranı veya TV\'nin ekran koruyucusu yerine oynatıcı ekranda kalır.</string>
     <string name="moved">“%1$s” taşındı</string>
+    <string name="audio_addon">Ses eklentisi</string>
+    <string name="audio_addon_manifest_url">Eklenti manifestosu URL’si</string>
+    <string name="audio_addon_needs_https">Herkese açık bir HTTPS manifesto URL’si girin.</string>
+    <string name="audio_addon_test">Eklentiyi test et</string>
+    <string name="audio_addon_connected">%1$s bağlantısı kuruldu</string>
+    <string name="audio_addon_unavailable">Ses eklentisine ulaşılamadı.</string>
+    <string name="audio_addon_invalid_manifest">Bu bağlantı uyumlu bir ses eklentisi sunmuyor.</string>
+    <string name="audio_addon_settings_info">HTTPS manifesto URL’si ile BitChord uyumlu bir ses kaynağı ekleyin. Kataloğa göz atmak için Arama’da kaynağı seçin.</string>
+    <string name="audio_addon_requires_bit_chord">Bu eklenti, resmi BitChord uygulamasını gerektirir.</string>
 </resources>

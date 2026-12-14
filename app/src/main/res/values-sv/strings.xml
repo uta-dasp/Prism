@@ -6121,4 +6121,13 @@
     <string name="tv_ambient_keep_player">Behåll spelaren på skärmen</string>
     <string name="tv_ambient_keep_info">Behåll spelaren på skärmen: spelaren ligger kvar medan musik spelas, i stället för vilskärmen eller tv:ns skärmsläckare.</string>
     <string name="moved">Flyttade “%1$s”</string>
+    <string name="audio_addon">Ljudtillägg</string>
+    <string name="audio_addon_manifest_url">URL till tilläggets manifest</string>
+    <string name="audio_addon_needs_https">Ange en offentlig HTTPS-URL till manifestet.</string>
+    <string name="audio_addon_test">Testa tillägg</string>
+    <string name="audio_addon_connected">Ansluten till %1$s</string>
+    <string name="audio_addon_unavailable">Det gick inte att nå ljudtillägget.</string>
+    <string name="audio_addon_invalid_manifest">Länken ger inget kompatibelt ljudtillägg.</string>
+    <string name="audio_addon_settings_info">Lägg till en BitChord-kompatibel ljudkälla med dess HTTPS-URL till manifestet. Välj den i Sök för att bläddra i katalogen.</string>
+    <string name="audio_addon_requires_bit_chord">Det här tillägget kräver den officiella BitChord-appen.</string>
 </resources>

@@ -10,6 +10,7 @@ import com.prism.music.data.innertube.arr
 import com.prism.music.data.innertube.describePlayerAnswer
 import com.prism.music.data.innertube.obj
 import com.prism.music.data.innertube.str
+import com.prism.music.data.model.AddonTrackId
 import com.prism.music.data.prefs.AudioQuality
 import kotlinx.serialization.json.JsonObject
 import com.prism.music.data.prefs.SettingsRepository
@@ -863,9 +864,10 @@ class StreamResolver(
      * the sound beside a music video's picture: asked as a song is ([load]), but a music video's lookup for #558.
      */
     private fun formats(videoId: String, forVideo: Boolean = false, videoLeg: Boolean = false, afresh: Boolean = false): Formats {
-        // An episode from a feed is no YouTube video, and its id never goes there (everything asked of YouTube comes
-        // through here). It plays through AppContainer's own route; a prefetch or a scan asking for it just gets nothing.
-        if (videoId.startsWith(com.prism.music.data.model.Song.RSS_PREFIX)) throw StreamException(tr(R.string.no_playable_audio_stream_was_found))
+        // Feed episodes and add-on tracks have their own audio routes.
+        if (videoId.startsWith(com.prism.music.data.model.Song.RSS_PREFIX) || AddonTrackId.hasPrefix(videoId)) {
+            throw StreamException(tr(R.string.no_playable_audio_stream_was_found))
+        }
         val video = forVideo || videoLeg
         cache[videoId]?.let { if (System.currentTimeMillis() < it.expiresAtMs) return it.takenBy(videoId, video) }
         refusedSongs.reasonFor(videoId, account())?.let { throw StreamException(it) }

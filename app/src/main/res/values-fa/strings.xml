@@ -6121,4 +6121,13 @@
     <string name="tv_ambient_keep_player">پخش‌کننده روی صفحه بماند</string>
     <string name="tv_ambient_keep_info">پخش‌کننده روی صفحه بماند: وقتی موسیقی پخش می‌شود، پخش‌کننده روی صفحه می‌ماند، به‌جای صفحهٔ آرام یا محافظ صفحهٔ تلویزیون.</string>
     <string name="moved">«%1$s» جابه‌جا شد</string>
+    <string name="audio_addon">افزونهٔ صوتی</string>
+    <string name="audio_addon_manifest_url">نشانی مانیفست افزونه</string>
+    <string name="audio_addon_needs_https">نشانی عمومی HTTPS مانیفست را وارد کنید.</string>
+    <string name="audio_addon_test">آزمایش افزونه</string>
+    <string name="audio_addon_connected">به %1$s متصل شد</string>
+    <string name="audio_addon_unavailable">اتصال به افزونهٔ صوتی ممکن نشد.</string>
+    <string name="audio_addon_invalid_manifest">این پیوند افزونهٔ صوتی سازگاری ارائه نمی‌دهد.</string>
+    <string name="audio_addon_settings_info">یک منبع صوتی سازگار با BitChord را با نشانی HTTPS مانیفست آن اضافه کنید. برای مرور فهرست، آن را در جستجو انتخاب کنید.</string>
+    <string name="audio_addon_requires_bit_chord">این افزونه به برنامهٔ رسمی BitChord نیاز دارد.</string>
 </resources>

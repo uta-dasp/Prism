@@ -176,6 +176,7 @@ class LibraryRepository(private val c: AppContainer) {
     fun isDisliked(id: String) = id in dislikedIds.value
 
     fun setDisliked(song: Song, disliked: Boolean) {
+        if (song.isAddon) return
         val next = if (disliked) dislikedIds.value + song.id else dislikedIds.value - song.id
         dislikedIds.value = next
         dislikePrefs.edit().putStringSet("ids", next).apply()
@@ -195,7 +196,7 @@ class LibraryRepository(private val c: AppContainer) {
 
     fun setLiked(song: Song, liked: Boolean) {
         // An episode from a feed: nothing Liked songs, the account or a Replay list could do anything with.
-        if (song.isRss) return
+        if (song.isRss || song.isAddon) return
         c.scope.launch(Dispatchers.IO) { likeNow(song, liked) }
     }
 
@@ -204,7 +205,7 @@ class LibraryRepository(private val c: AppContainer) {
      * picked was hundreds of calls to YouTube Music side by side).
      */
     fun setLiked(many: List<Song>, liked: Boolean) {
-        val likable = many.filter { !it.isRss }
+        val likable = many.filter { !it.isRss && !it.isAddon }
         if (likable.isEmpty()) return
         c.scope.launch(Dispatchers.IO) { likable.forEach { runCatching { likeNow(it, liked) } } }
     }
@@ -242,7 +243,7 @@ class LibraryRepository(private val c: AppContainer) {
 
     suspend fun recordPlayed(song: Song) {
         // The song list doesn't keep what makes one an episode: a feed's would come back as a song, with no way to play.
-        if (song.isRss) return
+        if (song.isRss || song.isAddon) return
         val existing = songs.get(song.id)
         songs.upsert(song.toEntity(existing).copy(lastPlayed = System.currentTimeMillis()))
     }

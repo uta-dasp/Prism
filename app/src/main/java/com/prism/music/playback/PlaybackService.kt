@@ -46,6 +46,7 @@ import com.prism.music.container
 import com.prism.music.data.db.PlayEventEntity
 import com.prism.music.data.db.toEntity
 import com.prism.music.data.innertube.InnerTube
+import com.prism.music.data.model.AddonTrackId
 import com.prism.music.data.model.Song
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -486,7 +487,9 @@ open class PlaybackService : MediaLibraryService(), Player.Listener {
         scope.launch {
             c.network.changes.drop(1).collect {
                 val next = player.nextMediaItemIndex.takeIf { it != C.INDEX_UNSET }?.let { player.getMediaItemAt(it).mediaId }
-                val ids = failedHere.take(listOf(next)).filterNot { it.startsWith(Song.LOCAL_PREFIX) || it.startsWith(Song.RSS_PREFIX) }
+                val ids = failedHere.take(listOf(next)).filterNot {
+                    it.startsWith(Song.LOCAL_PREFIX) || it.startsWith(Song.RSS_PREFIX) || AddonTrackId.hasPrefix(it)
+                }
                 ids.forEach { c.streams.invalidate(it) }
                 c.streams.anotherNetwork()
                 AudioDiagnostics.log("network", "another network: ${ids.size} songs' streams asked for afresh (${ids.take(5).joinToString()})")
@@ -1434,7 +1437,8 @@ open class PlaybackService : MediaLibraryService(), Player.Listener {
         // add-on's file is set aside and the song's stream plays; a file of your own says so and stays put rather than
         // being skipped.
         val format = (error as? androidx.media3.exoplayer.ExoPlaybackException)?.takeIf { it.type == androidx.media3.exoplayer.ExoPlaybackException.TYPE_RENDERER }?.rendererFormat
-        if (format?.sampleMimeType?.contains("alac", true) == true) {
+        val addon = AddonTrackId.hasPrefix(id)
+        if (!addon && format?.sampleMimeType?.contains("alac", true) == true) {
             val idx = player.currentMediaItemIndex
             // I85 (#657): the phone's decoder failed on it (a vivo's starts, then throws on the first frame). Prism's
             // own decoder takes ALAC from now on and the song plays on from where it stopped, once per song: a file
@@ -1528,7 +1532,7 @@ open class PlaybackService : MediaLibraryService(), Player.Listener {
         val unreadable = generateSequence(error as Throwable) { it.cause }.any {
             it is androidx.media3.common.ParserException || it is androidx.media3.exoplayer.upstream.Loader.UnexpectedLoaderException
         }
-        if (unreadable && retries["file:$id"] == null && c.downloads.redownload(id)) {
+        if (!addon && unreadable && retries["file:$id"] == null && c.downloads.redownload(id)) {
             retries["file:$id"] = 1
             AudioDiagnostics.log("song", "$id: its download can't be read (${(error.cause ?: error).message?.take(80)}); downloading it again and streaming it now")
             val pos = player.currentPosition
@@ -1545,7 +1549,7 @@ open class PlaybackService : MediaLibraryService(), Player.Listener {
         // A streamed song whose bytes can't be read (Reddit, 1.7.7: "Element 134 must be in a TrackEntry", one song every
         // time): its cached part came from another format than today's stream, and the two were joined. Its cached bytes
         // go and it's asked for afresh, once.
-        if (unreadable && retries["cache:$id"] == null && !id.startsWith(Song.LOCAL_PREFIX)) {
+        if (!addon && unreadable && retries["cache:$id"] == null && !id.startsWith(Song.LOCAL_PREFIX)) {
             retries["cache:$id"] = 1
             AudioDiagnostics.log("song", "$id: its cached part can't be read (${(error.cause ?: error).message?.take(80)}); playing it afresh")
             val pos = player.currentPosition
@@ -1589,7 +1593,7 @@ open class PlaybackService : MediaLibraryService(), Player.Listener {
                     netJob = scope.launch {
                         delay(step.afterMs)
                         // The last try asks for the stream afresh too: its link may have gone stale while the connection was down.
-                        if (step.last) { c.streams.invalidate(id); AudioDiagnostics.session.reResolve() }
+                        if (step.last && !addon) { c.streams.invalidate(id); AudioDiagnostics.session.reResolve() }
                         playOnFrom(index, id, step.positionMs)
                     }
                 }
@@ -1610,11 +1614,15 @@ open class PlaybackService : MediaLibraryService(), Player.Listener {
             }
             return
         }
-        if (attempts < 3 && (httpCode == 403 || httpCode == 410 || error.errorCode == PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS)) {
+        val retryHttp = if (addon) httpCode == 403 || httpCode == 410
+            else httpCode == 403 || httpCode == 410 || error.errorCode == PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS
+        if (retryHttp && attempts < (if (addon) 1 else 3)) {
             retries[id] = attempts + 1
             // #514: a 5xx after the stream's own quick retries: looked up again another way first (and played on from here).
-            c.streams.invalidate(id, refused = httpCode == 403, unavailable = com.prism.music.data.stream.serverBusy(httpCode))
-            AudioDiagnostics.session.reResolve()
+            if (!addon) {
+                c.streams.invalidate(id, refused = httpCode == 403, unavailable = com.prism.music.data.stream.serverBusy(httpCode))
+                AudioDiagnostics.session.reResolve()
+            }
             val pos = player.currentPosition
             player.prepare()
             player.seekTo(pos)
@@ -1626,7 +1634,7 @@ open class PlaybackService : MediaLibraryService(), Player.Listener {
         val song = player.currentMediaItem?.toSong()
         // Reddit R2: also a song whose stream YouTube keeps refusing ("BUZZ" skipped while its video played), since the
         // video has to be the song's length (below), so it's the same recording.
-        if (song != null && !song.isVideo && !song.isLocal && !song.isLive && !song.isEpisode && !c.soundFrom.containsKey(id) && wontPlayHere(error, refused = httpCode == 403)) {
+        if (!addon && song != null && !song.isVideo && !song.isLocal && !song.isLive && !song.isEpisode && !c.soundFrom.containsKey(id) && wontPlayHere(error, refused = httpCode == 403)) {
             val idx = player.currentMediaItemIndex
             scope.launch {
                 val video = videoIdFor(song).id?.takeIf { it != id }
@@ -1810,7 +1818,7 @@ open class PlaybackService : MediaLibraryService(), Player.Listener {
         if (!s.mix.on && !s.normalize && !wave && s.behavior.radioTune.energy == 0f) return
         val network = s.mix.tempoOnCellular || getSystemService(android.net.ConnectivityManager::class.java)?.isActiveNetworkMetered == false
         val playing = player.currentMediaItem?.mediaId
-        val all = items.mapNotNull { it?.toSong() }.filter { !it.isLive && !it.isEpisode }.distinctBy { it.id }
+        val all = items.mapNotNull { it?.toSong() }.filter { !it.isLive && !it.isEpisode && !it.isAddon }.distinctBy { it.id }
         val worth = MixTempo.worthScanning(all.map { it.id }, playing, c.visible.value, s.mix.on || wave, QUEUE_AHEAD)
         val songs = all.filter { it.id in worth }
         if (songs.isEmpty()) return
@@ -1847,8 +1855,8 @@ open class PlaybackService : MediaLibraryService(), Player.Listener {
         // Remembered loudness applies straight away (and offline); the network refreshes it.
         songLoudness = c.loudness.getFloat(song.id, Float.NaN).takeIf { !it.isNaN() }
         applyNormalization()
-        // A file on the phone (or an episode from its own feed) has nothing on YouTube to fetch or report.
-        if (song.isLocal || song.isRss) return
+        // Only YouTube tracks have YouTube metadata and account playback history.
+        if (song.isLocal || song.isRss || song.isAddon) return
         extrasJob = scope.launch {
             val asked = runCatching { withContext(Dispatchers.IO) { c.ytm.playerExtras(song.id, c.streams.signatureTimestamp()) } }
             val ex = asked.getOrNull()
@@ -1893,12 +1901,12 @@ open class PlaybackService : MediaLibraryService(), Player.Listener {
         // A song's radio (Quick picks, "Radio" in a song's menu) keeps going whether or not Autoplay is on: that's what it is.
         val radio = src.isSongRadio
         if ((!c.settings.current.autoplay && !radio) || player.mediaItemCount == 0 || c.queue.followingHost || c.queue.filling) return
-        // No music radio after a podcast episode.
-        if (player.currentMediaItem?.toSong()?.isEpisode == true) return
+        if (player.currentMediaItem?.toSong()?.let { it.isEpisode || it.isAddon } == true) return
         if (src.kind != QueueKind.SINGLE && !radio && player.repeatMode != Player.REPEAT_MODE_OFF) return
         if (player.mediaItemCount - player.currentMediaItemIndex > 3 || c.queue.autoplayLoading) return
         // A radio that ran dry may have moved on to another song's radio (No repeats this session).
         val seed = c.queue.reseededFor(src) ?: src.seedId ?: player.getMediaItemAt(player.mediaItemCount - 1).mediaId.takeIf { it.isNotBlank() } ?: return
+        if (AddonTrackId.hasPrefix(seed)) return
         val behavior = c.settings.current.behavior
         val noRepeats = behavior.autoplayNoRepeats
         val tune = behavior.radioTune
@@ -2028,8 +2036,7 @@ open class PlaybackService : MediaLibraryService(), Player.Listener {
      * couldn't be reached (worth trying again); otherwise there simply isn't one.
      */
     suspend fun videoIdFor(song: Song): VideoLookup {
-        // An episode from a feed is only sound.
-        if (song.isRss) return VideoLookup(null)
+        if (song.isRss || song.isAddon) return VideoLookup(null)
         // An episode is a YouTube video already: its video is itself.
         if (song.isVideo || song.isEpisode) return VideoLookup(song.id)
         // A file on the phone has no music video, and neither has the listener's own upload (#101: the lookup found the
@@ -2127,7 +2134,7 @@ open class PlaybackService : MediaLibraryService(), Player.Listener {
                 for (id in ids) withContext(Dispatchers.IO) { c.warmUp(id, whole = true, cellular = c.settings.current.preloadCellular) }
             }
         }
-        if (next.startsWith(Song.LOCAL_PREFIX) || next.startsWith(Song.RSS_PREFIX)) return
+        if (next.startsWith(Song.LOCAL_PREFIX) || next.startsWith(Song.RSS_PREFIX) || AddonTrackId.hasPrefix(next)) return
         // Its "Most replayed" curve (for the best part), ready before it plays, and the one after's (a double skip).
         val coming = listOfNotNull(player.getMediaItemAt(i).toSong(), upcoming(2).getOrNull(1)?.toSong())
         scope.launch { coming.forEach { s -> c.bestParts.prefetch(s) } }
@@ -2135,7 +2142,10 @@ open class PlaybackService : MediaLibraryService(), Player.Listener {
         // The song after it is resolved too (no audio fetched): skipping twice used to land on one that wasn't, which
         // took ~2 s to start. Each song is resolved once either way, only earlier.
         val afterNext = upcoming(2).getOrNull(1)?.mediaId
-            ?.takeIf { it.isNotBlank() && !it.startsWith(Song.LOCAL_PREFIX) && !it.startsWith(Song.RSS_PREFIX) && !c.downloads.isDownloaded(it) }
+            ?.takeIf {
+                it.isNotBlank() && !it.startsWith(Song.LOCAL_PREFIX) && !it.startsWith(Song.RSS_PREFIX) &&
+                    !AddonTrackId.hasPrefix(it) && !c.downloads.isDownloaded(it)
+            }
         scope.launch(Dispatchers.IO) {
             c.warmUp(next, cellular = c.settings.current.preloadCellular)
             afterNext?.let { c.streams.prefetch(it) }
@@ -2409,7 +2419,7 @@ open class PlaybackService : MediaLibraryService(), Player.Listener {
      * album link, "From the album" and the history row then have it. Same address, so it plays on untouched.
      */
     private fun albumForSong(song: Song) {
-        if (!AlbumFill.wanted(song)) return
+        if (song.isAddon || !AlbumFill.wanted(song)) return
         scope.launch {
             val found = runCatching { withContext(Dispatchers.IO) { c.ytm.next(song.id, "RDAMVM${song.id}").songs.take(3) } }.getOrNull() ?: return@launch
             val now = player.currentMediaItem
@@ -2568,6 +2578,7 @@ open class PlaybackService : MediaLibraryService(), Player.Listener {
         val excluded = trackedExcluded
         val ms = accumulatedMs
         accumulatedMs = 0
+        if (song?.isAddon == true) return
         // History paused (#296): a private stretch, as Spotify's private session: no scrobbles, nothing learned from it.
         val paused = com.prism.music.data.HistoryPause.paused(c.settings.current.behavior)
         // Last.fm counts every stretch heard (#133); it scrobbles once the play is long enough.
@@ -2670,7 +2681,8 @@ open class PlaybackService : MediaLibraryService(), Player.Listener {
     private suspend fun fillSmartPool() {
         val inQueue = (0 until player.mediaItemCount).map { player.getMediaItemAt(it).mediaId }.toSet()
         val own = (0 until player.mediaItemCount).map { player.getMediaItemAt(it) }
-            .filter { it.mediaId !in c.queue.smartPicks.value }.mapNotNull { it.toSong() }.filter { !it.isLocal && !it.isEpisode && !it.isLive }
+            .filter { it.mediaId !in c.queue.smartPicks.value }.mapNotNull { it.toSong() }
+            .filter { !it.isLocal && !it.isEpisode && !it.isLive && !it.isAddon }
         if (own.isEmpty()) return
         val recent = c.library.recent.value.take(50).map { it.id }.toSet()
         for (seed in own.shuffled().take(2)) {
@@ -3000,7 +3012,7 @@ open class PlaybackService : MediaLibraryService(), Player.Listener {
 
     /** Swaps everything after the current song for a radio station seeded by it. */
     private fun startRadio() {
-        val song = player.currentMediaItem?.toSong() ?: return
+        val song = player.currentMediaItem?.toSong()?.takeUnless { it.isAddon } ?: return
         scope.launch {
             val r = runCatching { withContext(Dispatchers.IO) { c.radio(song.id, "RDAMVM${song.id}") } }.getOrNull() ?: return@launch
             if (player.currentMediaItem?.mediaId != song.id) return@launch
@@ -3056,6 +3068,7 @@ open class PlaybackService : MediaLibraryService(), Player.Listener {
     }
 
     private fun losslessFileFor(item: MediaItem): android.net.Uri? {
+        if (AddonTrackId.hasPrefix(item.mediaId)) return null
         // Local music always plays from its file.
         if (item.mediaId.startsWith(Song.LOCAL_PREFIX)) {
             val uri = c.localMusic.uriFor(item.mediaId) ?: return null

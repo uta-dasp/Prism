@@ -6212,4 +6212,13 @@
     <string name="tv_ambient_keep_player">Manter o leitor no ecrã</string>
     <string name="tv_ambient_keep_info">Manter o leitor no ecrã: o leitor continua no ecrã enquanto a música toca, em vez do ecrã ambiente ou da proteção de ecrã da TV.</string>
     <string name="moved">“%1$s” movida</string>
+    <string name="audio_addon">Suplemento de áudio</string>
+    <string name="audio_addon_manifest_url">URL do manifesto do suplemento</string>
+    <string name="audio_addon_needs_https">Introduza um URL HTTPS público para o manifesto.</string>
+    <string name="audio_addon_test">Testar suplemento</string>
+    <string name="audio_addon_connected">Ligado a %1$s</string>
+    <string name="audio_addon_unavailable">Não foi possível contactar o suplemento de áudio.</string>
+    <string name="audio_addon_invalid_manifest">Esta ligação não fornece um suplemento de áudio compatível.</string>
+    <string name="audio_addon_settings_info">Adicione uma fonte de áudio compatível com o BitChord através do URL HTTPS do manifesto. Selecione-a na pesquisa para consultar o catálogo.</string>
+    <string name="audio_addon_requires_bit_chord">Este suplemento requer a aplicação oficial do BitChord.</string>
 </resources>

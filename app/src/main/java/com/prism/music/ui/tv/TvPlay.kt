@@ -23,8 +23,11 @@ object TvPlay {
     fun song(c: AppContainer, row: List<BrowseItem>, index: Int, rowTitle: String, radio: Boolean) {
         val songs = row.filterIsInstance<SongItem>().map { it.song }
         val tapped = (row.getOrNull(index) as? SongItem)?.song ?: return
-        if (radio || songs.size < 2) c.player.playRadio(tapped)
-        else c.player.playQueue(songs, songs.indexOf(tapped).coerceAtLeast(0), QueueSource(QueueKind.OTHER, rowTitle, seedId = tapped.id))
+        when {
+            tapped.isAddon -> c.player.playTappedSingle(tapped)
+            radio || songs.size < 2 -> c.player.playRadio(tapped)
+            else -> c.player.playQueue(songs, songs.indexOf(tapped).coerceAtLeast(0), QueueSource(QueueKind.OTHER, rowTitle, seedId = tapped.id))
+        }
     }
 
     /** A station or mix: it only exists as a watch queue, started here (as on the phone; a station can open on a live stream). */

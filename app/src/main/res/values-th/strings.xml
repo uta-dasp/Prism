@@ -6030,4 +6030,13 @@
     <string name="tv_ambient_keep_player">แสดงเพลเยอร์ค้างไว้</string>
     <string name="tv_ambient_keep_info">แสดงเพลเยอร์ค้างไว้: ขณะเพลงเล่น เพลเยอร์จะอยู่บนหน้าจอต่อไป แทนหน้าจอบรรยากาศหรือภาพพักหน้าจอของทีวี</string>
     <string name="moved">ย้าย “%1$s” แล้ว</string>
+    <string name="audio_addon">ส่วนเสริมเสียง</string>
+    <string name="audio_addon_manifest_url">URL มานิเฟสต์ของส่วนเสริม</string>
+    <string name="audio_addon_needs_https">ป้อน URL มานิเฟสต์แบบ HTTPS ที่เข้าถึงได้สาธารณะ</string>
+    <string name="audio_addon_test">ทดสอบส่วนเสริม</string>
+    <string name="audio_addon_connected">เชื่อมต่อกับ %1$s แล้ว</string>
+    <string name="audio_addon_unavailable">ไม่สามารถเชื่อมต่อส่วนเสริมเสียงได้</string>
+    <string name="audio_addon_invalid_manifest">ลิงก์นี้ไม่มีส่วนเสริมเสียงที่รองรับ</string>
+    <string name="audio_addon_settings_info">เพิ่มแหล่งเสียงที่เข้ากันได้กับ BitChord ด้วย URL มานิเฟสต์แบบ HTTPS แล้วเลือกแหล่งเสียงในหน้าค้นหาเพื่อดูแค็ตตาล็อก</string>
+    <string name="audio_addon_requires_bit_chord">ส่วนเสริมนี้ต้องใช้แอป BitChord อย่างเป็นทางการ</string>
 </resources>
