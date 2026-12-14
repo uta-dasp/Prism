@@ -12,12 +12,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusManager
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performScrollToNode
 import com.prism.music.data.prefs.AppSettings
 import com.prism.music.ui.tv.LocalTvFocusMemory
@@ -59,6 +61,11 @@ class TvAudioAddonTest {
 
     private fun node(tag: String) = compose.onNode(hasTestTag(tag), useUnmergedTree = true)
 
+    private fun confirm(tag: String) {
+        awaitFocus(tag)
+        node(tag).performKeyInput { pressKey(Key.DirectionCenter) }
+    }
+
     private fun awaitFocus(tag: String) {
         compose.waitUntil(5_000) {
             compose.onAllNodes(hasTestTag(tag) and isFocused(), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
@@ -79,8 +86,7 @@ class TvAudioAddonTest {
         compose.runOnIdle { focus.moveFocus(FocusDirection.Right) }
         awaitFocus("$TAG_SEARCH/voice")
         compose.runOnIdle { focus.moveFocus(FocusDirection.Right) }
-        awaitFocus("$TAG_SEARCH/source")
-        node("$TAG_SEARCH/source").performClick()
+        confirm("$TAG_SEARCH/source")
         compose.runOnIdle { assertEquals(true, opened) }
     }
 
@@ -100,7 +106,10 @@ class TvAudioAddonTest {
             }
         }
         node("$TAG_SEARCH/addon_status").assertTextEquals("The add-on could not be reached.")
-        node("$TAG_SEARCH/addon_retry").performClick()
+        awaitFocus("$TAG_SEARCH/field")
+        compose.runOnIdle { focus.moveFocus(FocusDirection.Down) }
+        confirm("$TAG_SEARCH/addon_retry")
+        compose.waitUntil(5_000) { retried }
         node("$TAG_SEARCH").performScrollToNode(hasTestTag("$TAG_SEARCH/song/10"))
         compose.runOnIdle { assertEquals(true, retried) }
     }
@@ -125,7 +134,7 @@ class TvAudioAddonTest {
 
     @Test fun testingAnAddonDoesNotSaveUntilSaveIsPressed() {
         val configured = "https://music.example/catalog/manifest.json"
-        var saved: String? = null
+        var saved by mutableStateOf<String?>(null)
         var removed = false
         compose.setContent {
             screen {
@@ -137,14 +146,22 @@ class TvAudioAddonTest {
         awaitFocus("$TAG_AUDIO_ADDON/url")
         compose.runOnIdle { focus.moveFocus(FocusDirection.Down) }
         awaitFocus("$TAG_AUDIO_ADDON/save")
-        node("$TAG_AUDIO_ADDON/test").performClick()
+        compose.runOnIdle { focus.moveFocus(FocusDirection.Right) }
+        confirm("$TAG_AUDIO_ADDON/test")
+        val tested = hasTestTag("$TAG_AUDIO_ADDON/status") and hasText(tr(R.string.audio_addon_connected, "Music Example"))
+        compose.waitUntil(5_000) { compose.onAllNodes(tested, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
         compose.runOnIdle {
             assertEquals(null, saved)
             assertEquals("music.example/catalog", audioAddonLabel(configured))
         }
-        node("$TAG_AUDIO_ADDON/save").performClick()
+        compose.runOnIdle { focus.moveFocus(FocusDirection.Left) }
+        confirm("$TAG_AUDIO_ADDON/save")
+        compose.waitUntil(5_000) { saved == configured }
         compose.runOnIdle { assertEquals(configured, saved) }
-        node("$TAG_AUDIO_ADDON/remove").performClick()
+        compose.runOnIdle { focus.moveFocus(FocusDirection.Right) }
+        awaitFocus("$TAG_AUDIO_ADDON/test")
+        compose.runOnIdle { focus.moveFocus(FocusDirection.Right) }
+        confirm("$TAG_AUDIO_ADDON/remove")
         compose.runOnIdle { assertEquals(true, removed) }
     }
 }
