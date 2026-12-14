@@ -16,6 +16,12 @@ import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import okhttp3.Request
+import okhttp3.Response
+import okhttp3.ResponseBody
+import okio.Buffer
+import okio.ForwardingSource
+import okio.buffer
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -23,6 +29,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.io.InterruptedIOException
 
 @RunWith(AndroidJUnit4::class)
 class AudioAddonPlaybackTest {
@@ -103,7 +110,8 @@ class AudioAddonPlaybackTest {
         val preferredSearch = "$preferred/search"
         val artist = "Fixture Artist"
         val provider = "Fixture Studio"
-        val matched = Song("addonOkay01", "Studio Recording", listOf(ArtistRef(artist)), durationSec = 16)
+        // Home can open a song without a duration in the YouTube Music row. The WAV still measures 16 s.
+        val matched = Song("addonOkay01", "Studio Recording", listOf(ArtistRef(artist)))
         val refused = Song("addonFail02", "Refused Recording", listOf(ArtistRef(artist)), durationSec = 16)
         val unreadable = Song("addonData03", "Unreadable Recording", listOf(ArtistRef(artist)), durationSec = 16)
         val disabled = Song("addonPref04", "Preference Disabled", listOf(ArtistRef(artist)), durationSec = 16)
@@ -120,6 +128,7 @@ class AudioAddonPlaybackTest {
         val fallbackAudio = wav(rate = 48_000, bytesPerSample = 2)
         val lookupEntered = CountDownLatch(1)
         val releaseLookup = CountDownLatch(1)
+        val releaseAddonAudio = CountDownLatch(1)
         fun serve(url: String, type: String, body: ByteArray, code: Int = 200) {
             RecordedNetwork.byteAnswers[url] = ByteAnswer(type, body, code)
             usedUrls.add(url)
@@ -140,7 +149,9 @@ class AudioAddonPlaybackTest {
             json("$catalog/stream/take$i", """{"url":"$addonMedia/take$i.wav","codec":"pcm","container":"wav"}""")
             serve("$youtubeMedia?id=o-${song.id}", "audio/wav", fallbackAudio)
         }
-        serve("$addonMedia/take0.wav", "audio/wav", wav())
+        val upgradedAudio = "$addonMedia/take0.wav"
+        RecordedNetwork.byteAnswers[upgradedAudio] = bufferedPrefix(wav(), releaseAddonAudio)
+        usedUrls += upgradedAudio
         serve("$addonMedia/take1.wav", "text/plain", byteArrayOf(), code = 404)
         serve("$addonMedia/take2.wav", "audio/wav", "invalid WAV data".encodeToByteArray())
         serve("$addonMedia/take3.wav", "audio/wav", fallbackAudio)
@@ -148,7 +159,7 @@ class AudioAddonPlaybackTest {
         RecordedNetwork.answering = { url, body ->
             if (url.startsWith(preferredSearch) && url.contains("Studio")) {
                 lookupEntered.countDown()
-                releaseLookup.await(2, TimeUnit.SECONDS)
+                releaseLookup.await(5, TimeUnit.SECONDS)
             }
             val song = tracks.firstOrNull { url.substringBefore('?').endsWith("/player") && body.contains(it.id) }
             if (song == null) originalAnswer?.invoke(url, body)
@@ -196,18 +207,46 @@ class AudioAddonPlaybackTest {
                     if (song == matched) assertTrue("The add-on lookup did not start", lookupEntered.await(15, TimeUnit.SECONDS))
                     await("${song.title} to start from YouTube Music") { plays(song, 48_000, 16, null) }
                     if (song == matched) {
+                        val startedAt = position()
+                        // Keep the first response pending beyond the old 1.65 s per-provider deadline.
+                        val releaseAt = SystemClock.elapsedRealtime() + 1_800
+                        await("YouTube Music to continue while the provider responds slowly") {
+                            SystemClock.elapsedRealtime() >= releaseAt && plays(song, 48_000, 16, null) && position() >= startedAt + 1_250
+                        }
+                        assertFalse("The first provider's audio was fetched before releasing its search",
+                            RecordedNetwork.asked.any { it.url.toString() == preferredAudio })
                         val before = position()
                         releaseLookup.countDown()
                         await("the add-on to take over Studio Recording", diagnostics = {
                             "source=${c.nerdStats.value.source}, input=${c.nerdStats.value.observedAudio}, " +
                                 "position=${position()}, add-on requests=${RecordedNetwork.asked.filter { it.url.host.endsWith(".addon.example") }.map { it.url.encodedPath }}"
                         }) { plays(song, 96_000, 24, provider) }
+                        releaseAddonAudio.countDown()
                         val requests = RecordedNetwork.asked.toList()
                         val firstAudio = requests.indexOfFirst { it.url.toString() == preferredAudio }
                         val nextSearch = requests.indexOfFirst { it.url.toString().startsWith(search) }
                         assertTrue("The next provider was searched before the first provider's audio was checked",
                             firstAudio >= 0 && nextSearch > firstAudio)
                         assertTrue("The switch reset the song position", position() >= before - 500)
+                        assertEquals(0, c.player.currentSong.value?.durationSec)
+                        var visitedSong = false
+                        var originalUri: String? = null
+                        var refreshedUri: String? = null
+                        val refreshAt = position()
+                        instrumentation.runOnMainSync {
+                            val active = c.player.player
+                            originalUri = active?.currentMediaItem?.localConfiguration?.uri?.toString()
+                            c.player.refreshCovers { candidate ->
+                                (candidate.id == song.id).also { if (it) visitedSong = true }
+                            }
+                            refreshedUri = active?.currentMediaItem?.localConfiguration?.uri?.toString()
+                        }
+                        assertTrue("The cover refresh did not reach the current song", visitedSong)
+                        assertNotNull(originalUri)
+                        assertEquals("Refreshing metadata replaced the selected audio source", originalUri, refreshedUri)
+                        await("the upgraded audio to continue after a cover refresh") {
+                            plays(song, 96_000, 24, provider) && position() >= refreshAt + 200
+                        }
                         await("the upgraded track's default start to return to the beginning") {
                             var defaultPositionMs = -1L
                             instrumentation.runOnMainSync {
@@ -238,6 +277,7 @@ class AudioAddonPlaybackTest {
             }
         } finally {
             releaseLookup.countDown()
+            releaseAddonAudio.countDown()
             instrumentation.runOnMainSync { c.player.stop() }
             c.settings.setAutoplay(previousAutoplay)
             c.settings.setAudioDiagnostics(previousDiagnostics)
@@ -247,6 +287,35 @@ class AudioAddonPlaybackTest {
             usedUrls.forEach(RecordedNetwork.byteAnswers::remove)
             RecordedNetwork.asked.clear()
             RecordedNetwork.answering = originalAnswer
+        }
+    }
+
+    /** Each range starts with over 1.2 s of this WAV, below Media3's default 1 MiB progress interval. */
+    private fun bufferedPrefix(bytes: ByteArray, resume: CountDownLatch): ByteAnswer = object : ByteAnswer("audio/wav", bytes) {
+        override fun respond(request: Request): Response {
+            val response = super.respond(request)
+            val body = response.body ?: return response
+            val gatedSource = object : ForwardingSource(body.source()) {
+                private var available = 512L * 1024
+
+                override fun read(sink: Buffer, byteCount: Long): Long {
+                    if (available == 0L) {
+                        try {
+                            if (!resume.await(10, TimeUnit.SECONDS)) throw InterruptedIOException("Fixture audio remained paused")
+                        } catch (interrupted: InterruptedException) {
+                            Thread.currentThread().interrupt()
+                            throw InterruptedIOException("Fixture audio was canceled").apply { initCause(interrupted) }
+                        }
+                        return super.read(sink, byteCount)
+                    }
+                    return super.read(sink, minOf(available, byteCount)).also { if (it > 0) available -= it }
+                }
+            }.buffer()
+            return response.newBuilder().body(object : ResponseBody() {
+                override fun contentType() = body.contentType()
+                override fun contentLength() = body.contentLength()
+                override fun source() = gatedSource
+            }).build()
         }
     }
 

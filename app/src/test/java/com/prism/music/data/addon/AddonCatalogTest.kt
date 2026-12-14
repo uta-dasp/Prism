@@ -92,8 +92,10 @@ class AddonCatalogTest {
         val searches = requests.filter { it.url.encodedPath == "/search" }
         assertEquals(listOf("first.example", "second.example"), searches.map { it.url.host })
         for (request in searches) {
-            assertEquals(setOf("q", "quality"), request.url.queryParameterNames)
+            assertEquals(setOf("q", "quality", "title", "artist"), request.url.queryParameterNames)
             assertEquals("L’été Jamie & Co.", request.url.queryParameter("q"))
+            assertEquals("L’été", request.url.queryParameter("title"))
+            assertEquals("Jamie & Co.", request.url.queryParameter("artist"))
             assertFalse(song.id in request.url.toString())
             assertFalse("Studio release" in request.url.toString())
             assertNull(request.header("Authorization"))

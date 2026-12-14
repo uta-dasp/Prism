@@ -1,5 +1,6 @@
 package com.prism.music.data.addon
 
+import android.util.Log
 import com.prism.music.data.imports.ImportKeys
 import com.prism.music.data.model.Song
 import com.prism.music.data.model.UNKNOWN_ARTIST
@@ -19,33 +20,52 @@ internal suspend fun BitChordAddon.findCatalog(
     configuredUrls: List<String>,
     song: Song,
     canContinue: () -> Boolean = { true },
+    diagnostic: (String) -> Unit = {},
     accept: suspend (CatalogAddonStream) -> Boolean = { true },
 ): CatalogAddonStream? {
     if (configuredUrls.isEmpty() || !catalogAddonEligible(song)) return null
     // No account, YouTube ID or listening context goes to an add-on. The remaining metadata is checked locally.
-    val query = "${song.title.trim()} ${song.primaryArtist.trim()}"
+    val title = song.title.trim()
+    val artist = song.primaryArtist.trim()
+    val query = "$title $artist"
     val urls = configuredUrls.distinct()
     var remaining = CATALOG_LOOKUP_MS.milliseconds
     val providerLimit = if (urls.size == 1) remaining else ONE_ADDON_LOOKUP_MS.milliseconds
-    for (configuredUrl in urls) {
+    for ((index, configuredUrl) in urls.withIndex()) {
         if (remaining <= Duration.ZERO || !canContinue()) break
         val started = TimeSource.Monotonic.markNow()
-        val found = withTimeoutOrNull(minOf(providerLimit, remaining)) {
+        val limit = minOf(providerLimit, remaining)
+        val provider = "Provider ${index + 1}"
+        val found = withTimeoutOrNull(limit) {
             withContext(Dispatchers.IO) {
                 try {
                     val url = BitChordAddon.manifestUrl(configuredUrl)
-                    val track = catalogAddonMatch(song, search(url, query)) ?: return@withContext null
+                    val tracks = search(url, query, title, artist)
+                    val track = catalogAddonMatch(song, tracks)
+                    if (track == null) {
+                        diagnostic("$provider found no unambiguous recording in ${tracks.size} results")
+                        return@withContext null
+                    }
                     val stream = resolveCancellable(url, track.id)
+                    diagnostic("$provider returned a matching stream")
                     CatalogAddonStream(url, track.id, stream, providerName(url))
-                } catch (_: IOException) {
+                } catch (error: IOException) {
+                    val reason = (error as? AddonException)?.message ?: "I/O error"
+                    diagnostic("$provider could not supply a stream. $reason")
                     null
                 }
             }
         }
-        remaining -= started.elapsedNow()
+        val elapsed = started.elapsedNow()
+        if (found == null && elapsed >= limit) diagnostic("$provider lookup reached its time limit")
+        remaining -= elapsed
         if (found != null && canContinue() && accept(found)) return found
     }
     return null
+}
+
+internal inline fun traceAddonPlayback(message: () -> String) {
+    if (Log.isLoggable("PrismAddon", Log.DEBUG)) Log.d("PrismAddon", message())
 }
 
 internal fun catalogAddonEligible(song: Song): Boolean =
@@ -87,8 +107,9 @@ private fun durationMatches(wanted: Int, offered: Int): Boolean {
     return offered > 0 && abs(wanted - offered) <= limit
 }
 
-private const val CATALOG_LOOKUP_MS = 3_000L
-private const val ONE_ADDON_LOOKUP_MS = 1_650L
+// Playback has already started. Allow for a TV's cold connections and a provider's own catalog fan-out.
+private const val CATALOG_LOOKUP_MS = 12_000L
+private const val ONE_ADDON_LOOKUP_MS = 6_000L
 private const val SHORT_TRACK_SECONDS = 30
 private val YOUTUBE_ID = Regex("[A-Za-z0-9_-]{11}")
 private val SPACE = Regex("[\\s\\p{Z}]+")

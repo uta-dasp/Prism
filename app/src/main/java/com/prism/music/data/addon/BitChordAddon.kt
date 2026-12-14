@@ -29,12 +29,19 @@ class BitChordAddon internal constructor(networkHook: Interceptor?) {
         return get(url.toHttpUrl(), AddonError.INCOMPATIBLE, AddonProtocol::manifest).also { cache(url, it) }.details
     }
 
-    suspend fun search(configuredUrl: String, query: String): List<AddonTrack> {
+    suspend fun search(
+        configuredUrl: String,
+        query: String,
+        title: String? = null,
+        artist: String? = null,
+    ): List<AddonTrack> {
         val words = query.trim().take(200)
         if (words.isEmpty()) return emptyList()
         val url = manifestUrl(configuredUrl)
-        val endpoint = endpoint(url, manifestFor(url)).addPathSegment("search").addQueryParameter("q", words).build()
-        return get(endpoint, AddonError.INCOMPATIBLE, AddonProtocol::tracks)
+        val request = endpoint(url, manifestFor(url)).addPathSegment("search").addQueryParameter("q", words)
+        title?.take(200)?.let { request.setQueryParameter("title", it) }
+        artist?.take(160)?.let { request.setQueryParameter("artist", it) }
+        return get(request.build(), AddonError.INCOMPATIBLE, AddonProtocol::tracks)
     }
 
     /** Playback's data source calls this off the main thread. Media reads use [audioHttp]. */

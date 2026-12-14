@@ -22,6 +22,7 @@ import com.prism.music.data.addon.BitChordAddon
 import com.prism.music.data.addon.catalogAddonEligible
 import com.prism.music.data.addon.CatalogAddonStream
 import com.prism.music.data.addon.findCatalog
+import com.prism.music.data.addon.traceAddonPlayback
 import com.prism.music.data.db.PrismDatabase
 import com.prism.music.data.innertube.InnerTube
 import com.prism.music.data.innertube.YouTubeMusic
@@ -1201,13 +1202,21 @@ class AppContainer(val app: Application) {
         accept: suspend (CatalogAddonStream) -> Boolean,
     ): CatalogAddonStream? {
         val current = settings.current
-        val eligible = withContext(Dispatchers.IO) {
-            current.preferAudioAddons && current.audioAddonManifests.isNotEmpty() && catalogAddonEligible(song) &&
-                network.isOnline() && !dataSaving() && versions.of(song.id) == null && !soundFrom.containsKey(song.id) &&
-                !downloadedWhole(song.id)
+        val skipped = withContext(Dispatchers.IO) {
+            when {
+                !current.preferAudioAddons || current.audioAddonManifests.isEmpty() -> "Audio upgrades are off or no add-ons are configured"
+                !catalogAddonEligible(song) -> "Track type or metadata is ineligible for catalog matching"
+                !network.isOnline() || dataSaving() -> "The current network does not allow add-on lookup"
+                versions.of(song.id) != null || soundFrom.containsKey(song.id) -> "A different recording was selected explicitly"
+                downloadedWhole(song.id) -> "Playing a downloaded track"
+                else -> null
+            }
         }
-        if (!eligible) return null
-        return audioAddon.findCatalog(current.audioAddonManifests, song, canContinue, accept)
+        if (skipped != null) {
+            traceAddonPlayback { skipped }
+            return null
+        }
+        return audioAddon.findCatalog(current.audioAddonManifests, song, canContinue, { line -> traceAddonPlayback { line } }, accept)
     }
 
     internal fun addonPlaybackFactory(id: String, match: CatalogAddonStream): DataSource.Factory = DataSource.Factory {

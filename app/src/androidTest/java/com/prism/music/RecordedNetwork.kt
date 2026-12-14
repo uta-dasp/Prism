@@ -18,8 +18,8 @@ import okio.Buffer
 import java.security.MessageDigest
 
 /** A test's own answer of any kind, [RecordedNetwork.byteAnswers]. */
-class ByteAnswer(private val type: String, private val bytes: ByteArray, private val code: Int = 200) {
-    fun respond(request: Request): Response {
+open class ByteAnswer(private val type: String, private val bytes: ByteArray, private val code: Int = 200) {
+    open fun respond(request: Request): Response {
         val from = request.header("Range")?.let { Regex("bytes=(\\d+)-").find(it)?.groupValues?.get(1)?.toIntOrNull() }
         val builder = Response.Builder().request(request).protocol(Protocol.HTTP_1_1).message("Test")
         if (code != 200 || from == null) return builder.code(code).body(bytes.toResponseBody(type.toMediaTypeOrNull())).build()

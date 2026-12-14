@@ -48,6 +48,7 @@ import com.google.common.util.concurrent.ListenableFuture
 import com.prism.music.MainActivity
 import com.prism.music.R
 import com.prism.music.container
+import com.prism.music.data.addon.traceAddonPlayback
 import com.prism.music.data.db.PlayEventEntity
 import com.prism.music.data.db.toEntity
 import com.prism.music.data.innertube.InnerTube
@@ -964,8 +965,8 @@ open class PlaybackService : MediaLibraryService(), Player.Listener {
 
     // ------------------------------------------------------------ Player events
 
-    /** Id of the song being swapped in place (song ↔ video, audio ↔ live): the same listen goes on. */
-    private var swappingInPlace: String? = null
+    /** The previous item during an in-place update of the same listen. */
+    private var swappingInPlace: MediaItem? = null
 
     private lateinit var addonLoadControl: LoadControl
     private val addonBandwidth by lazy { DefaultBandwidthMeter.getSingletonInstance(this) }
@@ -978,6 +979,7 @@ open class PlaybackService : MediaLibraryService(), Player.Listener {
     private fun invalidateAddonPreparation(reason: String? = null) {
         if (reason != null && addonPreparation?.isActive == true) {
             AudioDiagnostics.log("song", "${player.currentMediaItem?.mediaId}: audio add-on preparation canceled ($reason)")
+            traceAddonPlayback { "Preparation canceled ($reason)" }
         }
         addonPreparation?.cancel()
         addonPreparation = null
@@ -987,21 +989,30 @@ open class PlaybackService : MediaLibraryService(), Player.Listener {
 
     private fun startAddonPreparation() {
         val prefs = c.settings.current
-        if (!prefs.preferAudioAddons || prefs.audioAddonManifests.isEmpty() || prefs.mix.on || c.cast.casting ||
-            c.queue.followingHost || !player.isPlaying || attemptedAddonOccurrence == addonOccurrence) return
+        if (!prefs.preferAudioAddons || prefs.audioAddonManifests.isEmpty() || !player.isPlaying ||
+            attemptedAddonOccurrence == addonOccurrence || addonPreparation?.isActive == true) return
+        if (prefs.mix.on || c.cast.casting || c.queue.followingHost) {
+            traceAddonPlayback { "Lookup skipped while crossfade, cast or shared playback is enabled" }
+            return
+        }
         val item = player.currentMediaItem ?: return
-        val uri = item.localConfiguration?.uri ?: return
-        if (item.playingAddon || item.addonFallback || item.videoModeId != null ||
-            uri.scheme != "prism" || uri.authority != "audio") return
+        if (item.playingAddon || item.addonFallback) return
+        val uri = item.localConfiguration?.uri
+        if (item.videoModeId != null || uri == null || uri.scheme != "prism" || uri.authority != "audio") {
+            traceAddonPlayback { "Lookup skipped for this playback route" }
+            return
+        }
         val song = item.toSong() ?: return
         val occurrence = addonOccurrence
         val initialTimeline = player.currentTimeline
         val period = player.currentPeriodIndex.takeIf { it in 0 until initialTimeline.periodCount } ?: return
         val periodUid = initialTimeline.getUidOfPeriod(period)
         val networkVersion = c.network.changes.value
-        attemptedAddonOccurrence = occurrence
         addonPreparation = scope.launch {
-            fun trace(message: String) = AudioDiagnostics.log("song", "${song.id}: audio add-on $message")
+            fun trace(message: String) {
+                AudioDiagnostics.log("song", "${song.id}: audio add-on $message")
+                traceAddonPlayback { message }
+            }
 
             fun stillPlaying(): Boolean {
                 val current = c.settings.current
@@ -1016,15 +1027,35 @@ open class PlaybackService : MediaLibraryService(), Player.Listener {
 
             // The initial stream already rendered enough to report its input format. Give it priority while it starts.
             delay(180)
-            if (!stillPlaying() || c.streamDetails[song.id]?.first !in setOf("Streaming", "Cached")) return@launch
-            val initialFormat = player.audioFormat ?: return@launch
+            if (!stillPlaying()) {
+                trace("lookup skipped because playback was no longer eligible after startup")
+                return@launch
+            }
+            if (c.streamDetails[song.id]?.first !in setOf("Streaming", "Cached")) {
+                trace("lookup skipped because a YouTube stream was not active")
+                return@launch
+            }
+            val initialFormat = player.audioFormat
+            if (initialFormat == null) {
+                trace("lookup skipped because the playing audio format was not available")
+                return@launch
+            }
             val duration = player.duration
             val lookAheadMs = 3_500L
             val minimumRemainingMs = 4_000L
-            if (duration == C.TIME_UNSET || !player.isCurrentMediaItemSeekable ||
-                duration - player.currentPosition < lookAheadMs + minimumRemainingMs) return@launch
-            val candidate = item.withPlayingAddon(occurrence)
-            val selected = c.findAddonAudio(song, canContinue = {
+            if (duration <= 0 || !player.isCurrentMediaItemSeekable ||
+                duration - player.currentPosition < lookAheadMs + minimumRemainingMs) {
+                trace("lookup skipped because the stream did not provide a usable seek window")
+                return@launch
+            }
+            val currentItem = player.currentMediaItem ?: return@launch
+            val currentSong = currentItem.toSong() ?: return@launch
+            // Some Home cards only carry the title and artist. Use the playing duration for this lookup.
+            val lookupSong = if (currentSong.durationSec > 0) currentSong
+                else currentSong.copy(durationSec = (duration / 1_000.0).roundToInt())
+            val candidate = currentItem.withPlayingAddon(occurrence)
+            attemptedAddonOccurrence = occurrence
+            val selected = c.findAddonAudio(lookupSong, canContinue = {
                 stillPlaying() && duration - player.currentPosition >= lookAheadMs + minimumRemainingMs
             }) attemptProvider@{ match ->
                 val audio = c.addonPlaybackFactory(song.id, match)
@@ -1086,8 +1117,15 @@ open class PlaybackService : MediaLibraryService(), Player.Listener {
 
     /** Replaces the item at [idx] with another form of the same song, without counting a new play. */
     private fun swapInPlace(idx: Int, item: MediaItem) {
-        swappingInPlace = item.mediaId
+        swappingInPlace = player.getMediaItemAt(idx)
         try { player.replaceKeepingOrder(idx, item) } finally { swappingInPlace = null }
+    }
+
+    private fun updateSongMetadata(index: Int, item: MediaItem, song: Song) {
+        val refreshed = song.toMediaItem(item.videoModeId).mediaMetadata
+        val extras = Bundle(item.mediaMetadata.extras ?: Bundle.EMPTY).apply { refreshed.extras?.let(::putAll) }
+        val updated = refreshed.buildUpon().setExtras(extras).build()
+        swapInPlace(index, item.buildUpon().setMediaMetadata(updated).build())
     }
 
     /** The queue place the last song change landed on, to tell Next from Previous ([OfflineQueue.passOver]). */
@@ -1097,9 +1135,11 @@ open class PlaybackService : MediaLibraryService(), Player.Listener {
         // Song ↔ video and the like swap the item but it's still the same listen: the play time
         // keeps adding up, and nothing that starts a new song (history, lyrics, prefetch) runs again.
         if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED && mediaItem != null &&
-            mediaItem.mediaId == swappingInPlace && mediaItem.mediaId == trackedSong?.id
+            mediaItem.mediaId == swappingInPlace?.mediaId && mediaItem.mediaId == trackedSong?.id
         ) {
-            if (addonHandoff == null) invalidateAddonPreparation("source changed")
+            if (addonHandoff == null && mediaItem.localConfiguration != swappingInPlace?.localConfiguration) {
+                invalidateAddonPreparation("source changed")
+            }
             applyLiveVideo()
             updateButtons()
             scheduleSave()
@@ -1839,13 +1879,15 @@ open class PlaybackService : MediaLibraryService(), Player.Listener {
     private fun retryWithoutAddon(): Boolean {
         val item = player.currentMediaItem ?: return false
         val id = item.mediaId
-        if (!item.playingAddon || c.addonProviders.remove(id) == null) return false
+        if (!item.playingAddon) return false
+        c.addonProviders.remove(id)
         val index = player.currentMediaItemIndex
         val position = player.currentPosition
         val previous = c.nerdStats.value
         c.nerdStats.value = NerdStats(videoId = id, outputDevice = previous.outputDevice)
         c.streamDetails.remove(id)
         AudioDiagnostics.log("song", "$id: Audio add-on couldn't play, switching to YouTube Music")
+        traceAddonPlayback { "Active add-on audio failed. Resuming YouTube Music" }
         swapInPlace(index, item.withAddonFallback())
         player.seekTo(index, position)
         player.prepare()
@@ -1855,7 +1897,7 @@ open class PlaybackService : MediaLibraryService(), Player.Listener {
     private fun retryQueuedWithoutAddon(index: Int): Boolean {
         val item = player.getMediaItemAt(index)
         val current = player.currentMediaItem ?: return false
-        if (!item.playingAddon || !c.addonProviders.containsKey(item.mediaId)) return false
+        if (!item.playingAddon) return false
         if (item.mediaId != current.mediaId) {
             c.addonProviders.remove(item.mediaId)
             c.streamDetails.remove(item.mediaId)
@@ -2620,7 +2662,7 @@ open class PlaybackService : MediaLibraryService(), Player.Listener {
             if (now?.mediaId != song.id) return@launch
             val current = now.toSong() ?: return@launch
             val filled = AlbumFill.withAlbum(current, found) ?: return@launch
-            swapInPlace(player.currentMediaItemIndex, filled.toMediaItem(now.videoModeId))
+            updateSongMetadata(player.currentMediaItemIndex, now, filled)
             withContext(Dispatchers.IO) { runCatching { c.db.songs().upsert(filled.toEntity(c.db.songs().get(filled.id))) } }
         }
     }
@@ -2633,7 +2675,7 @@ open class PlaybackService : MediaLibraryService(), Player.Listener {
         for (i in 0 until player.mediaItemCount) {
             val item = player.getMediaItemAt(i)
             val song = item.toSong() ?: continue
-            if (shows(song)) swapInPlace(i, song.toMediaItem(item.videoModeId))
+            if (shows(song)) updateSongMetadata(i, item, song)
         }
     }
 
@@ -2665,7 +2707,7 @@ open class PlaybackService : MediaLibraryService(), Player.Listener {
             // Still this video; its picture or sound goes on as it is (the same address: same video mode).
             if (now?.mediaId != song.id) return@launch
             val current = now.toSong() ?: return@launch
-            swapInPlace(idx, VideoCover.withSong(current, found, cover).toMediaItem(now.videoModeId))
+            updateSongMetadata(idx, now, VideoCover.withSong(current, found, cover))
         }
     }
 
@@ -3781,8 +3823,8 @@ open class PlaybackService : MediaLibraryService(), Player.Listener {
         ) {
             val period = eventTime.mediaPeriodId ?: return
             if (eventTime.windowIndex !in 0 until eventTime.timeline.windowCount) return
-            val id = eventTime.timeline.getWindow(eventTime.windowIndex, Timeline.Window()).mediaItem.mediaId
-            if (c.addonProviders.containsKey(id)) lastAddonLoadFailure = AddonLoadFailure(period.periodUid, error)
+            val item = eventTime.timeline.getWindow(eventTime.windowIndex, Timeline.Window()).mediaItem
+            if (item.playingAddon) lastAddonLoadFailure = AddonLoadFailure(period.periodUid, error)
         }
 
         override fun onAudioInputFormatChanged(

@@ -23,6 +23,7 @@ import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
 import androidx.media3.exoplayer.trackselection.ExoTrackSelection
 import androidx.media3.exoplayer.upstream.BandwidthMeter
 import androidx.media3.extractor.DefaultExtractorsFactory
+import com.prism.music.data.addon.traceAddonPlayback
 import kotlinx.coroutines.CompletableDeferred
 import java.io.IOException
 import java.util.concurrent.atomic.AtomicBoolean
@@ -65,6 +66,8 @@ internal class AddonAudioPreload(
 
     private val progressive = ProgressiveMediaSource.Factory(dataSource, DefaultExtractorsFactory().setConstantBitrateSeekingEnabled(true))
         .setLoadErrorHandlingPolicy(AddonAudioLoadPolicy())
+        // A slow CDN can have enough audio queued before Media3's default 1 MiB notification.
+        .setContinueLoadingCheckIntervalBytes(128 * 1024)
 
     private val candidateSource = object : WrappingMediaSource(
         FilteringMediaSource(progressive.createMediaSource(item), C.TRACK_TYPE_AUDIO),
@@ -100,6 +103,11 @@ internal class AddonAudioPreload(
 
             override fun onTracksSelected(mediaSource: PreloadMediaSource): Boolean {
                 val eligible = isAddonAudioUpgrade(original, selectedFormat)
+                traceAddonPlayback {
+                    val format = selectedFormat
+                    "Candidate input: ${format?.sampleMimeType ?: "unknown"}, ${format?.sampleRate ?: 0} Hz, " +
+                        "${format?.channelCount ?: 0} channels"
+                }
                 if (!eligible) ready.complete(WarmResult.FORMAT_REJECTED)
                 return eligible
             }
