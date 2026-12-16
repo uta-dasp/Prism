@@ -44,6 +44,8 @@
     <uses-feature android:name="android.hardware.camera.autofocus" android:required="false" />
 
     <queries>
+        <!-- Verify the caller of Prism Dev's private Listening Room timing request. -->
+        <package android:name="io.freemytv.personal" />
         <!-- Android TV may provide only a placeholder file picker. -->
         <package android:name="com.android.tv.frameworkpackagestubs" />
         <intent>

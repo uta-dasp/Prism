@@ -6,6 +6,7 @@ import android.content.ContentProvider
 import android.content.ContentValues
 import android.database.Cursor
 import android.net.Uri
+import android.os.Bundle
 import android.os.ParcelFileDescriptor
 import android.util.Base64
 import androidx.media3.common.MediaItem
@@ -509,6 +510,12 @@ private const val AUTO_PLAYLIST = "ic_auto_playlist"
  * browse lists. Downloads the (Google-hosted) image once and caches it.
  */
 class ArtworkProvider : ContentProvider() {
+    // Separate from artwork URIs and session metadata. No transcript goes to a general media controller.
+    override fun call(method: String, arg: String?, extras: Bundle?): Bundle? {
+        if (method != "das.timing.v1" || arg.isNullOrBlank()) return null
+        return DasTiming.reply(this, arg)
+    }
+
     private val allowedHosts = listOf("googleusercontent.com", "ggpht.com", "ytimg.com", "gstatic.com")
     /**
      * YouTube Music's own mixes in the library (My Supermix, Discover mix, Replay mix…) have their covers drawn by

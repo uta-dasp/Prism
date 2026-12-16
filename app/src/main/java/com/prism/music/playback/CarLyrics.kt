@@ -375,8 +375,21 @@ class CarLyrics(
     var onPlaceChange: (() -> Unit)? = null
     private var place: Boolean? = null
 
-    fun start() = car.start()
-    fun stop() = car.stop()
+    private val timing = if (context.packageName == DasTiming.DEV) DasTiming(c, scope) else null
+
+    fun start() {
+        car.start()
+        timing?.start(::timingChanged)
+    }
+
+    fun stop() {
+        timing?.stop()
+        car.stop()
+    }
+
+    private fun timingChanged() {
+        timing?.update(song?.takeIf { active && it.id == player.currentMediaItem?.mediaId }, lyrics)
+    }
 
     private var songId: String? = null
     private var song: Song? = null
@@ -397,14 +410,16 @@ class CarLyrics(
         val inACar = carConnected && car.driving
         if (place != inACar) { val first = place == null; place = inACar; if (!first) onPlaceChange?.invoke() }
         if (!active) {
+            timing?.clear()
             tickJob?.cancel(); tickJob = null
             translateJob?.cancel(); translateJob = null
             overlay.show(null); shown = null
             return
         }
         val current = player.currentMediaItem?.toSong()
-        if (current == null) { overlay.show(null); shown = null; return }
+        if (current == null) { timing?.clear(); overlay.show(null); shown = null; return }
         if (current.id != songId) load(current) else translateIfNeeded()
+        timingChanged()
         shown = null
         if (tickJob?.isActive != true) tickJob = scope.launch {
             while (isActive) {
@@ -423,6 +438,7 @@ class CarLyrics(
             val first = withContext(Dispatchers.IO) { runCatching { c.lyrics.auto(s) }.getOrNull() }
             if (songId != s.id) return@launch
             lyrics = first?.takeIf { it.synced }
+            timingChanged()
             translateIfNeeded()
             background = withContext(Dispatchers.IO) { CarLyricsCard.background(context, s.thumbnail) }
             shown = null
@@ -431,6 +447,7 @@ class CarLyrics(
                 val better = withContext(Dispatchers.IO) { runCatching { c.lyrics.download(s) }.getOrNull() }
                 if (songId == s.id && better != null && (better.wordSynced || lyrics == null) && better.synced) {
                     lyrics = better; shown = null
+                    timingChanged()
                     translateIfNeeded()
                 }
             }

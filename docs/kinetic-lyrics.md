@@ -23,6 +23,12 @@ The timing, camera, typography, line grouping and mood rules are adapted from [D
 
 The bundled additional typefaces come from the [Google Fonts repository at 99c71a05](https://github.com/google/fonts/tree/99c71a05dd6b9e1224bd42d3ecef52ad91f72f65/ofl). Each family has its own OFL notice under [assets/licenses](../app/src/main/assets/licenses/).
 
+## Listening Room in DAS TV
+
+The side-by-side Prism Dev build can supply timing to **Edit** in Listening Room. Enable the existing media-session lyric display so the current lyric is available as text. The signed launcher requests only the active media ID. The regular Prism package, disabled session lyrics and artwork-only lyrics with the title retained do not share timing.
+
+The launcher and Prism Dev check package names and signing certificates. The artwork provider's `das.timing.v1` call returns the current mood, lyric shift and, when available, the grouped words used by the TV animation. A line-only source sends no transcript. Changes invalidate a single in-memory snapshot. Timing never goes into public media metadata. The companion needs no account or new permissions.
+
 ## Verification
 
 Run the JVM suite with the repository wrapper. The renderer tests write a synthetic preview sheet under `app/build/kinetic-previews/`.
