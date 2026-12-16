@@ -34,6 +34,7 @@ import com.prism.music.playback.Spectrum
 import com.prism.music.playback.VisualizerTap
 import com.prism.music.ui.theme.LocalAppSettings
 import com.prism.music.ui.theme.LocalContainer
+import com.prism.music.ui.tv.HoldsAmbient
 import com.prism.music.ui.tv.TAG_LYRICS
 import com.prism.music.ui.tv.TvLyricsCounts
 import com.prism.music.ui.tv.TvNow
@@ -159,6 +160,8 @@ fun KineticStage(
     roman: List<LyricLine?>?, romanInstead: Boolean, translations: List<String?>?,
 ) {
     val timeline = session.timeline ?: return
+    // This is a full-screen performance. Resume the usual idle timer on exit.
+    HoldsAmbient()
     val prefs = session.prefs
     val settings = LocalAppSettings.current
     val style = session.style

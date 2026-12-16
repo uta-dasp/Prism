@@ -198,6 +198,8 @@ class TvLyricsFramesProbe {
         val settings = Fixture.container.settings
         val previous = settings.stored.value
         try {
+            // The ordinary comparison list allows ambient mode. Keep it visible for long runs.
+            settings.setTvAmbientMinutes(com.prism.music.ui.tv.AMBIENT_KEEP_PLAYER)
             settings.setTvKinetic(TvKineticPrefs())
             settings.setLyricsStyle(LyricsStyle.PRISM)
             await("ordinary TV lyrics") { TvLyricsCounts.lists > initialLists && TvLyricsCounts.kinetic == null }
@@ -240,7 +242,9 @@ class TvLyricsFramesProbe {
         } finally {
             instrumentation.runOnMainSync { player.setPlaying(false) }
             settings.setTvKinetic(previous.tv.kinetic)
+            settings.setTvAmbientMinutes(previous.tv.ambientMinutes)
             settings.setLyricsStyle(previous.lyricsStyle)
+            runBlocking { settings.editNow { } }
         }
     }
 

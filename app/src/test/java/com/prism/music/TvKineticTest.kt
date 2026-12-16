@@ -95,6 +95,7 @@ class TvKineticTest {
         val active = androidx.compose.runtime.mutableStateOf(true)
         val visible = androidx.compose.runtime.mutableStateOf(true)
         val reader = com.prism.music.playback.VisualizerTap
+        val previousHolds = Idle.holds
         val synced = session.copy(prefs = prefs.copy(beatSync = true))
         compose.setContent {
             TvTheme(AppSettings()) {
@@ -109,8 +110,10 @@ class TvKineticTest {
         }
         compose.waitForIdle()
         assertTrue(reader.listening)
+        assertEquals(previousHolds + 1, Idle.holds)
         press(Key.DirectionDown)
         assertFalse(reader.listening)
+        assertEquals(previousHolds, Idle.holds)
         press(Key.DirectionCenter)
         assertTrue(reader.listening)
         active.value = false
@@ -122,6 +125,7 @@ class TvKineticTest {
         visible.value = false
         compose.waitForIdle()
         assertFalse(reader.listening)
+        assertEquals(previousHolds, Idle.holds)
     }
 
     @Test fun controlsChangeStylesSongMoodAndBeatDelay() {

@@ -15,6 +15,8 @@ Word timing unlocks every style. Songs with line timing use Dust and keep your s
 
 Beat sync uses Prism’s visualizer while the lyrics are on screen and playing. It never records the microphone. Beat timing adjusts the visual pulse in 10 ms steps, up to 150 ms earlier or later. **Lyrics timing** adjusts the words independently. Reduce motion takes precedence over Lively and Beat sync.
 
+While Kinetic Lyrics is visible, Prism holds its ambient timer so you can watch a whole song without pressing a key. The normal timer resumes when you leave.
+
 ## Implementation
 
 The timing, camera, typography, line grouping and mood rules are adapted from [Dot-Play at 0c73d0cf](https://github.com/ansh-logics/Dot-Play/tree/0c73d0cf1b36acb223d7b8f40cd6896204e22b8d) under the [MIT license](../app/src/main/assets/licenses/dot-play.txt). Android Canvas draws the effects, using small bitmap meshes for Lens, custom outline icons and capped particle batches for Dust. These differ from the desktop WebGL shaders. Beat accents are estimated locally from the audio spectrum. The playback clock is the sole time source for words and seeking.
