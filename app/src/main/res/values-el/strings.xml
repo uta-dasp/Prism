@@ -6134,4 +6134,8 @@
     <string name="prefer_audio_addons_info">Το YouTube Music ξεκινά αμέσως. Το Prism στέλνει τον τίτλο και τον καλλιτέχνη στα πρόσθετά σας και αλλάζει πηγή όταν είναι έτοιμη μια αντίστοιχη εγγραφή υψηλότερης ποιότητας.</string>
     <string name="audio_addon_priority_position">Προτεραιότητα %1$d από %2$d</string>
     <string name="audio_addon_priority_info">Το Prism ελέγχει τα πρόσθετα από πάνω προς τα κάτω για ήχο υψηλότερης ποιότητας.</string>
+    <string name="tv_kinetic_experiment">Kinetic Lyrics (Πειραματικό)</string>
+    <string name="tv_kinetic_mood">Διάθεση τραγουδιού</string>
+    <string name="tv_kinetic_beat">Συγχρονισμός ρυθμού</string>
+    <string name="tv_kinetic_calibration">Χρονισμός ρυθμού</string>
 </resources>

@@ -6134,4 +6134,8 @@
     <string name="prefer_audio_addons_info">YouTube Music begint meteen. Prism stuurt titel en artiest naar je add-ons en schakelt over zodra een passende opname van hogere kwaliteit klaar is.</string>
     <string name="audio_addon_priority_position">Prioriteit %1$d van %2$d</string>
     <string name="audio_addon_priority_info">Prism controleert de add-ons van boven naar beneden op audio van hogere kwaliteit.</string>
+    <string name="tv_kinetic_experiment">Kinetic Lyrics (Experimenteel)</string>
+    <string name="tv_kinetic_mood">Sfeer van het nummer</string>
+    <string name="tv_kinetic_beat">Synchroniseer met beat</string>
+    <string name="tv_kinetic_calibration">Timing van de beat</string>
 </resources>

@@ -6043,4 +6043,8 @@
     <string name="prefer_audio_addons_info">YouTube Music เริ่มเล่นทันที Prism ส่งชื่อเพลงและศิลปินไปยังส่วนเสริม และสลับเมื่อเสียงบันทึกที่ตรงกันและคุณภาพสูงกว่าพร้อมเล่น</string>
     <string name="audio_addon_priority_position">ลำดับความสำคัญ %1$d จาก %2$d</string>
     <string name="audio_addon_priority_info">Prism ตรวจสอบส่วนเสริมจากบนลงล่างเพื่อหาเสียงคุณภาพสูงขึ้น</string>
+    <string name="tv_kinetic_experiment">Kinetic Lyrics (ทดลอง)</string>
+    <string name="tv_kinetic_mood">อารมณ์เพลง</string>
+    <string name="tv_kinetic_beat">ซิงค์กับจังหวะ</string>
+    <string name="tv_kinetic_calibration">เวลาจังหวะ</string>
 </resources>

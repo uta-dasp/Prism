@@ -6043,4 +6043,8 @@
     <string name="prefer_audio_addons_info">YouTube Music 會立即播放。Prism 將曲名和藝人傳送給你的外掛，找到相符且音質更高的錄音後便會切換。</string>
     <string name="audio_addon_priority_position">優先順序 %1$d / %2$d</string>
     <string name="audio_addon_priority_info">Prism 會從上到下依序檢查外掛，尋找音質更高的音源。</string>
+    <string name="tv_kinetic_experiment">Kinetic Lyrics (實驗性)</string>
+    <string name="tv_kinetic_mood">歌曲氛圍</string>
+    <string name="tv_kinetic_beat">節拍同步</string>
+    <string name="tv_kinetic_calibration">節拍偏移</string>
 </resources>

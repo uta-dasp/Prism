@@ -199,6 +199,10 @@ fun TvSettingsPlace(nav: TvNav) {
             ),
             // The phone's own lyrics style, with a live example of each (TvLyricsStyleChoice).
             TvSettingRow(TvSetting(tr(R.string.lyrics_style), settings.lyricsLook.style.label), TvSettingAction.Run { pickingLyricsStyle = true }),
+            TvSettingRow(
+                TvSetting(tr(R.string.tv_kinetic_experiment), on = settings.tv.kinetic.enabled),
+                TvSettingAction.Flip({ c.settings.setTvKinetic(settings.tv.kinetic.copy(enabled = it)) }, settings.tv.kinetic.enabled),
+            ),
             // How dark the background is behind the player and lyrics (1.8.1, Reddit); as it comes unless picked.
             TvSettingRow(
                 TvSetting(tr(R.string.tv_backdrop), tvBackdropLabel(settings.tv.backdropDim), info = tr(R.string.tv_backdrop_info)),

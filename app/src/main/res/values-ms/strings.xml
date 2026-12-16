@@ -6043,4 +6043,8 @@
     <string name="prefer_audio_addons_info">YouTube Music terus dimainkan. Prism menghantar tajuk dan nama artis kepada alat tambah dan beralih apabila rakaman sepadan dengan kualiti lebih tinggi sedia dimainkan.</string>
     <string name="audio_addon_priority_position">Keutamaan %1$d daripada %2$d</string>
     <string name="audio_addon_priority_info">Prism menyemak alat tambah dari atas ke bawah untuk mencari audio berkualiti lebih tinggi.</string>
+    <string name="tv_kinetic_experiment">Kinetic Lyrics (Percubaan)</string>
+    <string name="tv_kinetic_mood">Suasana lagu</string>
+    <string name="tv_kinetic_beat">Segerak dengan rentak</string>
+    <string name="tv_kinetic_calibration">Masa rentak</string>
 </resources>

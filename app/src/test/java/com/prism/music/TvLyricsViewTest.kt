@@ -32,7 +32,7 @@ import kotlin.math.abs
 
 /** Lyrics on the TV as on the phone's lyrics page (1.8.0): the bolder font, gliding lines, background vocals, breaks. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34], qualifiers = "w960dp-h540dp-land-xhdpi", application = android.app.Application::class)
+@Config(sdk = [34], qualifiers = "w960dp-h540dp-land-xhdpi", application = TvComposeTestApplication::class)
 class TvLyricsViewTest {
     @get:Rule val compose = createComposeRule()
 

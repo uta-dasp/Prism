@@ -36,7 +36,7 @@ import org.robolectric.annotation.Config
  * updating the active line as playback advances after a seek.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34], qualifiers = "w960dp-h540dp-land-xhdpi", application = android.app.Application::class)
+@Config(sdk = [34], qualifiers = "w960dp-h540dp-land-xhdpi", application = TvComposeTestApplication::class)
 class TvLyricsFollowAfterPickTest {
     @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
 

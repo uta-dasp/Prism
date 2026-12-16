@@ -6043,4 +6043,8 @@
     <string name="prefer_audio_addons_info">YouTube Music이 즉시 재생됩니다. Prism은 제목과 아티스트를 애드온에 보내고, 일치하는 더 높은 음질의 음원이 준비되면 전환합니다.</string>
     <string name="audio_addon_priority_position">우선순위 %1$d / %2$d</string>
     <string name="audio_addon_priority_info">Prism은 더 높은 음질을 찾기 위해 위에서부터 애드온을 확인합니다.</string>
+    <string name="tv_kinetic_experiment">Kinetic Lyrics (실험 기능)</string>
+    <string name="tv_kinetic_mood">곡 분위기</string>
+    <string name="tv_kinetic_beat">비트 동기화</string>
+    <string name="tv_kinetic_calibration">비트 타이밍</string>
 </resources>

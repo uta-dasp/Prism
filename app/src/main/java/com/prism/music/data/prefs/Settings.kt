@@ -850,6 +850,19 @@ enum class ExplicitContent(val label: String) { SHOW(tr(R.string.explicit_show))
 
 /** Where the tabs sit on a tablet or a wide window (#264); phones always have them at the bottom. Side = as before 1.8.0. */
 enum class TabBarPosition(val label: String) { SIDE(tr(R.string.down_the_side)), BOTTOM(tr(R.string.at_the_bottom)) }
+
+/** The standalone TV lyrics page. Song keys are Prism IDs, independent of the current audio stream. */
+@Serializable
+data class TvKineticPrefs(
+    val enabled: Boolean = false,
+    val style: String = "AUTO",
+    val moods: Map<String, String> = emptyMap(),
+    val lively: Boolean = false,
+    val beatSync: Boolean = false,
+    val beatOffsetMs: Int = 0,
+    val reduceMotion: Boolean = false,
+)
+
 /**
  * Prism TV's settings and the phone's desk mode (1.8.0): how Prism behaves on a TV, and the ambient screen both share
  * (not part of a Look). Nested (see [ShapeLook]).
@@ -877,6 +890,7 @@ data class TvPrefs(
     val backdropDim: Int = 0,
     /** #636 (1.8.9): pure black resting screen on TV (off by default: cover, song and lyrics). */
     val ambientBlack: Boolean = false,
+    val kinetic: TvKineticPrefs = TvKineticPrefs(),
 ) {
     companion object {
         const val DIM_LIGHTER = -1
@@ -2543,6 +2557,7 @@ class SettingsRepository(
         val tvAmbientMinutes = intPreferencesKey("tv_ambient_minutes")
         val deskMode = booleanPreferencesKey("desk_mode")
         val tvLyricsScale = floatPreferencesKey("tv_lyrics_scale")
+        val tvKinetic = stringPreferencesKey("tv_kinetic")
     val tvWelcomed = booleanPreferencesKey("tv_welcomed")
         val tvHomeLayout = stringPreferencesKey("tv_home_layout")
         val tvBackdropDim = intPreferencesKey("tv_backdrop_dim")
@@ -2803,6 +2818,7 @@ class SettingsRepository(
                 "lock_portrait", "pause_on_mute", "pip_mode", "panel_swipes", "recent_shows", "queue_locked", "scroll_shows_controls", "playlist_genres", "artist_bio", "artist_you", "artist_essentials", "artist_liked", "screen_fades", "player_gestures_everywhere", "page_slide", "tab_bar_position",
                 // 1.8.0 ([TvPrefs]): how Prism behaves on a TV and in desk mode.
                 "tv_ambient_minutes", "desk_mode", "tv_lyrics_scale", "tv_welcomed", "tv_home_layout", "tv_backdrop_dim", "tv_ambient_black",
+                "tv_kinetic",
                 // 1.7.8 ([SoundPrefs]).
                 "crossfade_curve", "normalize_target", "normalize_albums", "music_speed", "music_pitch",
                 "skip_silence_episodes", "sleep_fade", "pause_fade",
@@ -3332,6 +3348,8 @@ class SettingsRepository(
                 ambientMinutes = (p[K.tvAmbientMinutes] ?: d.tv.ambientMinutes).coerceIn(com.prism.music.ui.tv.AMBIENT_KEEP_PLAYER, 60),
                 deskMode = p[K.deskMode] ?: d.tv.deskMode,
                 lyricsScale = (p[K.tvLyricsScale] ?: d.tv.lyricsScale).coerceIn(0.75f, 1.5f),
+                kinetic = p[K.tvKinetic]?.let { runCatching { json.decodeFromString<TvKineticPrefs>(it) }.getOrNull() }
+                    ?: d.tv.kinetic,
             welcomed = p[K.tvWelcomed] ?: d.tv.welcomed,
                 homeLayout = p[K.tvHomeLayout]?.let { runCatching { json.decodeFromString<List<HomeSectionConfig>>(it) }.getOrNull() } ?: d.tv.homeLayout,
                 backdropDim = (p[K.tvBackdropDim] ?: d.tv.backdropDim).coerceIn(TvPrefs.DIM_LIGHTER, TvPrefs.DIM_DARKEST),
@@ -4060,6 +4078,9 @@ class SettingsRepository(
     fun setTvAmbientMinutes(v: Int) = edit { it[K.tvAmbientMinutes] = v.coerceIn(com.prism.music.ui.tv.AMBIENT_KEEP_PLAYER, 60) }
     fun setDeskMode(v: Boolean) = edit { it[K.deskMode] = v }
     fun setTvLyricsScale(v: Float) = edit { it[K.tvLyricsScale] = v.coerceIn(0.75f, 1.5f) }
+    fun setTvKinetic(v: TvKineticPrefs) = edit {
+        it[K.tvKinetic] = json.encodeToString<TvKineticPrefs>(v.copy(beatOffsetMs = v.beatOffsetMs.coerceIn(-150, 150)))
+    }
     fun setTvBackdropDim(v: Int) = edit { it[K.tvBackdropDim] = v.coerceIn(TvPrefs.DIM_LIGHTER, TvPrefs.DIM_DARKEST) }
     fun setTvAmbientBlack(v: Boolean) = edit { it[K.tvAmbientBlack] = v }
     fun setTvWelcomed() = edit { it[K.tvWelcomed] = true }

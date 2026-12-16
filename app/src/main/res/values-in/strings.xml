@@ -6043,4 +6043,8 @@
     <string name="prefer_audio_addons_info">YouTube Music langsung diputar. Prism mengirim judul dan artis ke add-on Anda, lalu beralih ketika rekaman yang cocok dan berkualitas lebih tinggi siap diputar.</string>
     <string name="audio_addon_priority_position">Prioritas %1$d dari %2$d</string>
     <string name="audio_addon_priority_info">Prism memeriksa add-on dari atas ke bawah untuk mencari audio berkualitas lebih tinggi.</string>
+    <string name="tv_kinetic_experiment">Kinetic Lyrics (Eksperimental)</string>
+    <string name="tv_kinetic_mood">Suasana lagu</string>
+    <string name="tv_kinetic_beat">Sinkronkan irama</string>
+    <string name="tv_kinetic_calibration">Waktu irama</string>
 </resources>

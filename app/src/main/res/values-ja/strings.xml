@@ -6043,4 +6043,8 @@
     <string name="prefer_audio_addons_info">YouTube Music ですぐに再生します。Prism は曲名とアーティスト名をアドオンに送信し、一致する高音質の音源が用意できたら切り替えます。</string>
     <string name="audio_addon_priority_position">優先順位 %1$d / %2$d</string>
     <string name="audio_addon_priority_info">Prism はより高音質な音源を探すため、上から順にアドオンを確認します。</string>
+    <string name="tv_kinetic_experiment">Kinetic Lyrics (試験機能)</string>
+    <string name="tv_kinetic_mood">曲の雰囲気</string>
+    <string name="tv_kinetic_beat">ビートに同期</string>
+    <string name="tv_kinetic_calibration">ビートのタイミング</string>
 </resources>

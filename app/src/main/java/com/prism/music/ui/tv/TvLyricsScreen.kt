@@ -79,6 +79,10 @@ import com.prism.music.ui.theme.AppFonts
 import com.prism.music.ui.theme.LocalAppSettings
 import com.prism.music.ui.theme.LocalContainer
 import com.prism.music.ui.theme.LocalLyricsFont
+import com.prism.music.ui.tv.kinetic.KineticControls
+import com.prism.music.ui.tv.kinetic.KineticSession
+import com.prism.music.ui.tv.kinetic.KineticStage
+import com.prism.music.ui.tv.kinetic.rememberKineticSession
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlin.math.abs
@@ -145,6 +149,7 @@ fun TvLyricsScreen(
     toButtons: androidx.compose.ui.focus.FocusRequester? = null,
     /** The title and the progress shown (over a video they fade while the remote is put down; the lines stay). */
     chrome: Boolean = true,
+    kinetic: KineticSession? = null,
 ) {
     val scheme = MaterialTheme.colorScheme
     val settings = LocalAppSettings.current
@@ -161,19 +166,32 @@ fun TvLyricsScreen(
         textAlign = if (centred) TextAlign.Center else TextAlign.Start,
         textDirection = androidx.compose.ui.text.style.TextDirection.Content,
     )
+    val showStage = kinetic?.ready == true && picked == null && !overVideo
     Box(modifier.fillMaxSize().testTag(TAG_LYRICS)) {
         if (overVideo) TvVideoScrim()
         else {
             TvMeshBackdrop(now.art)
             // Bold card: the lines on the cover's own color, as the phone's lyrics page.
-            look.card?.let { card -> Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(card, lerp(card, Color.Black, 0.35f))))) }
+            if (!showStage) look.card?.let { card -> Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(card, lerp(card, Color.Black, 0.35f))))) }
+        }
+        // The remote keeps the very same focus node when picking a line switches out of Kinetic.
+        Box(
+            Modifier.fillMaxSize()
+                .then(if (linesFocus != null) Modifier.focusRequester(linesFocus) else Modifier)
+                .tvItem("$TAG_LYRICS/lines", entry = true)
+                .then(if (toButtons != null) Modifier.focusProperties { right = toButtons } else Modifier)
+                .focusable(),
+        ) {
+            if (showStage) {
+                KineticStage(kinetic, now, clock, accent, lyrics.lines, lyrics.current, roman, romanInstead, translations)
+            } else {
+                TvLyricsList(
+                    lyrics.lines, lyrics.current, picked, clock, style, look, axis, centred, onCard,
+                    note = settings.lyricsGapMark == LyricsGapMark.NOTE, roman, romanInstead, translations,
+                )
+            }
         }
         TvLyricsChrome(chrome) { TvLyricsTitle(now) }
-        // On its own: the song's progress moving (twice a second) redraws the header and the foot, not the lines.
-        TvLyricsList(
-            lyrics.lines, lyrics.current, picked, clock, style, look, axis, centred, onCard,
-            note = settings.lyricsGapMark == LyricsGapMark.NOTE, roman, romanInstead, translations, linesFocus, toButtons,
-        )
         TvLyricsChrome(chrome, Modifier.align(Alignment.BottomCenter)) {
             TvProgress(
                 now.fraction, now.played, now.total,
@@ -248,8 +266,6 @@ private fun TvLyricsList(
     roman: List<LyricLine?>?,
     romanInstead: Boolean,
     translations: List<String?>?,
-    linesFocus: androidx.compose.ui.focus.FocusRequester?,
-    toButtons: androidx.compose.ui.focus.FocusRequester?,
 ) {
     TvLyricsCounts.lists++
     val target = picked ?: current
@@ -267,11 +283,7 @@ private fun TvLyricsList(
         }
     }
     BoxWithConstraints(
-        Modifier.fillMaxSize().padding(horizontal = 76.dp).padding(top = 106.dp, bottom = 96.dp)
-            .then(if (linesFocus != null) Modifier.focusRequester(linesFocus) else Modifier)
-            .tvItem("$TAG_LYRICS/lines", entry = true)
-            .then(if (toButtons != null) Modifier.focusProperties { right = toButtons } else Modifier)
-            .focusable(),
+        Modifier.fillMaxSize().padding(horizontal = 76.dp).padding(top = 106.dp, bottom = 96.dp),
     ) {
         val settle = maxHeight * SETTLE_AT
         LazyColumn(
@@ -337,6 +349,7 @@ private fun TvLyricsList(
 
 /** How often the lyrics' parts are composed (tests: the lines aren't composed again frame by frame). */
 internal object TvLyricsCounts {
+    @Volatile var kinetic: String? = null
     @Volatile var lists = 0
     @Volatile var lines = 0
     /** The title, progress and buttons are shown (the in-app tests read it while lyrics play over a video). */
@@ -477,6 +490,7 @@ fun TvLyricsPlace(
     buttons: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit = {},
     /** The timing's panel, its nudge taking the requester (the tests' stand-in; the song's own timing otherwise). */
     timingPanel: @Composable androidx.compose.foundation.layout.BoxScope.(androidx.compose.ui.focus.FocusRequester) -> Unit = { TvTimingPanel(it) },
+    kinetic: KineticSession? = null,
     onSeek: (Long) -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
@@ -486,6 +500,7 @@ fun TvLyricsPlace(
     val untimed = remember(lines) { lines.none { it.timeMs >= 0 } }
     var picked by remember(words) { mutableStateOf<Int?>(null) }
     var timing by remember { mutableStateOf(false) }
+    var options by remember(kinetic?.songId) { mutableStateOf(false) }
     var lastKey by remember { androidx.compose.runtime.mutableLongStateOf(0L) }
     val linesFocus = remember { androidx.compose.ui.focus.FocusRequester() }
     val buttonsFocus = remember { androidx.compose.ui.focus.FocusRequester() }
@@ -529,16 +544,21 @@ fun TvLyricsPlace(
     }
     // Over a music video (the owner's TV: they "should disappear after a second or two"): the title, the progress and
     // the buttons fade TV_LYRICS_CHROME_MS after the last key while the song plays, as the video's own controls do; the
-    // lines stay. A key then only brings them back; paused, they stay. On the lyrics page they always show.
-    val autoHide = overVideo
+    // lines stay. A key then only brings them back. Kinetic also hides them while following,
+    // and keeps the remote responsive. The ordinary lyrics list always shows its controls.
+    val immersive = kinetic?.ready == true && picked == null
+    val autoHide = overVideo || immersive
     var chrome by remember { mutableStateOf(true) }
     var touched by remember { androidx.compose.runtime.mutableLongStateOf(0L) }
     // A key whose key-down brought them back: its repeats and key-up go too (a button would click on key-up).
     var swallow by remember { mutableStateOf<Key?>(null) }
+    var focusControls by remember { mutableStateOf(false) }
     var buttonsFocused by remember { mutableStateOf(false) }
     LaunchedEffect(now.playing) { if (!now.playing) chrome = true }
-    LaunchedEffect(autoHide, chrome, now.playing, timing, touched) {
-        if (!autoHide || !chrome || !now.playing || timing) return@LaunchedEffect
+    LaunchedEffect(autoHide, chrome, now.playing, timing, touched, options, buttonsFocused) {
+        if (!autoHide) { chrome = true; return@LaunchedEffect }
+        if (options || (immersive && buttonsFocused)) return@LaunchedEffect
+        if (!chrome || !now.playing || timing) return@LaunchedEffect
         delay(TV_LYRICS_CHROME_MS)
         // Focus first onto the lines, then the buttons fade: it's never left on one going away.
         if (buttonsFocused) runCatching { linesFocus.requestFocus() }
@@ -551,7 +571,17 @@ fun TvLyricsPlace(
             if (swallow == e.key) { if (e.type == KeyEventType.KeyUp) swallow = null; return@onPreviewKeyEvent true }
             if (e.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
             touched = System.nanoTime()
-            // Hidden: the key only brings them back (Back still closes the lyrics).
+            // Kinetic keeps Up, Down and OK immediate. Right wakes the row and moves to Timing.
+            if (immersive && !chrome && e.key != Key.Back) {
+                chrome = true
+                if (e.key == Key.DirectionRight) {
+                    focusControls = true
+                    swallow = e.key
+                    return@onPreviewKeyEvent true
+                }
+                return@onPreviewKeyEvent false
+            }
+            // Hidden over video: the key only brings them back (Back still closes the lyrics).
             if (!chrome && e.key != Key.Back) { chrome = true; swallow = e.key; true } else false
         },
     ) {
@@ -559,7 +589,7 @@ fun TvLyricsPlace(
         TvLyricsScreen(
             now, TvLyrics(lines, current, 0L, source), clock, picked = picked, accent = accent,
             roman = roman, romanInstead = romanInstead, translations = translations, linesFocus = linesFocus, overVideo = overVideo,
-            toButtons = buttonsFocus, chrome = chrome,
+            toButtons = buttonsFocus, chrome = chrome, kinetic = kinetic,
             modifier = Modifier.onPreviewKeyEvent { e ->
                 if (e.type != KeyEventType.KeyDown || timing) return@onPreviewKeyEvent false
                 lastKey = System.nanoTime()
@@ -567,6 +597,7 @@ fun TvLyricsPlace(
                     Key.DirectionUp -> { picked = ((picked ?: current) - 1).coerceAtLeast(0); true }
                     Key.DirectionDown -> { picked = ((picked ?: current) + 1).coerceAtMost(lines.lastIndex); true }
                     Key.DirectionCenter, Key.Enter -> {
+                        if (kinetic != null && e.nativeKeyEvent.repeatCount > 0) return@onPreviewKeyEvent true
                         val p = picked
                         if (p != null) { onSeek(lines[p].timeMs); picked = null } else onPlayPause()
                         true
@@ -591,10 +622,21 @@ fun TvLyricsPlace(
                         )
                         buttons()
                         TvButton(tr(R.string.lyrics_timing), { timing = true }, canFocus.tvItem("$TAG_LYRICS/timing"), icon = com.prism.music.ui.theme.PrismIcons.Timer)
+                        if (kinetic != null && !untimed) TvButton("Kinetic Lyrics", { options = true }, canFocus.tvItem("$TAG_LYRICS/kinetic"))
                     }
                 }
             }
             status?.let { TvLyricsChrome(chrome) { TvLyricsStatus(it) } }
+        }
+        if (chrome && focusControls) LaunchedEffect(Unit) {
+            runCatching { buttonsFocus.requestFocus() }
+            focusControls = false
+        }
+        if (options && kinetic != null) {
+            KineticControls(kinetic) {
+                options = false
+                runCatching { linesFocus.requestFocus() }
+            }
         }
         if (timing) {
             androidx.activity.compose.BackHandler { timing = false; runCatching { linesFocus.requestFocus() } }
@@ -755,7 +797,10 @@ fun TvSongLyrics(onGone: () -> Unit, overVideo: Boolean = false) {
     // Made again at each seek, so one while paused still moves the lines (the release check); paused, it stands still
     // rather than looking every frame.
     val jumps by c.player.jumps.collectAsState()
-    val clock = androidx.compose.runtime.key(jumps) { com.prism.music.ui.player.rememberLyricClock(now.playing) }
+    val calmClock = !overVideo && LocalAppSettings.current.tv.kinetic.enabled
+    val clock = androidx.compose.runtime.key(jumps, calmClock) {
+        com.prism.music.ui.player.rememberLyricClock(now.playing, everyMs = if (calmClock) 33L else 0L)
+    }
     val accent = rememberTvAccent(now.art)
     val lines = state.lines
     val current = tvCurrentLine(lines, clock)
@@ -765,6 +810,7 @@ fun TvSongLyrics(onGone: () -> Unit, overVideo: Boolean = false) {
     TvLyricsPlace(
         now, lines, current, clock, state.loading, state.unavailable, state.source?.label, accent, onPlayPause = { c.player.togglePlay() },
         roman = roman, romanInstead = romanInstead, translations = translations, overVideo = overVideo,
+        kinetic = if (overVideo) null else rememberKineticSession(s, lines, roman, romanInstead),
     ) { ms -> c.player.seekToLyric(ms) }
 }
 

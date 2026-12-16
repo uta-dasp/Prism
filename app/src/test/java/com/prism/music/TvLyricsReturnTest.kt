@@ -39,7 +39,7 @@ import org.robolectric.annotation.Config
 
 /** The TV's lyrics (1.8.0): back to the sung line after picking another, and the timing's steps. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34], qualifiers = "w960dp-h540dp-land-xhdpi", application = android.app.Application::class)
+@Config(sdk = [34], qualifiers = "w960dp-h540dp-land-xhdpi", application = TvComposeTestApplication::class)
 class TvLyricsReturnTest {
     @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
 

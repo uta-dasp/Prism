@@ -6134,4 +6134,8 @@
     <string name="prefer_audio_addons_info">YouTube Music بلافاصله پخش می‌شود. Prism نام آهنگ و هنرمند را به افزونه‌هایتان می‌فرستد و با آماده شدن نسخهٔ مطابق و باکیفیت‌تر، منبع را عوض می‌کند.</string>
     <string name="audio_addon_priority_position">اولویت %1$d از %2$d</string>
     <string name="audio_addon_priority_info">Prism افزونه‌ها را از بالا به پایین برای یافتن صدای باکیفیت‌تر بررسی می‌کند.</string>
+    <string name="tv_kinetic_experiment">Kinetic Lyrics (آزمایشی)</string>
+    <string name="tv_kinetic_mood">حال‌وهوای آهنگ</string>
+    <string name="tv_kinetic_beat">همگام‌سازی با ضرب</string>
+    <string name="tv_kinetic_calibration">زمان‌بندی ضرب</string>
 </resources>

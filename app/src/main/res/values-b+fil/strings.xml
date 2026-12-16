@@ -6134,4 +6134,8 @@
     <string name="prefer_audio_addons_info">Magsisimula agad ang YouTube Music. Ipapadala ng Prism ang pamagat at artist sa iyong mga add-on at lilipat kapag may nakahandang tugmang mas mataas ang kalidad.</string>
     <string name="audio_addon_priority_position">Priyoridad %1$d sa %2$d</string>
     <string name="audio_addon_priority_info">Sinusuri ng Prism ang mga add-on mula sa itaas pababa para mapahusay ang kalidad ng playback.</string>
+    <string name="tv_kinetic_experiment">Kinetic Lyrics (Eksperimento)</string>
+    <string name="tv_kinetic_mood">Mood ng kanta</string>
+    <string name="tv_kinetic_beat">I-sync sa beat</string>
+    <string name="tv_kinetic_calibration">Timing ng beat</string>
 </resources>

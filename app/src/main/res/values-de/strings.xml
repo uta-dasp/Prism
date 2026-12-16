@@ -6134,4 +6134,8 @@
     <string name="prefer_audio_addons_info">YouTube Music startet sofort. Prism sendet Titel und Interpret an deine Erweiterungen und wechselt, sobald eine passende Aufnahme in höherer Qualität bereit ist.</string>
     <string name="audio_addon_priority_position">Priorität %1$d von %2$d</string>
     <string name="audio_addon_priority_info">Prism prüft die Add-ons von oben nach unten auf höhere Audioqualität.</string>
+    <string name="tv_kinetic_experiment">Kinetic Lyrics (Experimentell)</string>
+    <string name="tv_kinetic_mood">Stimmung des Songs</string>
+    <string name="tv_kinetic_beat">Mit Beat synchronisieren</string>
+    <string name="tv_kinetic_calibration">Beat-Timing</string>
 </resources>

@@ -29,6 +29,16 @@ const val SOURCE_URL = "https://github.com/Yigder/Prism"
 private class Library(val name: String, val by: String, val license: String, val text: String, val url: String)
 
 private val libraries = listOf(
+    Library("Dot-Play · Kinetic Lyrics", "Ansh Bhatt", "MIT", "dot-play", "https://github.com/ansh-logics/Dot-Play"),
+    Library("Pinyon Script", "The Pinyon Project Authors", tr(R.string.sil_open_font_license_1_1), "kinetic_pinyonscript", "https://github.com/google/fonts/tree/main/ofl/pinyonscript"),
+    Library("Anton", "The Anton Project Authors", tr(R.string.sil_open_font_license_1_1), "kinetic_anton", "https://github.com/google/fonts/tree/main/ofl/anton"),
+    Library("Archivo Black", "The Archivo Black Project Authors", tr(R.string.sil_open_font_license_1_1), "kinetic_archivoblack", "https://github.com/google/fonts/tree/main/ofl/archivoblack"),
+    Library("Unbounded", "The Unbounded Project Authors", tr(R.string.sil_open_font_license_1_1), "kinetic_unbounded", "https://github.com/google/fonts/tree/main/ofl/unbounded"),
+    Library("Rozha One", "Indian Type Foundry", tr(R.string.sil_open_font_license_1_1), "kinetic_rozhaone", "https://github.com/google/fonts/tree/main/ofl/rozhaone"),
+    Library("Cormorant Garamond", "The Cormorant Project Authors", tr(R.string.sil_open_font_license_1_1), "kinetic_cormorantgaramond", "https://github.com/google/fonts/tree/main/ofl/cormorantgaramond"),
+    Library("Pirata One", "Rodrigo Fuenzalida and Nicolas Massi", tr(R.string.sil_open_font_license_1_1), "kinetic_pirataone", "https://github.com/google/fonts/tree/main/ofl/pirataone"),
+    Library("Tiro Devanagari Hindi", "The Indigo Project Authors", tr(R.string.sil_open_font_license_1_1), "kinetic_tirodevanagarihindi", "https://github.com/google/fonts/tree/main/ofl/tirodevanagarihindi"),
+    Library("Courier Prime", "The Courier Prime Project Authors", tr(R.string.sil_open_font_license_1_1), "kinetic_courierprime", "https://github.com/google/fonts/tree/main/ofl/courierprime"),
     Library(tr(R.string.newpipe_extractor), tr(R.string.team_newpipe), tr(R.string.gpl_3_0_or_later), "gpl-3.0", "https://github.com/TeamNewPipe/NewPipeExtractor"),
     Library("nanojson", tr(R.string.matt_mastracci_team_newpipe), tr(R.string.mit_or_apache_2_0), "apache-2.0", "https://github.com/TeamNewPipe/nanojson"),
     Library(tr(R.string.rhino), tr(R.string.mozilla), tr(R.string.mpl_2_0), "mpl-2.0", "https://github.com/mozilla/rhino"),

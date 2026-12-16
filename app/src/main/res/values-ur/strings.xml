@@ -6134,4 +6134,8 @@
     <string name="prefer_audio_addons_info">YouTube Music فوراً چلنا شروع ہوتا ہے۔ Prism گانے کا عنوان اور فنکار کا نام آپ کے ایڈ آنز کو بھیجتا ہے اور بہتر معیار کی مماثل ریکارڈنگ تیار ہونے پر اس پر منتقل ہو جاتا ہے۔</string>
     <string name="audio_addon_priority_position">ترجیح %1$d از %2$d</string>
     <string name="audio_addon_priority_info">Prism بہتر معیار کی آڈیو ڈھونڈنے کے لیے ایڈ آنز کو اوپر سے نیچے تک دیکھتا ہے۔</string>
+    <string name="tv_kinetic_experiment">Kinetic Lyrics (تجرباتی)</string>
+    <string name="tv_kinetic_mood">گانے کا مزاج</string>
+    <string name="tv_kinetic_beat">تال کے ساتھ ہم آہنگی</string>
+    <string name="tv_kinetic_calibration">تال کا وقت</string>
 </resources>

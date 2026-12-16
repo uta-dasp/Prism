@@ -6134,4 +6134,8 @@
     <string name="prefer_audio_addons_info">YouTube Music সঙ্গে সঙ্গে শুরু হয়। Prism গানের নাম ও শিল্পীকে আপনার অ্যাড-অনে পাঠায় এবং বেশি মানের মিল প্রস্তুত হলে সেখানে বদলে যায়।</string>
     <string name="audio_addon_priority_position">অগ্রাধিকার %2$dটির মধ্যে %1$d</string>
     <string name="audio_addon_priority_info">উন্নত মানের অডিও পেতে Prism উপর থেকে নিচের ক্রমে অ্যাড-অনগুলো পরীক্ষা করে।</string>
+    <string name="tv_kinetic_experiment">Kinetic Lyrics (পরীক্ষামূলক)</string>
+    <string name="tv_kinetic_mood">গানের মেজাজ</string>
+    <string name="tv_kinetic_beat">তালের সঙ্গে সিঙ্ক</string>
+    <string name="tv_kinetic_calibration">তালের সময়</string>
 </resources>

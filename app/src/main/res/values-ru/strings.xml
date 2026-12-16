@@ -6316,4 +6316,8 @@
     <string name="prefer_audio_addons_info">YouTube Music начинает играть сразу. Prism отправляет название песни и исполнителя дополнениям и переключается, когда готова соответствующая запись более высокого качества.</string>
     <string name="audio_addon_priority_position">Приоритет %1$d из %2$d</string>
     <string name="audio_addon_priority_info">Prism проверяет дополнения сверху вниз в поисках звука более высокого качества.</string>
+    <string name="tv_kinetic_experiment">Kinetic Lyrics (Экспериментально)</string>
+    <string name="tv_kinetic_mood">Настроение трека</string>
+    <string name="tv_kinetic_beat">В такт музыке</string>
+    <string name="tv_kinetic_calibration">Сдвиг ритма</string>
 </resources>
