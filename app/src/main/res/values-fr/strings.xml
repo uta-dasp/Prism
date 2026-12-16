@@ -6229,4 +6229,20 @@
     <string name="tv_kinetic_mood">Ambiance du titre</string>
     <string name="tv_kinetic_beat">Synchroniser au rythme</string>
     <string name="tv_kinetic_calibration">Décalage du rythme</string>
+    <string name="tv_language_fonts">Polices pour les autres langues</string>
+    <string name="tv_language_fonts_info">Ajoutez un fichier .ttf ou .otf pour les caractères absents de votre police principale. Prism essaie ces polices dans l’ordre pour les titres des morceaux, les noms des artistes et les paroles. Retirer une police ne supprime pas le fichier d’origine.</string>
+    <string name="tv_font_confirm">Ajouter cette police à Prism pour les autres langues ?</string>
+    <string name="tv_font_added">%1$s a été ajoutée pour les autres langues</string>
+    <string name="tv_font_no_picker">Ce téléviseur n’a pas de sélecteur de fichiers. Ouvrez un fichier .ttf ou .otf dans une autre application et partagez-le avec Prism.</string>
+    <string name="tv_font_move_up">Remonter %1$s</string>
+    <string name="tv_font_remove">Retirer %1$s</string>
+    <string name="tv_bangla_font">Police pour le bengali</string>
+    <string name="tv_bangla_order">Suivre l’ordre des polices pour les autres langues</string>
+    <string name="tv_bangla_font_info">Choisissez une police pour le bengali à utiliser en priorité sur les polices importées. Trois sont intégrées. Les polices de Lipighor ne sont téléchargées que si vous les choisissez et acceptez les conditions.</string>
+    <string name="tv_font_download_title">Télécharger %1$s depuis Lipighor ?</string>
+    <string name="tv_lipighor_notice">Ce téléviseur téléchargera la police Unicode directement depuis Lipighor. Vous pouvez l’utiliser pour des créations personnelles et commerciales. Il est interdit de revendre, de mettre en ligne, de partager ou de redistribuer les fichiers, de republier les œuvres de Lipighor ou de renommer ou modifier la police pour la présenter comme la vôtre. Toute infraction peut entraîner des poursuites judiciaires.\n\nConditions et crédits\nhttps://lipighor.com/EULA.html</string>
+    <string name="tv_font_agree">Accepter et télécharger</string>
+    <string name="tv_font_downloading">Téléchargement de la police…</string>
+    <string name="tv_font_download_failed">Impossible de télécharger ou de vérifier cette police. Votre police actuelle reste inchangée.</string>
+    <string name="tv_bangla_sample">%1$s · আমার বাংলা</string>
 </resources>

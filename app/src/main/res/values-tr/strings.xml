@@ -6138,4 +6138,20 @@
     <string name="tv_kinetic_mood">Şarkının havası</string>
     <string name="tv_kinetic_beat">Ritimle eşitle</string>
     <string name="tv_kinetic_calibration">Ritim zamanlaması</string>
+    <string name="tv_language_fonts">Diğer diller için yazı tipleri</string>
+    <string name="tv_language_fonts_info">Ana yazı tipinde eksik olan harfler için bir .ttf veya .otf dosyası ekle. Prism şarkı adları, sanatçı adları ve şarkı sözleri için bu yazı tiplerini sırayla dener. Yazı tipini kaldırdığında asıl dosya silinmez.</string>
+    <string name="tv_font_confirm">Bu yazı tipi Prism’e eklensin mi?</string>
+    <string name="tv_font_added">%1$s diğer diller için yazı tipleri listesine eklendi</string>
+    <string name="tv_font_no_picker">Bu televizyonda dosya seçici yok. Bir .ttf veya .otf dosyasını başka bir uygulamada açıp Prism ile paylaş.</string>
+    <string name="tv_font_move_up">%1$s yazı tipini yukarı taşı</string>
+    <string name="tv_font_remove">%1$s yazı tipini kaldır</string>
+    <string name="tv_bangla_font">Bengalce yazı tipi</string>
+    <string name="tv_bangla_order">Diğer diller için yazı tipi sırasını kullan</string>
+    <string name="tv_bangla_font_info">Prism’in içe aktardığın yazı tiplerinden önce deneyeceği bir Bengalce yazı tipi seç. Üçü uygulamaya dahildir. Lipighor yazı tipleri yalnızca onları seçip koşulları kabul ettiğinde indirilir.</string>
+    <string name="tv_font_download_title">%1$s yazı tipi Lipighor’dan indirilsin mi?</string>
+    <string name="tv_lipighor_notice">Bu televizyon Unicode yazı tipini doğrudan Lipighor’dan indirecek. Yazı tipini kişisel ve ticari tasarımlarında kullanabilirsin. Dosyaları tekrar satamaz, internete yükleyemez, paylaşamaz veya yeniden dağıtamazsın. Lipighor’un çalışmalarını yeniden yayımlayamazsın. Yazı tipinin adını veya içeriğini değiştirerek kendi eserinmiş gibi gösteremezsin. İhlal durumunda yasal işlem başlatılabilir.\n\nKoşullar ve eser sahibi\nhttps://lipighor.com/EULA.html</string>
+    <string name="tv_font_agree">Kabul et ve indir</string>
+    <string name="tv_font_downloading">Yazı tipi indiriliyor…</string>
+    <string name="tv_font_download_failed">Yazı tipi indirilemedi veya doğrulanamadı. Mevcut yazı tipin değişmedi.</string>
+    <string name="tv_bangla_sample">%1$s · আমার বাংলা</string>
 </resources>

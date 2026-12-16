@@ -6,6 +6,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.CompositionLocalProvider
 import com.prism.music.ui.theme.LocalContainer
+import com.prism.music.ui.tv.TvFontImport
 import com.prism.music.ui.tv.TvRoot
 import kotlinx.coroutines.launch
 
@@ -33,18 +34,34 @@ class TvActivity : ComponentActivity() {
         c.scope.launch(kotlinx.coroutines.Dispatchers.IO) { runCatching { c.downloads } }
         // Library: what YouTube Music keeps for the account, brought up to date as on the phone.
         if (c.settings.current.isLoggedIn) c.library.syncInBackground()
-        if (savedInstanceState == null) link.value = linkIn(intent)
         setContent {
             CompositionLocalProvider(LocalContainer provides c) { TvRoot(link) }
         }
+        if (savedInstanceState == null) receive(intent)
     }
 
     /** A link this screen was opened with (or sent while open), for [TvRoot] to open. */
     private val link = kotlinx.coroutines.flow.MutableStateFlow<android.net.Uri?>(null)
+    private var fontDialog: android.app.AlertDialog? = null
 
     override fun onNewIntent(intent: android.content.Intent) {
         super.onNewIntent(intent)
+        receive(intent)
+    }
+
+    private fun receive(intent: android.content.Intent) {
+        TvFontImport.sharedUri(intent)?.let { uri ->
+            if (container.isTv && fontDialog == null) {
+                fontDialog = TvFontImport.confirm(this, uri).apply { setOnDismissListener { fontDialog = null } }
+            }
+            return
+        }
         linkIn(intent)?.let { link.value = it }
+    }
+
+    override fun onDestroy() {
+        fontDialog?.dismiss()
+        super.onDestroy()
     }
 
     /** A link opened in Prism, or a YouTube / YouTube Music link shared to it. */

@@ -44,6 +44,8 @@
     <uses-feature android:name="android.hardware.camera.autofocus" android:required="false" />
 
     <queries>
+        <!-- Android TV may provide only a placeholder file picker. -->
+        <package android:name="com.android.tv.frameworkpackagestubs" />
         <intent>
             <action android:name="android.media.action.DISPLAY_AUDIO_EFFECT_CONTROL_PANEL" />
         </intent>
@@ -209,6 +211,29 @@
                 <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- Only TVs with custom font fallback should offer Prism for a font. A SEND carries its URI
+             in EXTRA_STREAM, so the receiver checks its scheme as well as the MIME type. -->
+        <activity-alias
+            android:name=".TvLanguageFont"
+            android:enabled="false"
+            android:exported="true"
+            android:targetActivity=".TvActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="font/ttf" />
+                <data android:mimeType="font/otf" />
+                <data android:mimeType="font/sfnt" />
+                <data android:mimeType="application/x-font-ttf" />
+                <data android:mimeType="application/x-font-otf" />
+                <data android:mimeType="application/font-sfnt" />
+                <data android:mimeType="application/vnd.ms-opentype" />
+                <data android:mimeType="application/x-font-truetype" />
+                <data android:mimeType="application/x-font-opentype" />
+            </intent-filter>
+        </activity-alias>
 
         <!-- Prism's screensaver (1.8.0), where the TV or phone lets you pick one: the ambient screen. -->
         <service

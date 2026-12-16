@@ -6229,4 +6229,20 @@
     <string name="tv_kinetic_mood">Atmosfera piesei</string>
     <string name="tv_kinetic_beat">Sincronizare cu ritmul</string>
     <string name="tv_kinetic_calibration">Decalajul ritmului</string>
+    <string name="tv_language_fonts">Fonturi pentru alte limbi</string>
+    <string name="tv_language_fonts_info">Adaugă un fișier .ttf sau .otf pentru literele care lipsesc din fontul principal. Prism încearcă fonturile în ordine pentru titluri de melodii, nume de artiști și versuri. Dacă elimini un font, fișierul original se păstrează.</string>
+    <string name="tv_font_confirm">Adaugi acest font în Prism?</string>
+    <string name="tv_font_added">%1$s a fost adăugat în lista de fonturi pentru alte limbi</string>
+    <string name="tv_font_no_picker">Pe acest televizor nu poți selecta fișiere. Deschide un fișier .ttf sau .otf în altă aplicație și trimite-l către Prism.</string>
+    <string name="tv_font_move_up">Mută %1$s mai sus</string>
+    <string name="tv_font_remove">Elimină %1$s</string>
+    <string name="tv_bangla_font">Font pentru bengaleză</string>
+    <string name="tv_bangla_order">Folosește ordinea fonturilor pentru alte limbi</string>
+    <string name="tv_bangla_font_info">Alege un font pentru bengaleză pe care Prism să îl încerce înaintea celor importate. Ai trei fonturi incluse. Fonturile Lipighor se descarcă doar după ce le alegi și accepți condițiile.</string>
+    <string name="tv_font_download_title">Descarci %1$s de la Lipighor?</string>
+    <string name="tv_lipighor_notice">Televizorul va descărca fontul Unicode direct de la Lipighor. Îl poți folosi în proiecte grafice personale și comerciale. Nu revinde, nu încărca online, nu partaja și nu redistribui fișierele. Nu republica lucrările Lipighor și nu prezenta fontul ca fiind al tău după ce îl redenumești sau îl modifici. Încălcarea condițiilor poate duce la acțiuni în justiție.\n\nCondiții și autor\nhttps://lipighor.com/EULA.html</string>
+    <string name="tv_font_agree">Accept și descarc</string>
+    <string name="tv_font_downloading">Se descarcă fontul…</string>
+    <string name="tv_font_download_failed">Fontul nu a putut fi descărcat sau verificat. Fontul actual a rămas neschimbat.</string>
+    <string name="tv_bangla_sample">%1$s · আমার বাংলা</string>
 </resources>

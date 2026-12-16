@@ -6138,4 +6138,20 @@
     <string name="tv_kinetic_mood">A dal hangulata</string>
     <string name="tv_kinetic_beat">Ütemszinkron</string>
     <string name="tv_kinetic_calibration">Ütem időzítése</string>
+    <string name="tv_language_fonts">Betűtípusok más nyelvekhez</string>
+    <string name="tv_language_fonts_info">Adj hozzá egy .ttf vagy .otf fájlt a fő betűtípusból hiányzó karakterekhez. A Prism a megadott sorrendben próbálja ki a betűtípusokat a dalcímek, az előadók neve és a dalszövegek megjelenítéséhez. A betűtípus eltávolításakor az eredeti fájl megmarad.</string>
+    <string name="tv_font_confirm">Hozzáadod ezt a betűtípust a Prism nyelvi betűtípusaihoz?</string>
+    <string name="tv_font_added">%1$s hozzáadva a nyelvi betűtípusokhoz</string>
+    <string name="tv_font_no_picker">Ezen a tévén nincs fájlválasztó. Nyiss meg egy .ttf vagy .otf fájlt egy másik alkalmazásban, és oszd meg a Prismmel.</string>
+    <string name="tv_font_move_up">%1$s feljebb helyezése</string>
+    <string name="tv_font_remove">%1$s eltávolítása</string>
+    <string name="tv_bangla_font">Bengáli betűtípus</string>
+    <string name="tv_bangla_order">A megadott betűtípussorrend használata</string>
+    <string name="tv_bangla_font_info">Válassz egy bengáli betűtípust, amely elsőbbséget élvez az importált betűtípusokkal szemben. Három beépített betűtípus közül választhatsz. A Lipighor betűtípusai csak akkor töltődnek le, ha kiválasztod őket, és elfogadod a feltételeket.</string>
+    <string name="tv_font_download_title">%1$s letöltése a Lipighor oldaláról?</string>
+    <string name="tv_lipighor_notice">A tévé közvetlenül a Lipighor oldaláról tölti le a Unicode-betűtípust. Magáncélú és kereskedelmi tervekhez is használhatod. Tilos a fájlokat továbbértékesíteni, feltölteni, megosztani vagy újra terjeszteni, illetve a Lipighor alkotásait újra közzétenni. A betűtípust átnevezés vagy módosítás után sem tüntetheted fel sajátodként. A feltételek megszegése jogi lépéseket vonhat maga után.\n\nFeltételek és forrásmegjelölés\nhttps://lipighor.com/EULA.html</string>
+    <string name="tv_font_agree">Elfogadom és letöltöm</string>
+    <string name="tv_font_downloading">Betűtípus letöltése…</string>
+    <string name="tv_font_download_failed">Nem sikerült letölteni vagy ellenőrizni a betűtípust. A jelenlegi betűtípusod nem változott.</string>
+    <string name="tv_bangla_sample">%1$s · আমার বাংলা</string>
 </resources>

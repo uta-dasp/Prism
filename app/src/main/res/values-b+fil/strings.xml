@@ -6138,4 +6138,20 @@
     <string name="tv_kinetic_mood">Mood ng kanta</string>
     <string name="tv_kinetic_beat">I-sync sa beat</string>
     <string name="tv_kinetic_calibration">Timing ng beat</string>
+    <string name="tv_language_fonts">Mga font para sa ibang wika</string>
+    <string name="tv_language_fonts_info">Magdagdag ng .ttf o .otf file para sa mga titik na wala sa pangunahing font mo. Susubukan ng Prism ang mga font na ito ayon sa pagkakasunod para sa mga pamagat ng kanta, pangalan ng artist at lyrics. Kapag nag-alis ka ng font, mananatili ang orihinal mong file.</string>
+    <string name="tv_font_confirm">Idagdag ang font na ito sa Prism para sa ibang wika?</string>
+    <string name="tv_font_added">Idinagdag ang %1$s sa mga font para sa ibang wika</string>
+    <string name="tv_font_no_picker">Walang file picker ang TV na ito. Magbukas ng .ttf o .otf file sa ibang app at ibahagi ito sa Prism.</string>
+    <string name="tv_font_move_up">Itaas ang %1$s</string>
+    <string name="tv_font_remove">Alisin ang %1$s</string>
+    <string name="tv_bangla_font">Font para sa Bangla</string>
+    <string name="tv_bangla_order">Sundin ang pagkakasunod ng mga font</string>
+    <string name="tv_bangla_font_info">Pumili ng font para sa Bangla na uunahin sa mga na-import mong font. May tatlong font na sa app. Mada-download lang ang mga font ng Lipighor kapag pinili mo ang mga ito at sumang-ayon ka sa mga tuntunin.</string>
+    <string name="tv_font_download_title">I-download ang %1$s mula sa Lipighor?</string>
+    <string name="tv_lipighor_notice">Direktang ida-download ng TV na ito ang Unicode font mula sa Lipighor. Puwede mo itong gamitin sa mga personal at komersiyal na disenyo. Bawal muling ibenta, i-upload, ibahagi o ipamahagi muli ang mga file, muling ilathala ang gawa ng Lipighor, o palitan ang pangalan o baguhin ang font at angkinin ito. Maaaring humantong sa legal na aksiyon ang paglabag.\n\nMga tuntunin at pagkilala\nhttps://lipighor.com/EULA.html</string>
+    <string name="tv_font_agree">Sumang-ayon at i-download</string>
+    <string name="tv_font_downloading">Dina-download ang font…</string>
+    <string name="tv_font_download_failed">Hindi ma-download o ma-verify ang font na ito. Hindi nagbago ang kasalukuyan mong font.</string>
+    <string name="tv_bangla_sample">%1$s · আমার বাংলা</string>
 </resources>

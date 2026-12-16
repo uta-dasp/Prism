@@ -6047,4 +6047,20 @@
     <string name="tv_kinetic_mood">Suasana lagu</string>
     <string name="tv_kinetic_beat">Segerak dengan rentak</string>
     <string name="tv_kinetic_calibration">Masa rentak</string>
+    <string name="tv_language_fonts">Fon untuk bahasa lain</string>
+    <string name="tv_language_fonts_info">Tambah fail .ttf atau .otf untuk huruf yang tiada dalam fon utama anda. Prism mencuba fon ini mengikut turutan untuk tajuk lagu, nama artis dan lirik. Fail asal kekal apabila anda mengalih keluar fon.</string>
+    <string name="tv_font_confirm">Tambah fon bahasa ini pada Prism?</string>
+    <string name="tv_font_added">%1$s telah ditambahkan pada senarai fon bahasa</string>
+    <string name="tv_font_no_picker">TV ini tiada pemilih fail. Buka fail .ttf atau .otf dalam apl lain dan kongsikannya dengan Prism.</string>
+    <string name="tv_font_move_up">Alih %1$s ke atas</string>
+    <string name="tv_font_remove">Alih keluar %1$s</string>
+    <string name="tv_bangla_font">Fon bahasa Bengali</string>
+    <string name="tv_bangla_order">Ikut turutan fon bahasa</string>
+    <string name="tv_bangla_font_info">Pilih fon bahasa Bengali yang akan diutamakan berbanding fon yang anda import. Tiga fon disertakan. Fon Lipighor hanya dimuat turun apabila anda memilihnya dan bersetuju dengan syarat penggunaan.</string>
+    <string name="tv_font_download_title">Muat turun %1$s daripada Lipighor?</string>
+    <string name="tv_lipighor_notice">TV ini akan memuat turun fon Unicode terus daripada Lipighor. Anda boleh menggunakannya dalam reka bentuk peribadi dan komersial. Anda dilarang menjual semula, memuat naik, berkongsi atau mengedarkan semula fail, menerbitkan semula karya Lipighor, atau menamakan semula atau mengubah suai fon lalu mengakuinya sebagai hasil karya sendiri. Pelanggaran syarat boleh mengakibatkan tindakan undang-undang.\n\nSyarat dan penghargaan\nhttps://lipighor.com/EULA.html</string>
+    <string name="tv_font_agree">Setuju dan muat turun</string>
+    <string name="tv_font_downloading">Memuat turun fon…</string>
+    <string name="tv_font_download_failed">Fon tidak dapat dimuat turun atau disahkan. Fon semasa anda tidak berubah.</string>
+    <string name="tv_bangla_sample">%1$s · আমার বাংলা</string>
 </resources>

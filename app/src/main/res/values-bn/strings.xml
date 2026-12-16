@@ -6138,4 +6138,20 @@
     <string name="tv_kinetic_mood">গানের মেজাজ</string>
     <string name="tv_kinetic_beat">তালের সঙ্গে সিঙ্ক</string>
     <string name="tv_kinetic_calibration">তালের সময়</string>
+    <string name="tv_language_fonts">অন্যান্য ভাষার ফন্ট</string>
+    <string name="tv_language_fonts_info">মূল ফন্টে নেই এমন অক্ষরের জন্য .ttf বা .otf ফাইল যোগ করুন। গান ও শিল্পীর নাম এবং গানের কথা দেখাতে Prism তালিকার ক্রমে এই ফন্টগুলো ব্যবহার করে। ফন্ট সরালেও মূল ফাইলটি থেকে যাবে।</string>
+    <string name="tv_font_confirm">এই ভাষার ফন্টটি Prism-এ যোগ করবেন?</string>
+    <string name="tv_font_added">ভাষার ফন্টের তালিকায় %1$s যোগ করা হয়েছে</string>
+    <string name="tv_font_no_picker">এই টিভিতে ফাইল বেছে নেওয়ার অ্যাপ নেই। অন্য অ্যাপে .ttf বা .otf ফাইল খুলে Prism-এ শেয়ার করুন।</string>
+    <string name="tv_font_move_up">%1$s উপরে সরান</string>
+    <string name="tv_font_remove">%1$s সরান</string>
+    <string name="tv_bangla_font">বাংলা ফন্ট</string>
+    <string name="tv_bangla_order">ভাষার ফন্টের ক্রম অনুসরণ করুন</string>
+    <string name="tv_bangla_font_info">বাংলা লেখার জন্য ফন্ট বেছে নিন। তিনটি ফন্ট অ্যাপেই আছে। লিপিঘরের ফন্ট বেছে নিয়ে শর্তে সম্মত হলে সেটি ডাউনলোড হবে।</string>
+    <string name="tv_bangla_sample">%1$s · আমার বাংলা</string>
+    <string name="tv_font_download_title">লিপিঘর থেকে %1$s ডাউনলোড করবেন?</string>
+    <string name="tv_lipighor_notice">এই টিভিতে সরাসরি লিপিঘর থেকে ইউনিকোড ফন্টটি ডাউনলোড হবে। ব্যক্তিগত ও ব্যবসায়িক ডিজাইনে এটি ব্যবহার করতে পারবেন। ফাইল বিক্রি, আপলোড, শেয়ার বা পুনর্বিতরণ, তাঁদের কাজ পুনঃপ্রকাশ বা ফন্টের নাম বা আকৃতি পরিবর্তন করে নিজের বলে দাবি করা নিষেধ। শর্ত ভাঙলে আইনি ব্যবস্থা নেওয়া হতে পারে।\n\nশর্তাবলি ও কৃতজ্ঞতা\nhttps://lipighor.com/EULA.html</string>
+    <string name="tv_font_agree">সম্মত হয়ে ডাউনলোড করুন</string>
+    <string name="tv_font_downloading">ফন্ট ডাউনলোড হচ্ছে…</string>
+    <string name="tv_font_download_failed">ফন্ট ডাউনলোড বা যাচাই করা যায়নি। বর্তমান ফন্ট অপরিবর্তিত আছে।</string>
 </resources>

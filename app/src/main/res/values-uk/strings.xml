@@ -6320,4 +6320,20 @@
     <string name="tv_kinetic_mood">Настрій треку</string>
     <string name="tv_kinetic_beat">Синхронізація з ритмом</string>
     <string name="tv_kinetic_calibration">Зсув ритму</string>
+    <string name="tv_language_fonts">Шрифти для інших мов</string>
+    <string name="tv_language_fonts_info">Якщо в основному шрифті бракує літер, додай файл .ttf або .otf. Для назв пісень, імен виконавців і текстів пісень Prism пробує шрифти по черзі. Після видалення шрифту оригінальний файл залишається.</string>
+    <string name="tv_font_confirm">Додати цей шрифт до Prism?</string>
+    <string name="tv_font_added">Шрифт %1$s додано до списку шрифтів для інших мов</string>
+    <string name="tv_font_no_picker">На цьому телевізорі немає засобу вибору файлів. Відкрий файл .ttf або .otf в іншому застосунку й поділися ним із Prism.</string>
+    <string name="tv_font_move_up">Перемістити %1$s вище</string>
+    <string name="tv_font_remove">Видалити %1$s</string>
+    <string name="tv_bangla_font">Шрифт для бенгальської мови</string>
+    <string name="tv_bangla_order">Дотримуватися порядку шрифтів для інших мов</string>
+    <string name="tv_bangla_font_info">Вибери шрифт для бенгальської мови, який Prism спробує перед імпортованими. Три шрифти вже вбудовано. Шрифти Lipighor завантажуються лише після вибору й прийняття умов.</string>
+    <string name="tv_font_download_title">Завантажити %1$s із сайту Lipighor?</string>
+    <string name="tv_lipighor_notice">Телевізор завантажить шрифт Unicode безпосередньо із сайту Lipighor. Його можна використовувати в особистих і комерційних дизайн-проєктах. Заборонено перепродавати файли, завантажувати їх у мережу, ділитися ними чи поширювати їх. Не можна повторно публікувати роботи Lipighor або видавати шрифт за власний після перейменування чи внесення змін. Порушення умов може призвести до судового позову.\n\nУмови та авторство\nhttps://lipighor.com/EULA.html</string>
+    <string name="tv_font_agree">Прийняти умови й завантажити</string>
+    <string name="tv_font_downloading">Завантаження шрифту…</string>
+    <string name="tv_font_download_failed">Не вдалося завантажити або перевірити шрифт. Поточний шрифт не змінився.</string>
+    <string name="tv_bangla_sample">%1$s · আমার বাংলা</string>
 </resources>

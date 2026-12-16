@@ -136,7 +136,10 @@ fun TvCard(
  * A labeled button such as Play or Shuffle. [primary] gives the screen's main action its accent fill.
  */
 @Composable
-fun TvButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, icon: ImageVector? = null, primary: Boolean = false) {
+fun TvButton(
+    text: String, onClick: () -> Unit, modifier: Modifier = Modifier, icon: ImageVector? = null,
+    primary: Boolean = false, preview: androidx.compose.ui.text.AnnotatedString? = null,
+) {
     val scheme = MaterialTheme.colorScheme
     val shape = TvShapes.card
     Button(
@@ -157,7 +160,8 @@ fun TvButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, i
             Icon(icon, null, Modifier.size(20.dp))
             Spacer(Modifier.width(8.dp))
         }
-        Text(text, style = MaterialTheme.typography.titleSmall)
+        if (preview != null) Text(preview, style = MaterialTheme.typography.titleSmall)
+        else Text(text, style = MaterialTheme.typography.titleSmall)
     }
 }
 

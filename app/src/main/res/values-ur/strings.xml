@@ -6138,4 +6138,20 @@
     <string name="tv_kinetic_mood">گانے کا مزاج</string>
     <string name="tv_kinetic_beat">تال کے ساتھ ہم آہنگی</string>
     <string name="tv_kinetic_calibration">تال کا وقت</string>
+    <string name="tv_language_fonts">دیگر زبانوں کے فونٹ</string>
+    <string name="tv_language_fonts_info">مرکزی فونٹ میں جو حروف نہیں ہیں ان کے لیے .ttf یا .otf فائل شامل کریں۔ گانوں کے عنوان، فنکاروں کے نام اور بول دکھانے کے لیے Prism ان فونٹس کو باری باری آزماتا ہے۔ فونٹ ہٹانے پر اصل فائل محفوظ رہتی ہے۔</string>
+    <string name="tv_font_confirm">کیا یہ فونٹ Prism میں شامل کریں؟</string>
+    <string name="tv_font_added">دیگر زبانوں کے فونٹس کی فہرست میں %1$s شامل ہو گیا</string>
+    <string name="tv_font_no_picker">اس ٹی وی پر فائل منتخب کرنے کی سہولت نہیں ہے۔ کسی دوسری ایپ میں .ttf یا .otf فائل کھول کر Prism کے ساتھ شیئر کریں۔</string>
+    <string name="tv_font_move_up">فونٹ %1$s کو اوپر لے جائیں</string>
+    <string name="tv_font_remove">فونٹ %1$s ہٹائیں</string>
+    <string name="tv_bangla_font">بنگالی فونٹ</string>
+    <string name="tv_bangla_order">دیگر زبانوں کے فونٹس کی ترتیب استعمال کریں</string>
+    <string name="tv_bangla_font_info">ایسا بنگالی فونٹ منتخب کریں جسے Prism درآمد کردہ فونٹس سے پہلے آزمائے۔ تین فونٹ ایپ میں پہلے سے شامل ہیں۔ Lipighor کے فونٹ آپ کے انتخاب اور شرائط کی منظوری کے بعد ہی ڈاؤن لوڈ ہوں گے۔</string>
+    <string name="tv_font_download_title">کیا Lipighor سے %1$s ڈاؤن لوڈ کریں؟</string>
+    <string name="tv_lipighor_notice">یہ ٹی وی یونیکوڈ فونٹ براہ راست Lipighor سے ڈاؤن لوڈ کرے گا۔ آپ اسے ذاتی اور تجارتی ڈیزائن میں استعمال کر سکتے ہیں۔ فائلیں دوبارہ فروخت، اپ لوڈ، شیئر یا تقسیم نہ کریں۔ Lipighor کا کام دوبارہ شائع نہ کریں اور فونٹ کا نام یا شکل بدل کر اسے اپنا کام قرار نہ دیں۔ خلاف ورزی پر قانونی کارروائی ہو سکتی ہے۔\n\nشرائط اور تخلیق کار\nhttps://lipighor.com/EULA.html</string>
+    <string name="tv_font_agree">شرائط قبول کریں اور ڈاؤن لوڈ کریں</string>
+    <string name="tv_font_downloading">فونٹ ڈاؤن لوڈ ہو رہا ہے…</string>
+    <string name="tv_font_download_failed">فونٹ ڈاؤن لوڈ نہیں ہو سکا یا اس کی تصدیق نہیں ہو سکی۔ آپ کا موجودہ فونٹ تبدیل نہیں ہوا۔</string>
+    <string name="tv_bangla_sample">%1$s · আমার বাংলা</string>
 </resources>

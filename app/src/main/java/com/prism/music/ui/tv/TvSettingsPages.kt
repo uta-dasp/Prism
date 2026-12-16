@@ -1,7 +1,11 @@
 package com.prism.music.ui.tv
 
+import android.content.ActivityNotFoundException
+import android.os.Build
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -26,6 +30,7 @@ import com.prism.music.R
 import com.prism.music.data.addon.BitChordAddon
 import com.prism.music.data.prefs.AudioQuality
 import com.prism.music.tr
+import com.prism.music.ui.theme.LanguageFonts
 import com.prism.music.ui.theme.LocalContainer
 import com.prism.music.ui.theme.PrismIcons
 import kotlinx.coroutines.launch
@@ -34,6 +39,7 @@ import kotlinx.coroutines.launch
 internal sealed interface TvSettingAction {
     data class Flip(val set: (Boolean) -> Unit, val now: Boolean) : TvSettingAction
     data class Choose(val options: List<Pair<String, () -> Unit>>) : TvSettingAction
+    data class Fonts(val actions: List<TvAction>, val previewBangla: Boolean = false) : TvSettingAction
     data class Run(val run: () -> Unit) : TvSettingAction
 }
 
@@ -153,22 +159,46 @@ fun TvSettingsPlace(nav: TvNav) {
     var pickingLight by remember { mutableStateOf(false) }
     var pickingLyricsStyle by remember { mutableStateOf(false) }
     var editingAddon by rememberSaveable { mutableStateOf<String?>(null) }
-    var addonReturns by remember { mutableIntStateOf(0) }
+    var fontRow by remember { mutableStateOf<Int?>(null) }
+    var panelReturns by remember { mutableIntStateOf(0) }
     var requestedAddonPosition by remember { mutableStateOf<Int?>(null) }
-    var returnedAddonRow by remember { mutableStateOf<Int?>(null) }
+    var returnedRow by remember { mutableStateOf<Int?>(null) }
     val screen = LocalTvScreen.current
     val memory = LocalTvFocusMemory.current
-    val closeAddon: (Int?) -> Unit = { row ->
-        editingAddon = null
-        returnedAddonRow = row
+    val returnToRow: (Int?) -> Unit = { row ->
+        returnedRow = row
         if (row != null) memory.lastFocused[screen] = "$TAG_SETTINGS/setting/$row"
         memory.opening(screen)
-        addonReturns++
+        panelReturns++
+    }
+    val closeAddon: (Int?) -> Unit = { row ->
+        editingAddon = null
+        returnToRow(row)
     }
     val say: (String) -> Unit = { Toast.makeText(context, it, Toast.LENGTH_LONG).show() }
     // For an answer that may come after Settings has closed.
     val app = context.applicationContext
     val sayLater: (String) -> Unit = { Toast.makeText(app, it, Toast.LENGTH_LONG).show() }
+    val fonts = LanguageFonts.current.fonts
+    val bangla = LanguageFonts.current.bangla
+    val downloaded = LanguageFonts.current.downloads
+    val pickFont = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) TvFontImport.add(app, uri)
+    }
+    fun pickLanguageFont() {
+        try {
+            // Android TV can ship a placeholder activity that only shows a generic error.
+            val intent = ActivityResultContracts.OpenDocument().createIntent(context, TvFontImport.types)
+            if (intent.resolveActivity(context.packageManager)?.packageName == "com.android.tv.frameworkpackagestubs") {
+                say(tr(R.string.tv_font_no_picker))
+            } else pickFont.launch(TvFontImport.types)
+        } catch (_: ActivityNotFoundException) {
+            say(tr(R.string.tv_font_no_picker))
+        } catch (_: SecurityException) {
+            say(tr(R.string.tv_font_no_picker))
+        }
+    }
+    fun LanguageFonts.Bangla.label() = if (this == LanguageFonts.Bangla.NORMAL) tr(R.string.tv_bangla_order) else displayName
     fun percent(v: Float) = tr(R.string.tv_percent, (v * 100).toInt())
     // #535: what the caches hold, read off the main thread (again after a clear).
     var cacheVersion by remember { mutableIntStateOf(0) }
@@ -242,9 +272,42 @@ fun TvSettingsPlace(nav: TvNav) {
                 TvSettingAction.Run { nav.go(TvRoute.HomeEditor) },
             ),
         ),
-        TvSettingGroup(tr(R.string.text_size), PrismIcons.Visible, emptyList()) to listOf(
-            TvSettingRow(TvSetting(tr(R.string.text_size), percent(settings.textScale)), TvSettingAction.Choose(SIZES.map { v -> percent(v) to { c.settings.setTextScale(v) } })),
-        ),
+        TvSettingGroup(tr(R.string.text_size), PrismIcons.Visible, emptyList()) to buildList {
+            add(TvSettingRow(TvSetting(tr(R.string.text_size), percent(settings.textScale)), TvSettingAction.Choose(SIZES.map { v -> percent(v) to { c.settings.setTextScale(v) } })))
+            if (Build.VERSION.SDK_INT >= 29 && c.isTv) {
+                add(TvSettingRow(
+                    TvSetting(tr(R.string.tv_language_fonts), fonts.joinToString(", ") { it.name }.ifEmpty { tr(R.string.none) }, info = tr(R.string.tv_language_fonts_info)),
+                    TvSettingAction.Fonts(buildList {
+                        add(TvAction(tr(R.string.ls_pick_a_lyrics_font_file), PrismIcons.Add, onClick = ::pickLanguageFont))
+                        fonts.forEachIndexed { index, font ->
+                            if (index > 0) add(TvAction(tr(R.string.tv_font_move_up, font.name), PrismIcons.ChevronUp) { TvFontImport.moveUp(app, font.id) })
+                            add(TvAction(tr(R.string.tv_font_remove, font.name), PrismIcons.Delete) { TvFontImport.remove(app, font.id) })
+                        }
+                    }),
+                ))
+                add(TvSettingRow(
+                    TvSetting(tr(R.string.tv_bangla_font), bangla.label(), info = tr(R.string.tv_bangla_font_info)),
+                    TvSettingAction.Fonts(LanguageFonts.Bangla.entries.map { choice ->
+                        val download = choice.download != null && choice !in downloaded
+                        val label = when {
+                            choice == LanguageFonts.Bangla.NORMAL -> choice.label()
+                            download -> choice.displayName + " · Lipighor"
+                            else -> tr(R.string.tv_bangla_sample, choice.label())
+                        }
+                        val icon = when {
+                            choice == bangla -> PrismIcons.Check
+                            download -> PrismIcons.Download
+                            else -> PrismIcons.Visible
+                        }
+                        TvAction(label, icon) { TvFontImport.selectBangla(context, choice) }
+                    } + downloaded.keys.map { choice ->
+                        TvAction(tr(R.string.tv_font_remove, choice.displayName), PrismIcons.Delete) {
+                            TvFontImport.removeDownload(app, choice)
+                        }
+                    }, previewBangla = true),
+                ))
+            }
+        },
         // The highlights' light: Spectrum or White light (monochrome), the phone's own Color setting.
         TvSettingGroup(tr(R.string.colors), PrismIcons.Palette, emptyList()) to listOf(
             TvSettingRow(TvSetting(tr(R.string.colors), settings.lightStyle.label), TvSettingAction.Run { pickingLight = true }),
@@ -309,24 +372,46 @@ fun TvSettingsPlace(nav: TvNav) {
     )
     val rows = groups.getOrNull(group)?.second.orEmpty()
     Box(Modifier.fillMaxSize()) {
-        key(addonReturns) {
+        key(panelReturns) {
             TvSettingsScreen(
                 groups.map { (g, r) -> g.copy(settings = r.map { it.setting }) },
                 group, {
                     group = it
-                    returnedAddonRow = null
+                    fontRow = null
+                    returnedRow = null
                 },
                 onSetting = { i ->
                     when (val a = rows.getOrNull(i)?.action) {
                         is TvSettingAction.Flip -> a.set(!a.now)
                         is TvSettingAction.Choose -> choosing = rows[i].setting.title to a.options
+                        is TvSettingAction.Fonts -> fontRow = i
                         is TvSettingAction.Run -> a.run()
                         null -> Unit
                     }
                 },
                 onInfo = { i -> info = rows.getOrNull(i)?.setting },
-                focusedSetting = returnedAddonRow,
+                focusedSetting = returnedRow,
             )
+        }
+        // Re-read the ordered list on an import. Never reuse a removed font's action index.
+        fontRow?.let { row ->
+            val setting = rows.getOrNull(row) ?: return@let
+            val menu = setting.action as? TvSettingAction.Fonts ?: return@let
+            val dismiss = { fontRow = null; returnToRow(row) }
+            BackHandler(onBack = dismiss)
+            val panel = "$screen/fonts/$row"
+            key(panel, fonts, downloaded) {
+                remember { memory.lastFocused.remove(panel); true }
+                TvPanelBox(panel) {
+                    TvActionPanel(setting.setting.title, menu.actions.mapIndexed { index, action ->
+                        val choice = LanguageFonts.Bangla.entries.getOrNull(index)
+                        val preview = remember(action.label, choice) {
+                            if (menu.previewBangla && choice != null) banglaPreview(action.label, choice) else null
+                        }
+                        action.copy(preview = preview, onClick = { dismiss(); action.onClick() })
+                    })
+                }
+            }
         }
         editingAddon?.let { current ->
             val addons = settings.audioAddonManifests
@@ -398,4 +483,3 @@ private fun TvPanelBox(screen: String, content: @Composable androidx.compose.fou
     // Focus stays in the panel (Settings' rows behind it can't be reached and pressed unseen).
     androidx.compose.runtime.CompositionLocalProvider(LocalTvScreen provides screen) { Box(Modifier.fillMaxSize().tvHoldsFocus(), content = content) }
 }
-

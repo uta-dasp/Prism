@@ -6047,4 +6047,20 @@
     <string name="tv_kinetic_mood">歌曲氛围</string>
     <string name="tv_kinetic_beat">节拍同步</string>
     <string name="tv_kinetic_calibration">节拍偏移</string>
+    <string name="tv_language_fonts">其他语言的字体</string>
+    <string name="tv_language_fonts_info">如果主字体缺少某些字符，可以添加 .ttf 或 .otf 文件。Prism 会按顺序尝试用这些字体显示歌名、艺人名和歌词。移除字体会保留原文件。</string>
+    <string name="tv_font_confirm">要将此字体添加到 Prism 吗？</string>
+    <string name="tv_font_added">已将 %1$s 添加到其他语言的字体列表</string>
+    <string name="tv_font_no_picker">这台电视没有文件选择器。请在其他应用中打开 .ttf 或 .otf 文件，然后分享给 Prism。</string>
+    <string name="tv_font_move_up">上移 %1$s</string>
+    <string name="tv_font_remove">移除 %1$s</string>
+    <string name="tv_bangla_font">孟加拉语字体</string>
+    <string name="tv_bangla_order">沿用其他语言的字体顺序</string>
+    <string name="tv_bangla_font_info">选择一种孟加拉语字体。Prism 会先尝试使用这种字体，再尝试导入的字体。应用内置了三种字体。只有选中 Lipighor 字体并同意条款后，才会下载该字体。</string>
+    <string name="tv_font_download_title">要从 Lipighor 下载 %1$s 吗？</string>
+    <string name="tv_lipighor_notice">这台电视将直接从 Lipighor 下载 Unicode 字体。你可以将该字体用于个人和商业设计。请勿转售、上传、分享或再分发这些文件，也不得转载 Lipighor 的作品，或将字体改名或修改后声称是自己的作品。违反条款可能会被追究法律责任。\n\n使用条款与作者信息\nhttps://lipighor.com/EULA.html</string>
+    <string name="tv_font_agree">同意并下载</string>
+    <string name="tv_font_downloading">正在下载字体…</string>
+    <string name="tv_font_download_failed">无法下载或验证此字体。当前字体未更改。</string>
+    <string name="tv_bangla_sample">%1$s · আমার বাংলা</string>
 </resources>

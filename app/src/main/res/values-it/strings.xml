@@ -6229,4 +6229,20 @@
     <string name="tv_kinetic_mood">Atmosfera del brano</string>
     <string name="tv_kinetic_beat">Sincronizza col ritmo</string>
     <string name="tv_kinetic_calibration">Tempo del ritmo</string>
+    <string name="tv_language_fonts">Caratteri per altre lingue</string>
+    <string name="tv_language_fonts_info">Aggiungi un file .ttf o .otf per le lettere che mancano nel carattere principale. Prism prova questi caratteri in ordine per i titoli dei brani, i nomi degli artisti e i testi. Se rimuovi un carattere, il file originale viene conservato.</string>
+    <string name="tv_font_confirm">Aggiungere questo carattere a Prism per le altre lingue?</string>
+    <string name="tv_font_added">%1$s aggiunto ai caratteri per altre lingue</string>
+    <string name="tv_font_no_picker">Questa TV non ha un selettore di file. Apri un file .ttf o .otf in un’altra app e condividilo con Prism.</string>
+    <string name="tv_font_move_up">Sposta %1$s in alto</string>
+    <string name="tv_font_remove">Rimuovi %1$s</string>
+    <string name="tv_bangla_font">Carattere per il bengalese</string>
+    <string name="tv_bangla_order">Segui l’ordine dei caratteri per altre lingue</string>
+    <string name="tv_bangla_font_info">Scegli un carattere per il bengalese da usare prima di quelli importati. Ne sono inclusi tre. I caratteri di Lipighor vengono scaricati solo se li scegli e accetti le condizioni.</string>
+    <string name="tv_font_download_title">Scaricare %1$s da Lipighor?</string>
+    <string name="tv_lipighor_notice">Questa TV scaricherà il carattere Unicode direttamente da Lipighor. Puoi usarlo in progetti personali e commerciali. È vietato rivendere, caricare online, condividere o ridistribuire i file, ripubblicare le opere di Lipighor o rinominare o modificare il carattere per poi presentarlo come proprio. Le violazioni possono comportare azioni legali.\n\nCondizioni e crediti\nhttps://lipighor.com/EULA.html</string>
+    <string name="tv_font_agree">Accetto e scarico</string>
+    <string name="tv_font_downloading">Download del carattere…</string>
+    <string name="tv_font_download_failed">Impossibile scaricare o verificare il carattere. Quello attuale resta invariato.</string>
+    <string name="tv_bangla_sample">%1$s · আমার বাংলা</string>
 </resources>

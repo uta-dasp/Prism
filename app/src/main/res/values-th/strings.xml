@@ -6047,4 +6047,20 @@
     <string name="tv_kinetic_mood">อารมณ์เพลง</string>
     <string name="tv_kinetic_beat">ซิงค์กับจังหวะ</string>
     <string name="tv_kinetic_calibration">เวลาจังหวะ</string>
+    <string name="tv_language_fonts">ฟอนต์สำหรับภาษาอื่น</string>
+    <string name="tv_language_fonts_info">เพิ่มไฟล์ .ttf หรือ .otf สำหรับตัวอักษรที่ไม่มีในฟอนต์หลัก Prism จะลองใช้ฟอนต์ตามลำดับเพื่อแสดงชื่อเพลง ชื่อศิลปิน และเนื้อเพลง เมื่อนำฟอนต์ออก ไฟล์ต้นฉบับจะยังอยู่</string>
+    <string name="tv_font_confirm">เพิ่มฟอนต์นี้ใน Prism ไหม</string>
+    <string name="tv_font_added">เพิ่ม %1$s ในรายการฟอนต์สำหรับภาษาอื่นแล้ว</string>
+    <string name="tv_font_no_picker">ทีวีเครื่องนี้ไม่มีตัวเลือกไฟล์ เปิดไฟล์ .ttf หรือ .otf ในแอปอื่นแล้วแชร์ไปยัง Prism</string>
+    <string name="tv_font_move_up">เลื่อน %1$s ขึ้น</string>
+    <string name="tv_font_remove">นำ %1$s ออก</string>
+    <string name="tv_bangla_font">ฟอนต์ภาษาเบงกาลี</string>
+    <string name="tv_bangla_order">ใช้ลำดับฟอนต์สำหรับภาษาอื่น</string>
+    <string name="tv_bangla_font_info">เลือกฟอนต์ภาษาเบงกาลีที่ Prism จะลองใช้ก่อนฟอนต์ที่นำเข้า มีฟอนต์ให้เลือกในแอป 3 แบบ ส่วนฟอนต์จาก Lipighor จะดาวน์โหลดเมื่อคุณเลือกและยอมรับข้อกำหนดแล้วเท่านั้น</string>
+    <string name="tv_font_download_title">ดาวน์โหลด %1$s จาก Lipighor ไหม</string>
+    <string name="tv_lipighor_notice">ทีวีเครื่องนี้จะดาวน์โหลดฟอนต์ Unicode จาก Lipighor โดยตรง คุณใช้ฟอนต์นี้ในงานออกแบบส่วนตัวและเชิงพาณิชย์ได้ ห้ามขายต่อ อัปโหลด แชร์ หรือแจกจ่ายไฟล์ต่อ ห้ามเผยแพร่ผลงานของ Lipighor ซ้ำ หรือเปลี่ยนชื่อหรือแก้ไขฟอนต์แล้วอ้างว่าเป็นผลงานของตนเอง การละเมิดข้อกำหนดอาจทำให้ถูกดำเนินคดีได้\n\nข้อกำหนดและเครดิต\nhttps://lipighor.com/EULA.html</string>
+    <string name="tv_font_agree">ยอมรับและดาวน์โหลด</string>
+    <string name="tv_font_downloading">กำลังดาวน์โหลดฟอนต์…</string>
+    <string name="tv_font_download_failed">ดาวน์โหลดหรือยืนยันความถูกต้องของฟอนต์ไม่ได้ ฟอนต์ปัจจุบันยังคงเดิม</string>
+    <string name="tv_bangla_sample">%1$s · আমার বাংলা</string>
 </resources>

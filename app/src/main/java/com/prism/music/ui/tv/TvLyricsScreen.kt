@@ -103,7 +103,7 @@ fun tvLyricsAxisChoice(s: AppSettings): FontChoice? =
 @Composable
 private fun rememberTvLyricsAxis(s: AppSettings): FontFamily? {
     val choice = tvLyricsAxisChoice(s)
-    return remember(choice) { choice?.let(AppFonts::axis) }
+    return remember(choice, com.prism.music.ui.theme.LanguageFonts.current) { choice?.let(AppFonts::axis) }
 }
 
 /** The lines' brightness by how far they are from the sung one, times the look's brightness for others (the phone's). */

@@ -6229,4 +6229,20 @@
     <string name="tv_kinetic_mood">Ambiente da música</string>
     <string name="tv_kinetic_beat">Sincronizar com a batida</string>
     <string name="tv_kinetic_calibration">Ajuste da batida</string>
+    <string name="tv_language_fonts">Tipos de letra para outros idiomas</string>
+    <string name="tv_language_fonts_info">Adiciona um ficheiro .ttf ou .otf para os carateres em falta no tipo de letra principal. O Prism testa estes tipos de letra pela ordem da lista para apresentar títulos de músicas, nomes de artistas e letras. Se removeres um tipo de letra, o ficheiro original é mantido.</string>
+    <string name="tv_font_confirm">Adicionar este tipo de letra ao Prism para outros idiomas?</string>
+    <string name="tv_font_added">%1$s foi adicionado aos tipos de letra para outros idiomas</string>
+    <string name="tv_font_no_picker">Esta TV não tem um seletor de ficheiros. Abre um ficheiro .ttf ou .otf noutra app e partilha-o com o Prism.</string>
+    <string name="tv_font_move_up">Mover %1$s para cima</string>
+    <string name="tv_font_remove">Remover %1$s</string>
+    <string name="tv_bangla_font">Tipo de letra para bengali</string>
+    <string name="tv_bangla_order">Usar a ordem dos tipos de letra para outros idiomas</string>
+    <string name="tv_bangla_font_info">Escolhe um tipo de letra para bengali que tenha prioridade sobre os que importaste. Há três tipos de letra incluídos. Os do Lipighor só são transferidos quando os selecionas e aceitas os termos.</string>
+    <string name="tv_font_download_title">Transferir %1$s do Lipighor?</string>
+    <string name="tv_lipighor_notice">Esta TV vai transferir o tipo de letra Unicode diretamente do Lipighor. Podes usá-lo em projetos pessoais e comerciais. É proibido revender, carregar para a Internet, partilhar ou redistribuir os ficheiros, republicar obras do Lipighor ou alterar o nome ou o conteúdo do tipo de letra e alegar que é da tua autoria. O incumprimento dos termos pode dar origem a ações judiciais.\n\nTermos e créditos\nhttps://lipighor.com/EULA.html</string>
+    <string name="tv_font_agree">Aceitar e transferir</string>
+    <string name="tv_font_downloading">A transferir o tipo de letra…</string>
+    <string name="tv_font_download_failed">Não foi possível transferir ou verificar o tipo de letra. O tipo de letra atual não foi alterado.</string>
+    <string name="tv_bangla_sample">%1$s · আমার বাংলা</string>
 </resources>

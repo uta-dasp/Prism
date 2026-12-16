@@ -6138,4 +6138,20 @@
     <string name="tv_kinetic_mood">Låtens stämning</string>
     <string name="tv_kinetic_beat">Synka med takten</string>
     <string name="tv_kinetic_calibration">Taktförskjutning</string>
+    <string name="tv_language_fonts">Typsnitt för andra språk</string>
+    <string name="tv_language_fonts_info">Lägg till en .ttf- eller .otf-fil för bokstäver som saknas i ditt vanliga typsnitt. Prism provar typsnitten i tur och ordning för låttitlar, artistnamn och låttexter. Originalfilen finns kvar om du tar bort ett typsnitt.</string>
+    <string name="tv_font_confirm">Vill du lägga till det här typsnittet i Prism?</string>
+    <string name="tv_font_added">%1$s har lagts till bland typsnitten för andra språk</string>
+    <string name="tv_font_no_picker">Den här tv:n saknar filväljare. Öppna en .ttf- eller .otf-fil i en annan app och dela den med Prism.</string>
+    <string name="tv_font_move_up">Flytta upp %1$s</string>
+    <string name="tv_font_remove">Ta bort %1$s</string>
+    <string name="tv_bangla_font">Typsnitt för bengali</string>
+    <string name="tv_bangla_order">Följ ordningen för typsnitt för andra språk</string>
+    <string name="tv_bangla_font_info">Välj ett typsnitt för bengali som Prism provar före de importerade typsnitten. Tre ingår. Typsnitt från Lipighor laddas bara ned när du väljer dem och godkänner villkoren.</string>
+    <string name="tv_font_download_title">Vill du ladda ned %1$s från Lipighor?</string>
+    <string name="tv_lipighor_notice">Tv:n laddar ned Unicode-typsnittet direkt från Lipighor. Du får använda det i privata och kommersiella designprojekt. Du får inte sälja filerna vidare, ladda upp, dela eller sprida dem, publicera Lipighors verk på nytt eller byta namn på eller ändra typsnittet och hävda att det är ditt. Brott mot villkoren kan leda till rättsliga åtgärder.\n\nVillkor och upphovsperson\nhttps://lipighor.com/EULA.html</string>
+    <string name="tv_font_agree">Godkänn och ladda ned</string>
+    <string name="tv_font_downloading">Laddar ned typsnitt…</string>
+    <string name="tv_font_download_failed">Det gick inte att ladda ned eller verifiera typsnittet. Ditt nuvarande typsnitt är oförändrat.</string>
+    <string name="tv_bangla_sample">%1$s · আমার বাংলা</string>
 </resources>

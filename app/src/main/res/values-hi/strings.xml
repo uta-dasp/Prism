@@ -6138,4 +6138,20 @@
     <string name="tv_kinetic_mood">गाने का मूड</string>
     <string name="tv_kinetic_beat">बीट से सिंक</string>
     <string name="tv_kinetic_calibration">बीट का समय</string>
+    <string name="tv_language_fonts">दूसरी भाषाओं के फ़ॉन्ट</string>
+    <string name="tv_language_fonts_info">मुख्य फ़ॉन्ट में जो अक्षर नहीं हैं, उनके लिए .ttf या .otf फ़ाइल जोड़ें। गानों के शीर्षक, कलाकारों के नाम और गानों के बोल दिखाने के लिए Prism इन फ़ॉन्ट को बारी-बारी से आज़माता है। फ़ॉन्ट हटाने पर आपकी मूल फ़ाइल नहीं मिटती।</string>
+    <string name="tv_font_confirm">क्या इस फ़ॉन्ट को दूसरी भाषाओं के लिए Prism में जोड़ें?</string>
+    <string name="tv_font_added">%1$s को दूसरी भाषाओं के लिए जोड़ा गया</string>
+    <string name="tv_font_no_picker">इस टीवी पर फ़ाइल चुनने की सुविधा नहीं है। किसी दूसरे ऐप में .ttf या .otf फ़ाइल खोलें और उसे Prism के साथ शेयर करें।</string>
+    <string name="tv_font_move_up">%1$s को ऊपर ले जाएँ</string>
+    <string name="tv_font_remove">%1$s हटाएँ</string>
+    <string name="tv_bangla_font">बांग्ला फ़ॉन्ट</string>
+    <string name="tv_bangla_order">दूसरी भाषाओं के फ़ॉन्ट का क्रम अपनाएँ</string>
+    <string name="tv_bangla_font_info">ऐसा बांग्ला फ़ॉन्ट चुनें जिसे आपके इम्पोर्ट किए गए फ़ॉन्ट से पहले इस्तेमाल किया जाए। ऐप में तीन फ़ॉन्ट पहले से हैं। Lipighor के फ़ॉन्ट तभी डाउनलोड होंगे जब आप उन्हें चुनेंगे और शर्तें मानेंगे।</string>
+    <string name="tv_font_download_title">क्या Lipighor से %1$s डाउनलोड करें?</string>
+    <string name="tv_lipighor_notice">यह टीवी सीधे Lipighor से यूनिकोड फ़ॉन्ट डाउनलोड करेगा। इसे निजी और व्यावसायिक डिज़ाइनों में इस्तेमाल कर सकते हैं। फ़ाइलों को दोबारा बेचना, अपलोड करना, शेयर करना या फिर से बाँटना मना है। Lipighor की रचनाएँ दोबारा प्रकाशित न करें। फ़ॉन्ट का नाम बदलकर या उसमें बदलाव करके उसे अपना न बताएँ। शर्तें तोड़ने पर कानूनी कार्रवाई हो सकती है।\n\nशर्तें और श्रेय\nhttps://lipighor.com/EULA.html</string>
+    <string name="tv_font_agree">सहमति दें और डाउनलोड करें</string>
+    <string name="tv_font_downloading">फ़ॉन्ट डाउनलोड हो रहा है…</string>
+    <string name="tv_font_download_failed">यह फ़ॉन्ट डाउनलोड या सत्यापित नहीं हो सका। आपका मौजूदा फ़ॉन्ट नहीं बदला है।</string>
+    <string name="tv_bangla_sample">%1$s · আমার বাংলা</string>
 </resources>

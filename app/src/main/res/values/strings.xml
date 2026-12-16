@@ -6212,4 +6212,20 @@
     <string name="tv_kinetic_mood">Song mood</string>
     <string name="tv_kinetic_beat">Beat sync</string>
     <string name="tv_kinetic_calibration">Beat timing</string>
+    <string name="tv_language_fonts">Fonts for other languages</string>
+    <string name="tv_language_fonts_info">Add a .ttf or .otf file for letters missing from your main font. Prism tries these fonts in order for song titles, artist names and lyrics. Removing a font keeps your original file.</string>
+    <string name="tv_font_confirm">Add this language font to Prism?</string>
+    <string name="tv_font_added">Added %1$s to language fonts</string>
+    <string name="tv_font_no_picker">This TV has no file picker. Open a .ttf or .otf file in another app and share it with Prism.</string>
+    <string name="tv_font_move_up">Move %1$s up</string>
+    <string name="tv_font_remove">Remove %1$s</string>
+    <string name="tv_bangla_font">Bangla font</string>
+    <string name="tv_bangla_order">Use language font order</string>
+    <string name="tv_bangla_font_info">Choose a Bangla font before your imported language fonts. Three are built in. Lipighor fonts download only when you choose them and agree to the terms.</string>
+    <string name="tv_font_download_title">Download %1$s from Lipighor?</string>
+    <string name="tv_lipighor_notice">This TV will download the Unicode font directly from Lipighor. You may use it in personal and commercial designs. Do not resell, upload, share or redistribute the files, republish their work, or rename or modify the font and claim it as your own. Violations may lead to legal action.\n\nTerms and credit\nhttps://lipighor.com/EULA.html</string>
+    <string name="tv_font_agree">I agree and download</string>
+    <string name="tv_font_downloading">Downloading font…</string>
+    <string name="tv_font_download_failed">Could not download or verify this font. Your current font is unchanged.</string>
+    <string name="tv_bangla_sample">%1$s · আমার বাংলা</string>
 </resources>

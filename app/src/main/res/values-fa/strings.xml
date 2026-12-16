@@ -6138,4 +6138,20 @@
     <string name="tv_kinetic_mood">حال‌وهوای آهنگ</string>
     <string name="tv_kinetic_beat">همگام‌سازی با ضرب</string>
     <string name="tv_kinetic_calibration">زمان‌بندی ضرب</string>
+    <string name="tv_language_fonts">فونت‌های زبان‌های دیگر</string>
+    <string name="tv_language_fonts_info">برای حروفی که در فونت اصلی نیستند، یک فایل ‎.ttf یا ‎.otf اضافه کنید. Prism این فونت‌ها را به‌ترتیب برای عنوان آهنگ‌ها، نام هنرمندان و متن آهنگ‌ها امتحان می‌کند. با حذف فونت، فایل اصلی شما حفظ می‌شود.</string>
+    <string name="tv_font_confirm">این فونت برای زبان‌های دیگر به Prism اضافه شود؟</string>
+    <string name="tv_font_added">%1$s به فونت‌های زبان‌های دیگر اضافه شد</string>
+    <string name="tv_font_no_picker">این تلویزیون ابزار انتخاب فایل ندارد. یک فایل ‎.ttf یا ‎.otf را در برنامه‌ای دیگر باز کنید و آن را با Prism به اشتراک بگذارید.</string>
+    <string name="tv_font_move_up">انتقال %1$s به بالا</string>
+    <string name="tv_font_remove">حذف %1$s</string>
+    <string name="tv_bangla_font">فونت بنگالی</string>
+    <string name="tv_bangla_order">رعایت ترتیب فونت‌های زبان‌های دیگر</string>
+    <string name="tv_bangla_font_info">یک فونت بنگالی انتخاب کنید تا بر فونت‌های واردشده اولویت داشته باشد. سه فونت در برنامه موجود است. فونت‌های Lipighor فقط پس از انتخاب شما و پذیرش شرایط دانلود می‌شوند.</string>
+    <string name="tv_font_download_title">%1$s از Lipighor دانلود شود؟</string>
+    <string name="tv_lipighor_notice">این تلویزیون فونت Unicode را مستقیماً از Lipighor دانلود می‌کند. می‌توانید از آن در طرح‌های شخصی و تجاری استفاده کنید. فروش مجدد، بارگذاری، اشتراک‌گذاری یا توزیع مجدد فایل‌ها و بازنشر آثار Lipighor ممنوع است. نباید فونت را تغییر دهید یا نامش را عوض کنید و آن را اثر خود معرفی کنید. نقض شرایط ممکن است به پیگرد قانونی منجر شود.\n\nشرایط و ذکر نام پدیدآورنده\nhttps://lipighor.com/EULA.html</string>
+    <string name="tv_font_agree">می‌پذیرم و دانلود می‌کنم</string>
+    <string name="tv_font_downloading">در حال دانلود فونت…</string>
+    <string name="tv_font_download_failed">دانلود یا تأیید این فونت ممکن نشد. فونت فعلی شما تغییر نکرد.</string>
+    <string name="tv_bangla_sample">%1$s · আমার বাংলা</string>
 </resources>

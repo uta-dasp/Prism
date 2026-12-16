@@ -6138,4 +6138,20 @@
     <string name="tv_kinetic_mood">Stimmung des Songs</string>
     <string name="tv_kinetic_beat">Mit Beat synchronisieren</string>
     <string name="tv_kinetic_calibration">Beat-Timing</string>
+    <string name="tv_language_fonts">Schriften für andere Sprachen</string>
+    <string name="tv_language_fonts_info">Füge eine .ttf- oder .otf-Datei für Zeichen hinzu, die in deiner Hauptschrift fehlen. Prism prüft diese Schriften der Reihe nach für Songtitel, Künstlernamen und Songtexte. Wenn du eine Schrift entfernst, bleibt die Originaldatei erhalten.</string>
+    <string name="tv_font_confirm">Diese Schrift für andere Sprachen zu Prism hinzufügen?</string>
+    <string name="tv_font_added">%1$s wurde für andere Sprachen hinzugefügt</string>
+    <string name="tv_font_no_picker">Dieser Fernseher hat keine Dateiauswahl. Öffne eine .ttf- oder .otf-Datei in einer anderen App und teile sie mit Prism.</string>
+    <string name="tv_font_move_up">%1$s nach oben verschieben</string>
+    <string name="tv_font_remove">%1$s entfernen</string>
+    <string name="tv_bangla_font">Bengalische Schrift</string>
+    <string name="tv_bangla_order">Reihenfolge der Schriften für andere Sprachen nutzen</string>
+    <string name="tv_bangla_font_info">Wähle eine bengalische Schrift, die Vorrang vor den importierten Schriften hat. Drei sind bereits enthalten. Schriften von Lipighor werden erst heruntergeladen, wenn du sie auswählst und den Bedingungen zustimmst.</string>
+    <string name="tv_font_download_title">%1$s von Lipighor herunterladen?</string>
+    <string name="tv_lipighor_notice">Dieser Fernseher lädt die Unicode-Schrift direkt von Lipighor herunter. Du darfst sie für private und kommerzielle Designs verwenden. Du darfst die Dateien weder weiterverkaufen noch hochladen, teilen oder weiterverbreiten. Du darfst Werke von Lipighor nicht erneut veröffentlichen oder die Schrift umbenennen oder verändern und als deine eigene ausgeben. Verstöße können rechtliche Schritte nach sich ziehen.\n\nBedingungen und Urheberangaben\nhttps://lipighor.com/EULA.html</string>
+    <string name="tv_font_agree">Zustimmen und herunterladen</string>
+    <string name="tv_font_downloading">Schrift wird heruntergeladen…</string>
+    <string name="tv_font_download_failed">Die Schrift konnte nicht heruntergeladen oder überprüft werden. Deine aktuelle Schrift bleibt unverändert.</string>
+    <string name="tv_bangla_sample">%1$s · আমার বাংলা</string>
 </resources>

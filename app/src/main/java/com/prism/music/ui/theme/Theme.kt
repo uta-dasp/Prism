@@ -491,9 +491,10 @@ fun PrismTheme(settings: AppSettings, artworkColor: Color?, content: @Composable
 
     // Shapes (1.7.7) are part of it: a cover shape, the corner slider or the buttons' shape applies at once.
     val ui = remember(settings.corners, settings.shapes, settings.uiDensity, settings.cardSize, settings.titleSize, settings.reduceMotion) { PrismUi.from(settings) }
-    val typography = remember(settings.fontChoice, settings.fontStamp, settings.type) { appTypography(settings) }
+    val languages = LanguageFonts.current
+    val typography = remember(settings.fontChoice, settings.fontStamp, settings.type, languages) { appTypography(settings) }
     // Settings → Appearance → Text → "Lyrics font" (#12): null keeps each lyric style's own face.
-    val lyricsFont = remember(settings.lyrics.font, settings.fontStamp) {
+    val lyricsFont = remember(settings.lyrics.font, settings.fontStamp, languages) {
         when (settings.lyrics.font) {
             "" -> null
             com.prism.music.data.prefs.FontChoice.CUSTOM.name -> AppFonts.custom(AppFonts.FontSlot.LYRICS)

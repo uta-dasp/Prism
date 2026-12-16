@@ -113,7 +113,9 @@ private fun TvLyricsStyleExample(style: LyricsStyle, modifier: Modifier) {
     val settings = LocalAppSettings.current
     val prefs = remember(settings.lyricsLook, style) { settings.copy(lyricsLook = settings.lyricsLook.startFrom(style)) }
     val look = rememberLyricsLook(prefs, null)
-    val axis = remember(settings.lyrics.font, settings.fontChoice) { tvLyricsAxisChoice(settings)?.let(AppFonts::axis) }
+    val axis = remember(settings.lyrics.font, settings.fontChoice, com.prism.music.ui.theme.LanguageFonts.current) {
+        tvLyricsAxisChoice(settings)?.let(AppFonts::axis)
+    }
     val clock = remember { mutableLongStateOf(EXAMPLE_HELD_MS) }
     // Only while the panel is open (this leaves the composition with it); still with Reduce motion on.
     if (!settings.reduceMotion) LaunchedEffect(Unit) {

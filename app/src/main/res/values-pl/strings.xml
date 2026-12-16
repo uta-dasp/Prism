@@ -6320,4 +6320,20 @@
     <string name="tv_kinetic_mood">Nastrój utworu</string>
     <string name="tv_kinetic_beat">Synchronizacja z rytmem</string>
     <string name="tv_kinetic_calibration">Przesunięcie rytmu</string>
+    <string name="tv_language_fonts">Czcionki dla innych języków</string>
+    <string name="tv_language_fonts_info">Dodaj plik .ttf lub .otf ze znakami, których brakuje w głównej czcionce. Przy wyświetlaniu tytułów utworów, nazw wykonawców i tekstów Prism sprawdza czcionki w kolejności na liście. Po usunięciu czcionki oryginalny plik pozostaje bez zmian.</string>
+    <string name="tv_font_confirm">Dodać tę czcionkę dla innych języków do Prism?</string>
+    <string name="tv_font_added">Dodano %1$s do czcionek dla innych języków</string>
+    <string name="tv_font_no_picker">Ten telewizor nie ma narzędzia do wyboru plików. Otwórz plik .ttf lub .otf w innej aplikacji i udostępnij go aplikacji Prism.</string>
+    <string name="tv_font_move_up">Przenieś %1$s w górę</string>
+    <string name="tv_font_remove">Usuń %1$s</string>
+    <string name="tv_bangla_font">Czcionka bengalska</string>
+    <string name="tv_bangla_order">Użyj kolejności czcionek dla innych języków</string>
+    <string name="tv_bangla_font_info">Wybierz czcionkę bengalską, która będzie miała pierwszeństwo przed zaimportowanymi czcionkami. Do wyboru są trzy wbudowane czcionki. Czcionki z Lipighor są pobierane dopiero po ich wybraniu i zaakceptowaniu warunków.</string>
+    <string name="tv_font_download_title">Pobrać %1$s z Lipighor?</string>
+    <string name="tv_lipighor_notice">Telewizor pobierze czcionkę Unicode bezpośrednio z Lipighor. Możesz jej używać w projektach prywatnych i komercyjnych. Nie wolno odsprzedawać plików, przesyłać ich do sieci, udostępniać ani dalej rozpowszechniać. Nie wolno też ponownie publikować prac Lipighor ani po zmianie nazwy lub modyfikacji czcionki przedstawiać jej jako własnego dzieła. Naruszenie warunków może skutkować podjęciem kroków prawnych.\n\nWarunki i źródło\nhttps://lipighor.com/EULA.html</string>
+    <string name="tv_font_agree">Akceptuję i pobieram</string>
+    <string name="tv_font_downloading">Pobieranie czcionki…</string>
+    <string name="tv_font_download_failed">Nie udało się pobrać lub zweryfikować czcionki. Obecna czcionka pozostaje bez zmian.</string>
+    <string name="tv_bangla_sample">%1$s · আমার বাংলা</string>
 </resources>

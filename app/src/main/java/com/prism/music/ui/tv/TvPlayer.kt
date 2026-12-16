@@ -316,7 +316,12 @@ fun TvChip(text: String, icon: androidx.compose.ui.graphics.vector.ImageVector?,
 }
 
 /** One action in a side panel (the player's ⋯). */
-data class TvAction(val label: String, val icon: androidx.compose.ui.graphics.vector.ImageVector, val onClick: () -> Unit)
+data class TvAction(
+    val label: String,
+    val icon: androidx.compose.ui.graphics.vector.ImageVector,
+    val preview: androidx.compose.ui.text.AnnotatedString? = null,
+    val onClick: () -> Unit,
+)
 
 /**
  * A panel of actions over the right side of a screen (the player's ⋯: go to the album, the artist, Sing…). Focus
@@ -337,7 +342,7 @@ fun BoxScope.TvActionPanel(title: String, actions: List<TvAction>, modifier: Mod
         Spacer(Modifier.height(8.dp))
         // A list that scrolls: a choice can be long (Settings' 32 languages), and every one must be reachable.
         LazyColumn(Modifier.fillMaxWidth().weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(vertical = 6.dp, horizontal = 4.dp)) {
-            itemsIndexed(actions) { i, a -> TvButton(a.label, a.onClick, Modifier.fillMaxWidth().tvItem("$TAG_ACTIONS/$i", entry = i == 0), icon = a.icon) }
+            itemsIndexed(actions) { i, a -> TvButton(a.label, a.onClick, Modifier.fillMaxWidth().tvItem("$TAG_ACTIONS/$i", entry = i == 0), icon = a.icon, preview = a.preview) }
         }
     }
 }

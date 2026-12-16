@@ -6229,4 +6229,20 @@
     <string name="tv_kinetic_mood">Ambiente de la canción</string>
     <string name="tv_kinetic_beat">Sincronizar con el ritmo</string>
     <string name="tv_kinetic_calibration">Ajuste del ritmo</string>
+    <string name="tv_language_fonts">Fuentes para otros idiomas</string>
+    <string name="tv_language_fonts_info">Añade un archivo .ttf o .otf para las letras que faltan en tu fuente principal. Prism prueba estas fuentes en orden para los títulos de las canciones, los nombres de los artistas y las letras. Al quitar una fuente, se conserva el archivo original.</string>
+    <string name="tv_font_confirm">¿Añadir esta fuente a Prism para otros idiomas?</string>
+    <string name="tv_font_added">Se añadió %1$s a las fuentes para otros idiomas</string>
+    <string name="tv_font_no_picker">Este televisor no tiene selector de archivos. Abre un archivo .ttf o .otf en otra aplicación y compártelo con Prism.</string>
+    <string name="tv_font_move_up">Subir %1$s</string>
+    <string name="tv_font_remove">Quitar %1$s</string>
+    <string name="tv_bangla_font">Fuente para bengalí</string>
+    <string name="tv_bangla_order">Usar el orden de las fuentes para otros idiomas</string>
+    <string name="tv_bangla_font_info">Elige una fuente para bengalí que tenga prioridad sobre las fuentes importadas. Hay tres incluidas. Las fuentes de Lipighor solo se descargan cuando las eliges y aceptas las condiciones.</string>
+    <string name="tv_font_download_title">¿Descargar %1$s de Lipighor?</string>
+    <string name="tv_lipighor_notice">Este televisor descargará la fuente Unicode directamente de Lipighor. Puedes usarla en diseños personales y comerciales. No puedes revender, subir, compartir ni redistribuir los archivos, volver a publicar las obras de Lipighor ni cambiar el nombre de la fuente o modificarla para presentarla como propia. El incumplimiento puede dar lugar a acciones legales.\n\nCondiciones y créditos\nhttps://lipighor.com/EULA.html</string>
+    <string name="tv_font_agree">Aceptar y descargar</string>
+    <string name="tv_font_downloading">Descargando fuente…</string>
+    <string name="tv_font_download_failed">No se pudo descargar o verificar esta fuente. Tu fuente actual no ha cambiado.</string>
+    <string name="tv_bangla_sample">%1$s · আমার বাংলা</string>
 </resources>

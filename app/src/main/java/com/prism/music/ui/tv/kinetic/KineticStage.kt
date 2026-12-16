@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Ansh Bhatt. MIT license, see assets/licenses/dot-play.txt.
 package com.prism.music.ui.tv.kinetic
 
+import androidx.annotation.FontRes
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -32,6 +33,7 @@ import com.prism.music.data.prefs.PerformancePart
 import com.prism.music.data.prefs.TvKineticPrefs
 import com.prism.music.playback.Spectrum
 import com.prism.music.playback.VisualizerTap
+import com.prism.music.ui.theme.LanguageFonts
 import com.prism.music.ui.theme.LocalAppSettings
 import com.prism.music.ui.theme.LocalContainer
 import com.prism.music.ui.tv.HoldsAmbient
@@ -171,10 +173,12 @@ fun KineticStage(
     val color = remember(accent, mood) { accentFor(accent, mood) }
     val beat = rememberBeat(now.playing && !still && prefs.beatSync && !settings.performancePauses(PerformancePart.VISUALIZER), timeline)
     val resources = LocalContext.current.resources
-    val fonts = remember(resources, style, mood) {
-        val base = resources.getFont(face(mood, style))
-        val script = if (style == KineticStyle.FADE || style == KineticStyle.CASCADE) resources.getFont(R.font.kinetic_pinyonscript) else base
-        val hero = if (mood == KineticMood.HIPHOP && style == KineticStyle.EDIT) resources.getFont(R.font.kinetic_pirataone) else null
+    val languageFonts = LanguageFonts.current
+    val fonts = remember(resources, style, mood, languageFonts) {
+        fun font(@FontRes id: Int) = LanguageFonts.withFallback(resources, id) ?: resources.getFont(id)
+        val base = font(face(mood, style))
+        val script = if (style == KineticStyle.FADE || style == KineticStyle.CASCADE) font(R.font.kinetic_pinyonscript) else base
+        val hero = if (mood == KineticMood.HIPHOP && style == KineticStyle.EDIT) font(R.font.kinetic_pirataone) else null
         Triple(base, script, hero)
     }
     val special = style == KineticStyle.DUST || style == KineticStyle.LENS
@@ -222,9 +226,10 @@ fun KineticStage(
         BoxWithConstraints(Modifier.fillMaxSize().padding(horizontal = 32.dp).padding(top = top, bottom = bottom)) {
             val width = constraints.maxWidth
             val height = constraints.maxHeight
-            val effects = remember(timeline, style, width, height) { if (special) KineticEffects() else null }
-            val typography = remember(timeline, style, width, height, fonts) {
-                if (!special) KineticTypography(fonts.second, fonts.third) else null
+            val effects = remember(timeline, style, width, height, fonts, languageFonts) { if (special) KineticEffects() else null }
+            val typography = remember(timeline, style, width, height, fonts, languageFonts) {
+                val serif = if (style == KineticStyle.FADE) LanguageFonts.serif() else null
+                if (!special) KineticTypography(fonts.second, fonts.third, serif) else null
             }
             Canvas(Modifier.fillMaxSize().graphicsLayer {
                 // Avoid a full-screen offscreen buffer during instrumental breaks.

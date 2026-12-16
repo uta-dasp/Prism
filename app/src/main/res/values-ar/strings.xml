@@ -6502,4 +6502,20 @@
     <string name="tv_kinetic_mood">طابع الأغنية</string>
     <string name="tv_kinetic_beat">مزامنة الإيقاع</string>
     <string name="tv_kinetic_calibration">توقيت الإيقاع</string>
+    <string name="tv_language_fonts">خطوط للغات أخرى</string>
+    <string name="tv_language_fonts_info">أضف ملفًا بصيغة ‎.ttf أو ‎.otf لعرض الحروف التي يفتقدها خطك الأساسي. يجرّب Prism هذه الخطوط بالترتيب لعرض عناوين الأغاني وأسماء الفنانين وكلمات الأغاني. إزالة الخط لا تحذف ملفك الأصلي.</string>
+    <string name="tv_font_confirm">هل تريد إضافة هذا الخط إلى قائمة خطوط اللغات في Prism؟</string>
+    <string name="tv_font_added">تمت إضافة %1$s إلى خطوط اللغات</string>
+    <string name="tv_font_no_picker">لا تتوفّر أداة لاختيار الملفات على هذا التلفزيون. افتح ملف ‎.ttf أو ‎.otf في تطبيق آخر وشاركه مع Prism.</string>
+    <string name="tv_font_move_up">نقل %1$s لأعلى</string>
+    <string name="tv_font_remove">إزالة %1$s</string>
+    <string name="tv_bangla_font">الخط البنغالي</string>
+    <string name="tv_bangla_order">استخدام ترتيب خطوط اللغات</string>
+    <string name="tv_bangla_font_info">اختر خطًا بنغاليًا له الأولوية على خطوط اللغات المستوردة. تتوفّر ثلاثة خطوط مدمجة. لا تُنزّل خطوط Lipighor إلا عند اختيارها والموافقة على الشروط.</string>
+    <string name="tv_font_download_title">هل تريد تنزيل %1$s من Lipighor؟</string>
+    <string name="tv_lipighor_notice">سينزّل هذا التلفزيون خط Unicode مباشرة من Lipighor. يمكنك استخدامه في التصاميم الشخصية والتجارية. يُحظر إعادة بيع الملفات أو رفعها أو مشاركتها أو إعادة توزيعها، أو إعادة نشر أعمال Lipighor، أو تغيير اسم الخط أو تعديله ونسبه إلى نفسك. قد تؤدي المخالفة إلى اتخاذ إجراءات قانونية.\n\nالشروط ونسب العمل إلى صاحبه\nhttps://lipighor.com/EULA.html</string>
+    <string name="tv_font_agree">أوافق وأبدأ التنزيل</string>
+    <string name="tv_font_downloading">جارٍ تنزيل الخط…</string>
+    <string name="tv_font_download_failed">تعذّر تنزيل هذا الخط أو التحقّق منه. لم يتغيّر خطك الحالي.</string>
+    <string name="tv_bangla_sample">%1$s · আমার বাংলা</string>
 </resources>

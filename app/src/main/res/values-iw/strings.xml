@@ -6229,4 +6229,20 @@
     <string name="tv_kinetic_mood">אווירת השיר</string>
     <string name="tv_kinetic_beat">סנכרון לקצב</string>
     <string name="tv_kinetic_calibration">תזמון הקצב</string>
+    <string name="tv_language_fonts">גופנים לשפות אחרות</string>
+    <string name="tv_language_fonts_info">אפשר להוסיף קובץ ‎.ttf או ‎.otf לאותיות שחסרות בגופן הראשי. להצגת שמות שירים, שמות אומנים ומילות שירים, Prism מנסה את הגופנים לפי הסדר. הסרת גופן לא מוחקת את הקובץ המקורי.</string>
+    <string name="tv_font_confirm">להוסיף את הגופן הזה לגופנים לשפות אחרות ב־Prism?</string>
+    <string name="tv_font_added">הגופן %1$s נוסף לגופנים לשפות אחרות</string>
+    <string name="tv_font_no_picker">בטלוויזיה הזו אין בורר קבצים. יש לפתוח קובץ ‎.ttf או ‎.otf באפליקציה אחרת ולשתף אותו עם Prism.</string>
+    <string name="tv_font_move_up">הזזת %1$s למעלה</string>
+    <string name="tv_font_remove">הסרת %1$s</string>
+    <string name="tv_bangla_font">גופן לבנגלית</string>
+    <string name="tv_bangla_order">שימוש בסדר הגופנים לשפות אחרות</string>
+    <string name="tv_bangla_font_info">אפשר לבחור גופן לבנגלית שיקבל עדיפות על הגופנים שיובאו. יש שלושה גופנים מובנים. גופנים של Lipighor יורדו רק לאחר בחירתם ואישור התנאים.</string>
+    <string name="tv_font_download_title">להוריד את %1$s מ־Lipighor?</string>
+    <string name="tv_lipighor_notice">הטלוויזיה תוריד את גופן ה־Unicode ישירות מ־Lipighor. מותר להשתמש בו בעיצובים אישיים ומסחריים. אסור למכור מחדש את הקבצים, להעלות אותם לרשת, לשתף אותם או להפיץ אותם מחדש, לפרסם מחדש יצירות של Lipighor או לשנות את שם הגופן או את עיצובו ולהציג אותו כיצירה שלך. הפרת התנאים עלולה להוביל להליכים משפטיים.\n\nתנאים וקרדיט\nhttps://lipighor.com/EULA.html</string>
+    <string name="tv_font_agree">אישור התנאים והורדה</string>
+    <string name="tv_font_downloading">הורדת הגופן…</string>
+    <string name="tv_font_download_failed">לא ניתן להוריד או לאמת את הגופן. הגופן הנוכחי לא השתנה.</string>
+    <string name="tv_bangla_sample">%1$s · আমার বাংলা</string>
 </resources>

@@ -26,6 +26,7 @@ import kotlin.math.sqrt
 internal class KineticTypography(
     private val script: Typeface = Typeface.create("cursive", Typeface.NORMAL),
     private val heroTypeface: Typeface? = null,
+    private val fadeSerif: Typeface? = null,
 ) {
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG)
     private val haloPaint = Paint(Paint.FILTER_BITMAP_FLAG)
@@ -284,7 +285,7 @@ internal class KineticTypography(
             tokens.add(Token(i, text, TextDirectionHeuristics.FIRSTSTRONG_LTR.isRtl(text, 0, text.length), 0f, 0f))
         }
         val face = when {
-            fade && (small || shaped || (hero && tokens.first().text.none { it.isLowerCase() })) -> Typeface.SERIF
+            fade && (small || shaped || (hero && tokens.first().text.none { it.isLowerCase() })) -> fadeSerif ?: Typeface.SERIF
             fade && hero -> script
             fade -> base
             display != null && !shaped -> display

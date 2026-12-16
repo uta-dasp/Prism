@@ -2,14 +2,19 @@ package com.prism.music.ui.theme
 
 import com.prism.music.R
 import com.prism.music.tr
+import android.content.Context
 import android.graphics.Typeface
+import android.graphics.fonts.Font as NativeFont
+import android.graphics.fonts.FontFamily as NativeFamily
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Shapes
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.text.ExperimentalTextApi
+import androidx.compose.ui.text.font.AndroidFont
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontLoadingStrategy
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
@@ -146,7 +151,8 @@ object AppFonts {
      * in-between ones too.
      */
     fun axis(choice: FontChoice): FontFamily? =
-        synchronized(axisCache) { axisCache[choice] ?: bundledFamily(choice, 200..700 step 20)?.also { axisCache[choice] = it } }
+        (if (bundled(choice) != null) languageFamily(choice, axis = true) else null)
+            ?: synchronized(axisCache) { axisCache[choice] ?: bundledFamily(choice, 200..700 step 20)?.also { axisCache[choice] = it } }
 
     /** Prism's typeface on its weight axis ([axis]). */
     val prismAxis: FontFamily get() = axis(FontChoice.PRISM)!!
@@ -187,7 +193,58 @@ object AppFonts {
     }
     fun family(choice: FontChoice): FontFamily =
         if (choice == FontChoice.CUSTOM) custom(FontSlot.APP) ?: FontFamily.Default
-        else synchronized(cache) { cache.getOrPut(choice) { runCatching { build(choice) }.getOrDefault(FontFamily.Default) } }
+        else languageFamily(choice)
+            ?: synchronized(cache) { cache.getOrPut(choice) { runCatching { build(choice) }.getOrDefault(FontFamily.Default) } }
+
+    // A single wrapped Typeface ignores Compose's requested weight and slant. Advertise
+    // the available steps and let Android style the entire fallback chain on demand.
+    @androidx.annotation.RequiresApi(29)
+    private data class LanguageFont(
+        val face: Typeface,
+        override val weight: FontWeight,
+        override val style: FontStyle,
+    ) : AndroidFont(FontLoadingStrategy.Blocking, Loader, FontVariation.Settings()) {
+        private object Loader : AndroidFont.TypefaceLoader {
+            override fun loadBlocking(context: Context, font: AndroidFont): Typeface {
+                val f = font as LanguageFont
+                return Typeface.create(f.face, f.weight.weight, f.style == FontStyle.Italic)
+            }
+
+            override suspend fun awaitLoad(context: Context, font: AndroidFont) = loadBlocking(context, font)
+        }
+    }
+
+    /** The same faces and weight steps as above, composed with the TV's language fallbacks only when selected. */
+    private fun languageFamily(choice: FontChoice, axis: Boolean = false, custom: File? = null): FontFamily? {
+        if (android.os.Build.VERSION.SDK_INT < 29) return null
+        val faces = LanguageFonts.current.faces ?: return null
+        val key = if (custom != null) custom to custom.lastModified() else choice to axis
+        val steps = if (axis) 200..700 step 20 else weights
+        val face = if (choice == FontChoice.SYSTEM) faces.system(serif = false) else faces.build(key) {
+            if (choice == FontChoice.DYSLEXIC) {
+                return@build NativeFamily.Builder(NativeFont.Builder(faces.resources, R.font.opendyslexic_regular).build())
+                    .addFont(NativeFont.Builder(faces.resources, R.font.opendyslexic_bold).setWeight(700).build()).build()
+            }
+            val base = if (custom != null) NativeFont.Builder(custom).build()
+                else NativeFont.Builder(faces.resources, requireNotNull(bundled(choice)).first).build()
+            if (custom != null && !hasWeightAxis(custom)) return@build NativeFamily.Builder(base).build()
+            val extra = if (choice == FontChoice.SERIF) ", 'opsz' 48, 'WONK' 0" else ""
+            val styles = steps.map { weight ->
+                NativeFont.Builder(base.buffer.duplicate()).setWeight(weight)
+                    .setFontVariationSettings("'wght' ${(weight - lighten(choice)).coerceAtLeast(100)}$extra").build()
+            }
+            NativeFamily.Builder(styles.first()).apply { styles.drop(1).forEach { addFont(it) } }.build()
+        }
+        if (face == null) return null
+        return faces.compose(face) {
+            FontFamily(buildList<Font> {
+                for (weight in steps) {
+                    add(LanguageFont(face, FontWeight(weight), FontStyle.Normal))
+                    add(LanguageFont(face, FontWeight(weight), FontStyle.Italic))
+                }
+            })
+        }
+    }
 
     // ---------------------------------------------------------------- The listener's own fonts (#12)
 
@@ -205,6 +262,7 @@ object AppFonts {
     /** The imported font for [slot] (rebuilt when the file changes), or null if there's none or it won't load. */
     fun custom(slot: FontSlot): FontFamily? {
         val f = customFile(slot) ?: return null
+        languageFamily(FontChoice.CUSTOM, custom = f)?.let { return it }
         synchronized(customCache) {
             customCache[slot]?.takeIf { it.first == f.lastModified() }?.let { return it.second }
             // A variable font (Inter, Roboto Flex…) gets every weight from its own axis; a single-weight file is one

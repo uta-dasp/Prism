@@ -6047,4 +6047,20 @@
     <string name="tv_kinetic_mood">Suasana lagu</string>
     <string name="tv_kinetic_beat">Sinkronkan irama</string>
     <string name="tv_kinetic_calibration">Waktu irama</string>
+    <string name="tv_language_fonts">Font untuk bahasa lain</string>
+    <string name="tv_language_fonts_info">Tambahkan file .ttf atau .otf untuk huruf yang tidak ada di font utama. Prism mencoba font ini sesuai urutan untuk judul lagu, nama artis, dan lirik. Menghapus font tidak menghapus file asli.</string>
+    <string name="tv_font_confirm">Tambahkan font bahasa ini ke Prism?</string>
+    <string name="tv_font_added">%1$s ditambahkan ke daftar font bahasa</string>
+    <string name="tv_font_no_picker">TV ini tidak memiliki pemilih file. Buka file .ttf atau .otf di aplikasi lain, lalu bagikan ke Prism.</string>
+    <string name="tv_font_move_up">Pindahkan %1$s ke atas</string>
+    <string name="tv_font_remove">Hapus %1$s</string>
+    <string name="tv_bangla_font">Font bahasa Bengali</string>
+    <string name="tv_bangla_order">Ikuti urutan font bahasa</string>
+    <string name="tv_bangla_font_info">Pilih font bahasa Bengali yang akan digunakan sebelum font yang Anda impor. Ada tiga font bawaan. Font Lipighor hanya diunduh setelah Anda memilihnya dan menyetujui ketentuannya.</string>
+    <string name="tv_font_download_title">Unduh %1$s dari Lipighor?</string>
+    <string name="tv_lipighor_notice">TV ini akan mengunduh font Unicode langsung dari Lipighor. Anda boleh menggunakannya dalam desain pribadi dan komersial. Dilarang menjual kembali, mengunggah, membagikan, atau mendistribusikan ulang file, menerbitkan ulang karya Lipighor, atau mengganti nama atau mengubah font lalu mengakuinya sebagai karya sendiri. Pelanggaran dapat berujung pada tindakan hukum.\n\nKetentuan dan kredit\nhttps://lipighor.com/EULA.html</string>
+    <string name="tv_font_agree">Setuju dan unduh</string>
+    <string name="tv_font_downloading">Mengunduh font…</string>
+    <string name="tv_font_download_failed">Font tidak dapat diunduh atau diverifikasi. Font saat ini tidak berubah.</string>
+    <string name="tv_bangla_sample">%1$s · আমার বাংলা</string>
 </resources>

@@ -6138,4 +6138,20 @@
     <string name="tv_kinetic_mood">Sfeer van het nummer</string>
     <string name="tv_kinetic_beat">Synchroniseer met beat</string>
     <string name="tv_kinetic_calibration">Timing van de beat</string>
+    <string name="tv_language_fonts">Lettertypen voor andere talen</string>
+    <string name="tv_language_fonts_info">Voeg een .ttf- of .otf-bestand toe voor letters die ontbreken in je primaire lettertype. Voor titels van nummers, namen van artiesten en songteksten probeert Prism deze lettertypen op volgorde. Als je een lettertype verwijdert, blijft het originele bestand bewaard.</string>
+    <string name="tv_font_confirm">Dit lettertype voor andere talen toevoegen aan Prism?</string>
+    <string name="tv_font_added">%1$s is toegevoegd aan de lettertypen voor andere talen</string>
+    <string name="tv_font_no_picker">Deze tv heeft geen bestandskiezer. Open een .ttf- of .otf-bestand in een andere app en deel het met Prism.</string>
+    <string name="tv_font_move_up">%1$s omhoog verplaatsen</string>
+    <string name="tv_font_remove">%1$s verwijderen</string>
+    <string name="tv_bangla_font">Bengaals lettertype</string>
+    <string name="tv_bangla_order">Volgorde voor andere talen gebruiken</string>
+    <string name="tv_bangla_font_info">Kies een Bengaals lettertype dat voorrang krijgt op je geïmporteerde lettertypen. Er zijn drie ingebouwde lettertypen. Lettertypen van Lipighor worden alleen gedownload als je ze kiest en akkoord gaat met de voorwaarden.</string>
+    <string name="tv_font_download_title">%1$s downloaden van Lipighor?</string>
+    <string name="tv_lipighor_notice">Deze tv downloadt het Unicode-lettertype rechtstreeks van Lipighor. Je mag het gebruiken voor persoonlijke en commerciële ontwerpen. Je mag de bestanden niet doorverkopen, uploaden, delen of verder verspreiden. Ook mag je het werk van Lipighor niet opnieuw publiceren of het lettertype hernoemen of aanpassen en dan als je eigen werk presenteren. Bij overtreding kunnen juridische stappen volgen.\n\nVoorwaarden en bronvermelding\nhttps://lipighor.com/EULA.html</string>
+    <string name="tv_font_agree">Akkoord en downloaden</string>
+    <string name="tv_font_downloading">Lettertype downloaden…</string>
+    <string name="tv_font_download_failed">Het lettertype kon niet worden gedownload of geverifieerd. Je huidige lettertype blijft ongewijzigd.</string>
+    <string name="tv_bangla_sample">%1$s · আমার বাংলা</string>
 </resources>

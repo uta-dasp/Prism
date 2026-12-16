@@ -142,6 +142,12 @@ class PrismApp : Application(), coil3.SingletonImageLoader.Factory {
         com.prism.music.ui.theme.IconStyle.load(this)
         com.prism.music.ui.theme.AppFonts.init(this)
         container = AppContainer(this)
+        if (android.os.Build.VERSION.SDK_INT >= 29 && container.isTv) {
+            container.scope.launch(Dispatchers.IO) {
+                com.prism.music.ui.theme.LanguageFonts.load(applicationContext)
+                com.prism.music.ui.tv.TvFontImport.enableSharing(applicationContext)
+            }
+        }
         // How much of the processor heavy work may take: see BackgroundBudget.
         com.prism.music.playback.BackgroundBudget.where = {
             when {

@@ -6320,4 +6320,20 @@
     <string name="tv_kinetic_mood">Nálada skladby</string>
     <string name="tv_kinetic_beat">Synchronizace s rytmem</string>
     <string name="tv_kinetic_calibration">Časování rytmu</string>
+    <string name="tv_language_fonts">Písma pro další jazyky</string>
+    <string name="tv_language_fonts_info">Přidej soubor .ttf nebo .otf pro znaky, které v hlavním písmu chybí. U názvů skladeb, jmen interpretů a textů písní zkouší Prism tato písma v daném pořadí. Odebráním písma se původní soubor nesmaže.</string>
+    <string name="tv_font_confirm">Přidat toto písmo do aplikace Prism pro další jazyky?</string>
+    <string name="tv_font_added">Písmo %1$s bylo přidáno pro další jazyky</string>
+    <string name="tv_font_no_picker">Na této televizi nelze vybírat soubory. Otevři soubor .ttf nebo .otf v jiné aplikaci a sdílej ho s aplikací Prism.</string>
+    <string name="tv_font_move_up">Posunout %1$s nahoru</string>
+    <string name="tv_font_remove">Odebrat %1$s</string>
+    <string name="tv_bangla_font">Bengálské písmo</string>
+    <string name="tv_bangla_order">Zachovat pořadí písem pro další jazyky</string>
+    <string name="tv_bangla_font_info">Vyber bengálské písmo, které má mít přednost před importovanými písmy. Tři jsou součástí aplikace. Písma z Lipighor se stáhnou, až když je vybereš a přijmeš podmínky.</string>
+    <string name="tv_font_download_title">Stáhnout %1$s z Lipighor?</string>
+    <string name="tv_lipighor_notice">Televize stáhne písmo Unicode přímo z Lipighor. Můžeš ho použít pro osobní i komerční návrhy. Soubory nesmíš přeprodávat, nahrávat na internet, sdílet ani dál šířit. Nesmíš znovu zveřejňovat díla Lipighor ani písmo přejmenovat či upravit a vydávat za vlastní. Porušení podmínek může vést k právním krokům.\n\nPodmínky a uvedení autorství\nhttps://lipighor.com/EULA.html</string>
+    <string name="tv_font_agree">Souhlasím a chci stáhnout</string>
+    <string name="tv_font_downloading">Stahování písma…</string>
+    <string name="tv_font_download_failed">Písmo se nepodařilo stáhnout nebo ověřit. Aktuální písmo se nezměnilo.</string>
+    <string name="tv_bangla_sample">%1$s · আমার বাংলা</string>
 </resources>

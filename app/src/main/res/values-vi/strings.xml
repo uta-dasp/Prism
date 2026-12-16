@@ -6047,4 +6047,20 @@
     <string name="tv_kinetic_mood">Cảm xúc bài hát</string>
     <string name="tv_kinetic_beat">Đồng bộ theo nhịp</string>
     <string name="tv_kinetic_calibration">Thời gian nhịp</string>
+    <string name="tv_language_fonts">Phông chữ cho các ngôn ngữ khác</string>
+    <string name="tv_language_fonts_info">Thêm tệp .ttf hoặc .otf để hiển thị những chữ cái còn thiếu trong phông chữ chính. Prism thử lần lượt các phông chữ này cho tên bài hát, tên nghệ sĩ và lời bài hát. Khi bạn xóa phông chữ, tệp gốc vẫn được giữ lại.</string>
+    <string name="tv_font_confirm">Thêm phông chữ này vào Prism?</string>
+    <string name="tv_font_added">Đã thêm %1$s vào danh sách phông chữ cho các ngôn ngữ khác</string>
+    <string name="tv_font_no_picker">TV này không có trình chọn tệp. Hãy mở tệp .ttf hoặc .otf trong ứng dụng khác rồi chia sẻ với Prism.</string>
+    <string name="tv_font_move_up">Chuyển %1$s lên trên</string>
+    <string name="tv_font_remove">Xóa %1$s</string>
+    <string name="tv_bangla_font">Phông chữ tiếng Bengal</string>
+    <string name="tv_bangla_order">Dùng thứ tự phông chữ cho các ngôn ngữ khác</string>
+    <string name="tv_bangla_font_info">Chọn phông chữ tiếng Bengal để Prism thử trước các phông chữ bạn đã nhập. Có sẵn ba phông chữ. Phông chữ của Lipighor chỉ được tải xuống khi bạn chọn và đồng ý với các điều khoản.</string>
+    <string name="tv_font_download_title">Tải %1$s xuống từ Lipighor?</string>
+    <string name="tv_lipighor_notice">TV này sẽ tải phông chữ Unicode trực tiếp từ Lipighor. Bạn có thể dùng phông chữ này trong các thiết kế cá nhân và thương mại. Không được bán lại, tải lên, chia sẻ hoặc phân phối lại các tệp, đăng lại tác phẩm của Lipighor hay đổi tên hoặc chỉnh sửa phông chữ rồi nhận là của mình. Hành vi vi phạm có thể dẫn đến kiện tụng.\n\nĐiều khoản và tác giả\nhttps://lipighor.com/EULA.html</string>
+    <string name="tv_font_agree">Đồng ý và tải xuống</string>
+    <string name="tv_font_downloading">Đang tải phông chữ xuống…</string>
+    <string name="tv_font_download_failed">Không thể tải xuống hoặc xác minh phông chữ này. Phông chữ hiện tại của bạn vẫn được giữ nguyên.</string>
+    <string name="tv_bangla_sample">%1$s · আমার বাংলা</string>
 </resources>

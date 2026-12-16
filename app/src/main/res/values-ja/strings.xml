@@ -6047,4 +6047,20 @@
     <string name="tv_kinetic_mood">曲の雰囲気</string>
     <string name="tv_kinetic_beat">ビートに同期</string>
     <string name="tv_kinetic_calibration">ビートのタイミング</string>
+    <string name="tv_language_fonts">他の言語用のフォント</string>
+    <string name="tv_language_fonts_info">メインのフォントにない文字を表示するには、.ttf または .otf ファイルを追加してください。Prism は曲名、アーティスト名、歌詞の表示にこれらのフォントを順に試します。フォントを削除しても元のファイルは残ります。</string>
+    <string name="tv_font_confirm">このフォントを他の言語用に Prism に追加しますか？</string>
+    <string name="tv_font_added">他の言語用のフォントに%1$sを追加しました</string>
+    <string name="tv_font_no_picker">このテレビにはファイルを選択する機能がありません。別のアプリで .ttf または .otf ファイルを開き、Prism と共有してください。</string>
+    <string name="tv_font_move_up">%1$sを上へ移動</string>
+    <string name="tv_font_remove">%1$sを削除</string>
+    <string name="tv_bangla_font">ベンガル語のフォント</string>
+    <string name="tv_bangla_order">他の言語用フォントと同じ順序で使う</string>
+    <string name="tv_bangla_font_info">インポートしたフォントより優先して使うベンガル語のフォントを選びます。標準で 3 種類あります。Lipighor のフォントは、選択して利用規約に同意した場合のみダウンロードされます。</string>
+    <string name="tv_font_download_title">Lipighor から%1$sをダウンロードしますか？</string>
+    <string name="tv_lipighor_notice">このテレビに Lipighor から直接 Unicode フォントをダウンロードします。個人用・商用のデザインに使用できます。ファイルの転売、アップロード、共有、再配布、Lipighor の作品の転載、およびフォントの名称や内容を変更して自作と称することは禁止されています。違反すると法的措置が取られる場合があります。\n\n利用規約とクレジット\nhttps://lipighor.com/EULA.html</string>
+    <string name="tv_font_agree">同意してダウンロード</string>
+    <string name="tv_font_downloading">フォントをダウンロード中…</string>
+    <string name="tv_font_download_failed">フォントのダウンロードまたは検証に失敗しました。現在のフォントは変更されていません。</string>
+    <string name="tv_bangla_sample">%1$s · আমার বাংলা</string>
 </resources>

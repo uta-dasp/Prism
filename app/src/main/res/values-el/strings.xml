@@ -6138,4 +6138,20 @@
     <string name="tv_kinetic_mood">Διάθεση τραγουδιού</string>
     <string name="tv_kinetic_beat">Συγχρονισμός ρυθμού</string>
     <string name="tv_kinetic_calibration">Χρονισμός ρυθμού</string>
+    <string name="tv_language_fonts">Γραμματοσειρές για άλλες γλώσσες</string>
+    <string name="tv_language_fonts_info">Πρόσθεσε ένα αρχείο .ttf ή .otf για γράμματα που λείπουν από την κύρια γραμματοσειρά σου. Το Prism δοκιμάζει αυτές τις γραμματοσειρές με τη σειρά για τίτλους τραγουδιών, ονόματα καλλιτεχνών και στίχους. Η αφαίρεση μιας γραμματοσειράς δεν διαγράφει το αρχικό αρχείο.</string>
+    <string name="tv_font_confirm">Να προστεθεί αυτή η γραμματοσειρά στο Prism για άλλες γλώσσες;</string>
+    <string name="tv_font_added">Η %1$s προστέθηκε για άλλες γλώσσες</string>
+    <string name="tv_font_no_picker">Η τηλεόραση δεν διαθέτει εργαλείο επιλογής αρχείων. Άνοιξε ένα αρχείο .ttf ή .otf σε άλλη εφαρμογή και κοινοποίησέ το στο Prism.</string>
+    <string name="tv_font_move_up">Μετακίνηση της %1$s προς τα πάνω</string>
+    <string name="tv_font_remove">Αφαίρεση της %1$s</string>
+    <string name="tv_bangla_font">Γραμματοσειρά για τα μπενγκάλι</string>
+    <string name="tv_bangla_order">Τήρηση της σειράς των γραμματοσειρών</string>
+    <string name="tv_bangla_font_info">Διάλεξε μια γραμματοσειρά για τα μπενγκάλι με προτεραιότητα έναντι όσων έχεις εισαγάγει. Υπάρχουν τρεις ενσωματωμένες. Οι γραμματοσειρές του Lipighor κατεβαίνουν μόνο όταν τις επιλέξεις και αποδεχτείς τους όρους.</string>
+    <string name="tv_font_download_title">Λήψη της %1$s από το Lipighor;</string>
+    <string name="tv_lipighor_notice">Η τηλεόραση θα κατεβάσει τη γραμματοσειρά Unicode απευθείας από το Lipighor. Μπορείς να τη χρησιμοποιείς σε προσωπικά και εμπορικά σχέδια. Απαγορεύεται η μεταπώληση, μεταφόρτωση, κοινοποίηση ή αναδιανομή των αρχείων, η αναδημοσίευση έργων του Lipighor ή η μετονομασία ή τροποποίηση της γραμματοσειράς και παρουσίασή της ως δικής σου. Η παραβίαση των όρων μπορεί να οδηγήσει σε νομικές ενέργειες.\n\nΌροι και αναφορά δημιουργού\nhttps://lipighor.com/EULA.html</string>
+    <string name="tv_font_agree">Αποδοχή και λήψη</string>
+    <string name="tv_font_downloading">Λήψη γραμματοσειράς…</string>
+    <string name="tv_font_download_failed">Η λήψη ή η επαλήθευση της γραμματοσειράς απέτυχε. Η τρέχουσα γραμματοσειρά δεν άλλαξε.</string>
+    <string name="tv_bangla_sample">%1$s · আমার বাংলা</string>
 </resources>
