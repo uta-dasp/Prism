@@ -36,7 +36,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.zIndex
+import com.prism.music.ui.theme.PrismIcons
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.foundation.focusGroup
@@ -81,6 +84,7 @@ import com.prism.music.ui.theme.LocalContainer
 import com.prism.music.ui.theme.LocalLyricsFont
 import com.prism.music.ui.tv.kinetic.KineticControls
 import com.prism.music.ui.tv.kinetic.KineticSession
+import com.prism.music.ui.tv.kinetic.TvGlowControls
 import com.prism.music.ui.tv.kinetic.KineticStage
 import com.prism.music.ui.tv.kinetic.rememberKineticSession
 import kotlinx.coroutines.delay
@@ -124,6 +128,23 @@ private const val EDGE_FADE_BOTTOM = 0.86f
 /** Where the sung line settles: this share of the screen down. */
 private const val SETTLE_AT = 0.3f
 
+/** A solid background bypasses both the artwork bake and Kinetic's translucent wash. */
+internal fun lyricsGround(mode: Int?): Color? = when (mode) {
+    1 -> Color.Black
+    2 -> Color(0xff090f23)
+    3 -> Color(0xff1e0e09)
+    else -> null
+}
+
+@Composable
+private fun LyricsBackdrop(art: String?, ground: Color?, overVideo: Boolean) {
+    when {
+        overVideo -> TvVideoScrim()
+        ground == null -> TvMeshBackdrop(art)
+        else -> Box(Modifier.fillMaxSize().background(ground).testTag("$TAG_LYRICS/solid"))
+    }
+}
+
 /**
  * Lyrics (TV): the song's lyrics large across the screen, the cover and title small in the corner, the progress at the
  * foot. [lyrics]' sung line ([TvLyrics.current]) settles a third of the way down; a line [picked] with the remote is
@@ -150,10 +171,14 @@ fun TvLyricsScreen(
     /** The title and the progress shown (over a video they fade while the remote is put down; the lines stay). */
     chrome: Boolean = true,
     kinetic: KineticSession? = null,
+    lighting: TvLyricsLighting? = null,
+    showProgress: Boolean = true,
 ) {
     val scheme = MaterialTheme.colorScheme
     val settings = LocalAppSettings.current
-    val look = rememberLyricsLook(settings, now.art)
+    val ground = lyricsGround(kinetic?.prefs?.lyricsBackground)
+    // Bold card normally uses black text on the cover. Keep the type, use light text on solid grounds.
+    val look = rememberLyricsLook(settings, now.art, allowCard = ground == null)
     val axis = rememberTvLyricsAxis(settings)
     val scale = settings.tv.lyricsScale * look.sizeScale
     val centred = settings.lyrics.align == LyricsAlign.CENTER
@@ -168,9 +193,8 @@ fun TvLyricsScreen(
     )
     val showStage = kinetic?.ready == true && picked == null && !overVideo
     Box(modifier.fillMaxSize().testTag(TAG_LYRICS)) {
-        if (overVideo) TvVideoScrim()
-        else {
-            TvMeshBackdrop(now.art)
+        LyricsBackdrop(now.art, ground, overVideo)
+        if (!overVideo) {
             // Bold card: the lines on the cover's own color, as the phone's lyrics page.
             if (!showStage) look.card?.let { card -> Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(card, lerp(card, Color.Black, 0.35f))))) }
         }
@@ -183,8 +207,9 @@ fun TvLyricsScreen(
                 .focusable(),
         ) {
             if (showStage) {
-                KineticStage(kinetic, now, clock, accent, lyrics.lines, lyrics.current, roman, romanInstead, translations)
+                KineticStage(kinetic, now, clock, accent, lyrics.lines, lyrics.current, roman, romanInstead, translations, lighting)
             } else {
+                TvGlowLayer(lighting)
                 TvLyricsList(
                     lyrics.lines, lyrics.current, picked, clock, style, look, axis, centred, onCard,
                     note = settings.lyricsGapMark == LyricsGapMark.NOTE, roman, romanInstead, translations,
@@ -192,7 +217,7 @@ fun TvLyricsScreen(
             }
         }
         TvLyricsChrome(chrome) { TvLyricsTitle(now) }
-        TvLyricsChrome(chrome, Modifier.align(Alignment.BottomCenter)) {
+        if (showProgress) TvLyricsChrome(chrome, Modifier.align(Alignment.BottomCenter)) {
             TvProgress(
                 now.fraction, now.played, now.total,
                 Modifier.fillMaxWidth().padding(TvSafe)
@@ -201,6 +226,36 @@ fun TvLyricsScreen(
                     .testTag("$TAG_LYRICS/progress"),
             )
         }
+    }
+}
+
+@Composable
+private fun LyricsTransport(
+    now: TvNow, play: FocusRequester, lines: FocusRequester, enabled: Boolean, focused: (Boolean) -> Unit,
+    previous: () -> Unit, toggle: () -> Unit, next: () -> Unit,
+) {
+    val scheme = MaterialTheme.colorScheme
+    Row(
+        Modifier.fillMaxWidth().padding(TvSafe)
+            .background(scheme.surface.copy(alpha = 0.96f), TvShapes.card)
+            .border(1.dp, scheme.borderVariant, TvShapes.card)
+            .padding(horizontal = 12.dp, vertical = 6.dp)
+            .onFocusChanged { focused(it.hasFocus) }.focusGroup(),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        fun button(id: String) = Modifier.size(40.dp).testTag("$TAG_LYRICS/$id")
+            .focusProperties { canFocus = enabled; up = lines; down = FocusRequester.Cancel }
+        TvIconButton(PrismIcons.Previous, tr(R.string.previous_song), previous,
+            button("previous").focusProperties { left = FocusRequester.Cancel })
+        TvIconButton(
+            if (now.playing) PrismIcons.Pause else PrismIcons.Play,
+            tr(if (now.playing) R.string.widget_pause else R.string.widget_play),
+            toggle, button("playpause").focusRequester(play), on = true,
+        )
+        TvIconButton(PrismIcons.Next, tr(R.string.next_song), next,
+            button("next").focusProperties { right = FocusRequester.Cancel })
+        TvProgress(now.fraction, now.played, now.total,
+            Modifier.weight(1f).padding(horizontal = 8.dp).testTag("$TAG_LYRICS/progress"))
     }
 }
 
@@ -491,6 +546,8 @@ fun TvLyricsPlace(
     /** The timing's panel, its nudge taking the requester (the tests' stand-in; the song's own timing otherwise). */
     timingPanel: @Composable androidx.compose.foundation.layout.BoxScope.(androidx.compose.ui.focus.FocusRequester) -> Unit = { TvTimingPanel(it) },
     kinetic: KineticSession? = null,
+    onPrevious: (() -> Unit)? = null,
+    onNext: (() -> Unit)? = null,
     onSeek: (Long) -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
@@ -504,6 +561,16 @@ fun TvLyricsPlace(
     var lastKey by remember { androidx.compose.runtime.mutableLongStateOf(0L) }
     val linesFocus = remember { androidx.compose.ui.focus.FocusRequester() }
     val buttonsFocus = remember { androidx.compose.ui.focus.FocusRequester() }
+    val lightingSession = if (overVideo) null else kinetic
+    val ledStatus = remember { mutableStateOf(TvLedState.OFF) }
+    val lighting = rememberLyricsLighting(lightingSession, now.playing, accent, clock, ledStatus)
+    var glowPanel by remember { mutableStateOf(false) }
+    if (glowPanel && lightingSession != null) {
+        TvGlowControls(lightingSession, ledStatus.value, accent) {
+            glowPanel = false
+            runCatching { linesFocus.requestFocus() }
+        }
+    }
     // Back to following the song: the lines take focus back (the chip or the timing may have had it).
     val follow: () -> Unit = { picked = null; runCatching { linesFocus.requestFocus() } }
     androidx.activity.compose.BackHandler(enabled = picked != null && !timing) { follow() }
@@ -516,37 +583,11 @@ fun TvLyricsPlace(
         if (nowFocused) runCatching { linesFocus.requestFocus() }
         picked = null
     }
-    if (lines.isEmpty()) {
-        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            if (overVideo) TvVideoScrim() else TvMeshBackdrop(now.art)
-            Box(Modifier.align(Alignment.TopStart)) { TvLyricsTitle(now) }
-            var focused by remember { mutableStateOf(false) }
-            val border = if (focused) Modifier.border(TV_RING_THIN, tvRing(), TvShapes.panel) else Modifier
-            Text(
-                tr(if (loading || !unavailable) R.string.looking_for_lyrics else R.string.no_lyrics_found_for_this_song),
-                // Keep the lines' focus ID while a song loads or has no lyrics.
-                Modifier.padding(TvSafe).tvItem("$TAG_LYRICS/lines", entry = true)
-                    .focusProperties { right = buttonsFocus }
-                    .onFocusChanged { focused = it.isFocused }
-                    .focusable()
-                    .background(scheme.surface, TvShapes.panel).then(border)
-                    .padding(horizontal = 28.dp, vertical = 18.dp),
-                style = MaterialTheme.typography.headlineSmall, color = scheme.onSurface,
-                textAlign = TextAlign.Center,
-            )
-            // Sing's key and how the song's getting ready, with no lyrics too.
-            Column(Modifier.align(Alignment.TopEnd).padding(TvSafe), horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Row(Modifier.focusRequester(buttonsFocus).focusGroup(), horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) { buttons() }
-                status?.let { TvLyricsStatus(it) }
-            }
-        }
-        return
-    }
     // Over a music video (the owner's TV: they "should disappear after a second or two"): the title, the progress and
     // the buttons fade TV_LYRICS_CHROME_MS after the last key while the song plays, as the video's own controls do; the
     // lines stay. A key then only brings them back. Kinetic also hides them while following,
     // and keeps the remote responsive. The ordinary lyrics list always shows its controls.
-    val immersive = kinetic?.ready == true && picked == null
+    val immersive = kinetic?.ready == true && picked == null && lines.isNotEmpty()
     val autoHide = overVideo || immersive
     var chrome by remember { mutableStateOf(true) }
     var touched by remember { androidx.compose.runtime.mutableLongStateOf(0L) }
@@ -554,23 +595,43 @@ fun TvLyricsPlace(
     var swallow by remember { mutableStateOf<Key?>(null) }
     var focusControls by remember { mutableStateOf(false) }
     var buttonsFocused by remember { mutableStateOf(false) }
+    // Left from the words opens the transport. Keep it outside the lyric focus target so OK
+    // remains a button click, even while a picked line is waiting to be played.
+    val transport = !overVideo && onPrevious != null && onNext != null
+    var showTransport by remember { mutableStateOf(transport) }
+    var focusPlay by remember { mutableStateOf(false) }
+    var transportFocused by remember { mutableStateOf(false) }
+    val playFocus = remember { FocusRequester() }
+    androidx.activity.compose.BackHandler(enabled = transportFocused) { linesFocus.requestFocus() }
     LaunchedEffect(now.playing) { if (!now.playing) chrome = true }
-    LaunchedEffect(autoHide, chrome, now.playing, timing, touched, options, buttonsFocused) {
-        if (!autoHide) { chrome = true; return@LaunchedEffect }
-        if (options || (immersive && buttonsFocused)) return@LaunchedEffect
-        if (!chrome || !now.playing || timing) return@LaunchedEffect
+    LaunchedEffect(autoHide, chrome, now.playing, timing, touched, options, buttonsFocused, glowPanel) {
+        if (!autoHide) chrome = true
+        if (options || glowPanel || timing || (immersive && buttonsFocused)) return@LaunchedEffect
+        val hideChrome = autoHide && now.playing && chrome
+        if (!hideChrome && !showTransport) return@LaunchedEffect
         delay(TV_LYRICS_CHROME_MS)
-        // Focus first onto the lines, then the buttons fade: it's never left on one going away.
-        if (buttonsFocused) runCatching { linesFocus.requestFocus() }
-        chrome = false
+        // Restore focus before fading. The transport also hides on pause and in the scrolling list.
+        if (transportFocused || (hideChrome && buttonsFocused)) linesFocus.requestFocus()
+        showTransport = false
+        if (hideChrome) chrome = false
     }
     androidx.compose.runtime.SideEffect { TvLyricsCounts.chrome = chrome }
     Box(
         Modifier.fillMaxSize().onPreviewKeyEvent { e ->
-            if (!autoHide) return@onPreviewKeyEvent false
+            if (!autoHide && !transport) return@onPreviewKeyEvent false
             if (swallow == e.key) { if (e.type == KeyEventType.KeyUp) swallow = null; return@onPreviewKeyEvent true }
             if (e.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
             touched = System.nanoTime()
+            if (transport && !timing && !options && !glowPanel && e.key != Key.Back) {
+                showTransport = true
+                if (e.key == Key.DirectionLeft && !buttonsFocused && !transportFocused) {
+                    chrome = true
+                    focusPlay = true
+                    swallow = e.key
+                    return@onPreviewKeyEvent true
+                }
+            }
+            if (!autoHide) return@onPreviewKeyEvent false
             // Kinetic keeps Up, Down and OK immediate. Right wakes the row and moves to Timing.
             if (immersive && !chrome && e.key != Key.Back) {
                 chrome = true
@@ -585,11 +646,54 @@ fun TvLyricsPlace(
             if (!chrome && e.key != Key.Back) { chrome = true; swallow = e.key; true } else false
         },
     ) {
+        // Hold the same focus nodes across skips, including the loading / no-lyrics screen.
+        if (transport) {
+            TvLyricsChrome(showTransport, Modifier.align(Alignment.BottomCenter).zIndex(1f)) {
+                LyricsTransport(now, playFocus, linesFocus, showTransport, { transportFocused = it },
+                    onPrevious, onPlayPause, onNext)
+            }
+            if (focusPlay) LaunchedEffect(Unit) {
+                playFocus.requestFocus()
+                focusPlay = false
+            }
+        }
+        if (lines.isEmpty()) {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                LyricsBackdrop(now.art, lyricsGround(lightingSession?.prefs?.lyricsBackground), overVideo)
+                TvGlowLayer(lighting)
+                Box(Modifier.align(Alignment.TopStart)) { TvLyricsTitle(now) }
+                var focused by remember { mutableStateOf(false) }
+                val border = if (focused) Modifier.border(TV_RING_THIN, tvRing(), TvShapes.panel) else Modifier
+                Text(
+                    tr(if (loading || !unavailable) R.string.looking_for_lyrics else R.string.no_lyrics_found_for_this_song),
+                    // Keep the lines' focus ID while a song loads or has no lyrics.
+                    Modifier.padding(TvSafe).focusRequester(linesFocus).tvItem("$TAG_LYRICS/lines", entry = true)
+                        .focusProperties { right = buttonsFocus }
+                        .onFocusChanged { focused = it.isFocused }
+                        .focusable()
+                        .background(scheme.surface, TvShapes.panel).then(border)
+                        .padding(horizontal = 28.dp, vertical = 18.dp),
+                    style = MaterialTheme.typography.headlineSmall, color = scheme.onSurface,
+                    textAlign = TextAlign.Center,
+                )
+                // Sing's key and how the song's getting ready, with no lyrics too.
+                Column(Modifier.align(Alignment.TopEnd).padding(TvSafe), horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(Modifier.focusRequester(buttonsFocus).onFocusChanged { buttonsFocused = it.hasFocus }.focusGroup(), horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                        buttons()
+                        if (lightingSession != null) TvButton(tr(R.string.tv_lyrics_glow), { glowPanel = true },
+                            Modifier.tvItem("$TAG_LYRICS/glow"))
+                    }
+                    status?.let { TvLyricsStatus(it) }
+                }
+            }
+            return@Box
+        }
         // The clock is read only where words are drawn (not here, or the whole page would be redrawn every frame).
         TvLyricsScreen(
             now, TvLyrics(lines, current, 0L, source), clock, picked = picked, accent = accent,
             roman = roman, romanInstead = romanInstead, translations = translations, linesFocus = linesFocus, overVideo = overVideo,
-            toButtons = buttonsFocus, chrome = chrome, kinetic = kinetic,
+            toButtons = buttonsFocus, chrome = chrome, kinetic = kinetic, lighting = lighting,
+            showProgress = !showTransport,
             modifier = Modifier.onPreviewKeyEvent { e ->
                 if (e.type != KeyEventType.KeyDown || timing) return@onPreviewKeyEvent false
                 lastKey = System.nanoTime()
@@ -623,6 +727,8 @@ fun TvLyricsPlace(
                         buttons()
                         TvButton(tr(R.string.lyrics_timing), { timing = true }, canFocus.tvItem("$TAG_LYRICS/timing"), icon = com.prism.music.ui.theme.PrismIcons.Timer)
                         if (kinetic != null && !untimed) TvButton("Kinetic Lyrics", { options = true }, canFocus.tvItem("$TAG_LYRICS/kinetic"))
+                        if (lightingSession != null) TvButton(tr(R.string.tv_lyrics_glow), { glowPanel = true },
+                            canFocus.tvItem("$TAG_LYRICS/glow"))
                     }
                 }
             }
@@ -811,6 +917,7 @@ fun TvSongLyrics(onGone: () -> Unit, overVideo: Boolean = false) {
         now, lines, current, clock, state.loading, state.unavailable, state.source?.label, accent, onPlayPause = { c.player.togglePlay() },
         roman = roman, romanInstead = romanInstead, translations = translations, overVideo = overVideo,
         kinetic = if (overVideo) null else rememberKineticSession(s, lines, roman, romanInstead),
+        onPrevious = { c.player.previous() }, onNext = { c.player.next() },
     ) { ms -> c.player.seekToLyric(ms) }
 }
 

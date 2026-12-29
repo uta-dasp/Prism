@@ -8,6 +8,15 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.platform.LocalContext
+import com.prism.music.playback.DasTiming
+import com.prism.music.ui.theme.LocalAppSettings
+import com.prism.music.ui.tv.TvLedState
+import com.prism.music.ui.tv.glowColor
+import com.prism.music.data.prefs.PerformancePart
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
@@ -39,6 +48,68 @@ internal fun KineticStyle.label() = when (this) {
 private fun KineticMood.label() = if (this == KineticMood.HIPHOP) "Hip hop" else name.lowercase().replaceFirstChar { it.titlecase() }
 
 private fun onOff(on: Boolean) = tr(if (on) R.string.on_2 else R.string.off)
+
+/** Edge light and physical backlight also work with ordinary scrolling lyrics. */
+@Composable
+internal fun TvGlowControls(session: KineticSession, led: TvLedState, accent: Color?, dismiss: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    val settings = LocalAppSettings.current
+    var prefs by remember(session.songId) { mutableStateOf(session.prefs) }
+    fun update(next: TvKineticPrefs) {
+        prefs = next
+        session.save(next)
+    }
+    val first = remember { FocusRequester() }
+    val dev = LocalContext.current.packageName == DasTiming.DEV
+    val color = remember(accent, prefs.glowColor) { Color(glowColor(accent?.toArgb(), prefs.glowColor)) }
+    val reduced = settings.performancePauses(PerformancePart.VISUALIZER) || settings.reduceMotion || prefs.reduceMotion
+    Dialog(onDismissRequest = dismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        Box(Modifier.fillMaxSize().padding(horizontal = 28.dp, vertical = 20.dp), contentAlignment = Alignment.CenterEnd) {
+            Column(Modifier.width(356.dp).background(scheme.surface, TvShapes.panel)
+                .padding(18.dp).verticalScroll(rememberScrollState()).testTag("$TAG_LYRICS/glow-panel"),
+                verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(Modifier.padding(horizontal = 10.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Box(Modifier.size(16.dp).background(color, CircleShape))
+                    Text(tr(R.string.tv_glow_title), color = scheme.onSurface, style = MaterialTheme.typography.titleLarge)
+                }
+                val mode = prefs.edgeGlow.coerceIn(0, 2)
+                val palette = prefs.glowColor.coerceIn(0, 2)
+                Choice("edge", tr(R.string.tv_glow_edges), when (mode) {
+                    2 -> tr(R.string.tv_glow_immersive)
+                    1 -> tr(R.string.tv_glow_soft)
+                    else -> onOff(false)
+                }, Modifier.focusRequester(first), "glow") { update(prefs.copy(edgeGlow = (mode + it).mod(3))) }
+                Choice("color", tr(R.string.tv_glow_palette), tr(when (palette) {
+                    2 -> R.string.tv_glow_ember
+                    1 -> R.string.tv_glow_tide
+                    else -> R.string.tv_glow_art
+                }), group = "glow") { update(prefs.copy(glowColor = (palette + it).mod(3))) }
+                val background = prefs.lyricsBackground.coerceIn(0, 3)
+                Choice("background", tr(R.string.background), tr(when (background) {
+                    1 -> R.string.tv_glow_black
+                    2 -> R.string.midnight
+                    3 -> R.string.tv_glow_ember
+                    else -> R.string.tv_glow_art
+                }), group = "glow") { update(prefs.copy(lyricsBackground = (background + it).mod(4))) }
+                if (dev) Choice("sync", tr(R.string.tv_glow_led), onOff(prefs.syncLights), group = "glow") {
+                    update(prefs.copy(syncLights = !prefs.syncLights))
+                }
+                val hint = when {
+                    dev && prefs.syncLights && led == TvLedState.LINKED -> R.string.tv_glow_linked
+                    dev && prefs.syncLights && led == TvLedState.CONNECTING -> R.string.tv_glow_connecting
+                    dev && prefs.syncLights && led == TvLedState.UNAVAILABLE -> R.string.tv_glow_unavailable
+                    reduced -> R.string.tv_glow_static
+                    dev && prefs.syncLights -> R.string.tv_glow_on_play
+                    else -> R.string.tv_glow_hint
+                }
+                Text(tr(hint), modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp).testTag("$TAG_LYRICS/glow-status"),
+                    style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)
+                LaunchedEffect(Unit) { first.requestFocus() }
+            }
+        }
+    }
+}
 
 /** A remote-friendly panel. Changes are live so the current phrase provides a preview. */
 @Composable
@@ -104,12 +175,13 @@ fun KineticControls(session: KineticSession, dismiss: () -> Unit) {
 }
 
 @Composable
-private fun Choice(id: String, title: String, value: String, modifier: Modifier = Modifier, change: (Int) -> Unit) {
+private fun Choice(id: String, title: String, value: String, modifier: Modifier = Modifier,
+                   group: String = "kinetic", change: (Int) -> Unit) {
     val scheme = MaterialTheme.colorScheme
     var focused by remember { mutableStateOf(false) }
     val ink = if (focused) scheme.surface else scheme.onSurface
     Row(
-        modifier.fillMaxWidth().testTag("$TAG_LYRICS/kinetic-$id")
+        modifier.fillMaxWidth().testTag("$TAG_LYRICS/$group-$id")
             .background(if (focused) scheme.onSurface else scheme.surfaceVariant, TvShapes.card)
             .onFocusChanged { focused = it.isFocused }
             .onPreviewKeyEvent { event ->

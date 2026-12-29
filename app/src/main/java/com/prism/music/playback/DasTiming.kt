@@ -82,10 +82,13 @@ internal class DasTiming(private val c: AppContainer, private val scope: Corouti
 
     companion object {
         const val DEV = "com.prism.music.dev"
-        private const val ROOM = "io.freemytv.personal"
+        internal const val ROOM = "io.freemytv.personal"
         private const val CERT = "8cdb6879e6aae03b4c000a4cbb367aca013871ec0e8577b6bd79d177c7dfbbfb"
         private val pin = CERT.chunked(2).map { it.toInt(16).toByte() }.toByteArray()
         @Volatile private var current: Snapshot? = null
+
+        internal fun roomSigned(pm: PackageManager): Boolean = Build.VERSION.SDK_INT >= 28 &&
+            pm.hasSigningCertificate(ROOM, pin, PackageManager.CERT_INPUT_SHA256)
 
         internal fun allowed(host: String, caller: String?, uid: Int, owner: Int, signed: Boolean) =
             host == DEV && caller == ROOM && uid >= 0 && uid == owner && signed
@@ -101,7 +104,7 @@ internal class DasTiming(private val c: AppContainer, private val scope: Corouti
                 if (caller != ROOM) return null
                 val pm = context.packageManager
                 if (!allowed(context.packageName, caller, Binder.getCallingUid(), pm.getPackageUid(ROOM, 0),
-                        pm.hasSigningCertificate(ROOM, pin, PackageManager.CERT_INPUT_SHA256))) return null
+                        roomSigned(pm))) return null
             } catch (_: PackageManager.NameNotFoundException) {
                 return null
             } catch (_: SecurityException) {

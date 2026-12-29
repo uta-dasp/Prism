@@ -135,7 +135,7 @@ internal fun cardColor(c: Color): Color {
 
 /** The lyrics' look from [s], for a song with the cover [cover]. */
 @Composable
-fun rememberLyricsLook(s: AppSettings, cover: String?): LyricsLook {
+fun rememberLyricsLook(s: AppSettings, cover: String?, allowCard: Boolean = true): LyricsLook {
     val p = s.lyricsLook
     // Resolve Color fills' spectrum fallback outside remember so a new song's cover spectrum updates the look (I60).
     val sung = lyricsFill(p.sungColor, p.sungCustom, cover)
@@ -144,8 +144,9 @@ fun rememberLyricsLook(s: AppSettings, cover: String?): LyricsLook {
     val others = lyricsFill(p.otherColor, p.otherCustom, cover).solid()
     val extra = lyricsFill(p.extraColor, p.otherCustom, cover).solid()
     // The card's ground is there only when the lyrics page shows the cover's color behind it.
-    val palette = if (p.onCard) com.prism.music.ui.components.rememberArtPalette(cover) else null
-    val card = if (!p.onCard) null else cardColor(palette?.vibrant ?: palette?.dominant ?: MaterialTheme.colorScheme.primary)
+    val onCard = allowCard && p.onCard
+    val palette = if (onCard) com.prism.music.ui.components.rememberArtPalette(cover) else null
+    val card = if (!onCard) null else cardColor(palette?.vibrant ?: palette?.dominant ?: MaterialTheme.colorScheme.primary)
     return remember(p, sung, sungSolid, others, extra, card) { lyricsLookOf(p, sung, others, extra, card) }
 }
 

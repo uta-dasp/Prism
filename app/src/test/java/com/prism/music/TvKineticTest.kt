@@ -128,6 +128,61 @@ class TvKineticTest {
         assertEquals(previousHolds, Idle.holds)
     }
 
+    // The legacy Robolectric bitmap shadow cannot copy single-channel alpha masks.
+    @org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
+    @Test fun glowPanelKeepsTheStyleAndReleasesAudioWhenDisabled() {
+        val state = androidx.compose.runtime.mutableStateOf(prefs.copy(style = "EDIT"))
+        val playing = androidx.compose.runtime.mutableStateOf(true)
+        val reader = com.prism.music.playback.VisualizerTap
+        compose.setContent {
+            TvTheme(AppSettings()) {
+                val memory = remember { TvFocusMemory() }
+                CompositionLocalProvider(LocalTvFocusMemory provides memory, LocalTvScreen provides "lyrics") {
+                    TvLyricsPlace(
+                        TvNow("Song", "Artist", null, null, .25f, "0:04", "0:24", playing = playing.value),
+                        lines, 1, clock, loading = false, unavailable = false, source = null, accent = null,
+                        kinetic = session.copy(prefs = state.value, save = { state.value = it }),
+                    ) {}
+                }
+            }
+        }
+        compose.waitForIdle()
+        fun key(id: String, k: Key) {
+            node(id).assertIsFocused().performKeyInput { pressKey(k) }
+            compose.waitForIdle()
+        }
+        assertFalse(reader.listening)
+        key("lines", Key.DirectionRight)
+        key("timing", Key.DirectionRight)
+        key("kinetic", Key.DirectionRight)
+        key("glow", Key.DirectionCenter)
+        key("glow-edge", Key.DirectionLeft)
+        assertEquals(2, state.value.edgeGlow)
+        assertTrue(reader.listening)
+        node("glow-layer").assertExists()
+        node("kinetic/EDIT").assertExists()
+        playing.value = false
+        compose.waitForIdle()
+        assertFalse(reader.listening)
+        playing.value = true
+        compose.waitForIdle()
+        assertTrue(reader.listening)
+        key("glow-edge", Key.DirectionRight)
+        assertFalse(reader.listening)
+        key("glow-edge", Key.DirectionDown)
+        key("glow-color", Key.DirectionLeft)
+        assertEquals(2, state.value.glowColor)
+        key("glow-color", Key.DirectionDown)
+        for (mode in listOf(1, 2, 3, 0)) {
+            key("glow-background", Key.DirectionRight)
+            assertEquals(mode, state.value.lyricsBackground)
+            if (mode == 0) node("solid").assertDoesNotExist() else node("solid").assertExists()
+            assertFalse(reader.listening)
+        }
+        assertEquals("EDIT", state.value.style)
+        assertFalse(state.value.syncLights)
+    }
+
     @Test fun controlsChangeStylesSongMoodAndBeatDelay() {
         val settings = androidx.compose.runtime.mutableStateOf(prefs.copy(enabled = false))
         compose.setContent {

@@ -29,6 +29,7 @@ const val SOURCE_URL = "https://github.com/Yigder/Prism"
 private class Library(val name: String, val by: String, val license: String, val text: String, val url: String)
 
 private val libraries = listOf(
+    Library("DAS TV · Lyrics lighting", "Free My TV contributors", "MIT", "das-tv", "https://github.com/uta-dasp/dastv"),
     Library("Dot-Play · Kinetic Lyrics", "Ansh Bhatt", "MIT", "dot-play", "https://github.com/ansh-logics/Dot-Play"),
     Library("Pinyon Script", "The Pinyon Project Authors", tr(R.string.sil_open_font_license_1_1), "kinetic_pinyonscript", "https://github.com/google/fonts/tree/main/ofl/pinyonscript"),
     Library("Anton", "The Anton Project Authors", tr(R.string.sil_open_font_license_1_1), "kinetic_anton", "https://github.com/google/fonts/tree/main/ofl/anton"),

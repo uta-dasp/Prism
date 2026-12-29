@@ -5,6 +5,7 @@ package com.prism.music.ui.tv.kinetic
 import androidx.annotation.FontRes
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import com.prism.music.ui.tv.lyricsGround
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -31,7 +32,9 @@ import com.prism.music.data.lyrics.LyricLine
 import com.prism.music.data.model.Song
 import com.prism.music.data.prefs.PerformancePart
 import com.prism.music.data.prefs.TvKineticPrefs
-import com.prism.music.playback.Spectrum
+import com.prism.music.ui.tv.LyricsSpectrum
+import com.prism.music.ui.tv.TvGlowLayer
+import com.prism.music.ui.tv.TvLyricsLighting
 import com.prism.music.playback.VisualizerTap
 import com.prism.music.ui.theme.LanguageFonts
 import com.prism.music.ui.theme.LocalAppSettings
@@ -129,30 +132,23 @@ private fun face(mood: KineticMood, style: KineticStyle) = when {
     }
 }
 
-private class BeatReader {
-    private val spectrum = Spectrum()
+private class BeatReader(private val spectrum: LyricsSpectrum) {
     private val pulse = KineticBeat()
-    private var last = -1L
-    fun read(ms: Long, offset: Int, hipHop: Boolean, fallback: Float): Float {
-        if (last != ms) {
-            spectrum.update(if (ms - last in 1L..350L) (ms - last).toFloat() else 1000f)
-            last = ms
-        }
-        return pulse.sample(ms, spectrum.level, offset, hipHop, fallback)
-    }
+    fun read(ms: Long, offset: Int, hipHop: Boolean, fallback: Float): Float =
+        pulse.sample(ms, spectrum.read(ms), offset, hipHop, fallback)
 }
 
 @Composable
-private fun rememberBeat(active: Boolean, timeline: KTimeline): BeatReader? {
+private fun rememberBeat(active: Boolean, timeline: KTimeline, shared: LyricsSpectrum?): BeatReader? {
     if (!active) return null
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val state by lifecycle.currentStateFlow.collectAsState()
     if (!state.isAtLeast(Lifecycle.State.STARTED)) return null
-    DisposableEffect(Unit) {
+    if (shared == null) DisposableEffect(Unit) {
         VisualizerTap.listen()
         onDispose { VisualizerTap.stop() }
     }
-    return remember(timeline) { BeatReader() }
+    return remember(timeline, shared) { BeatReader(shared ?: LyricsSpectrum()) }
 }
 
 /** The clock is read in draw and layer callbacks. Changes to ordinary progress never lay out the scene. */
@@ -160,6 +156,7 @@ private fun rememberBeat(active: Boolean, timeline: KTimeline): BeatReader? {
 fun KineticStage(
     session: KineticSession, now: TvNow, clock: State<Long>, accent: Color?, lines: List<LyricLine>, current: Int,
     roman: List<LyricLine?>?, romanInstead: Boolean, translations: List<String?>?,
+    lighting: TvLyricsLighting? = null,
 ) {
     val timeline = session.timeline ?: return
     // This is a full-screen performance. Resume the usual idle timer on exit.
@@ -171,7 +168,7 @@ fun KineticStage(
     val still = settings.reduceMotion || prefs.reduceMotion
     val amount = if (still) 0f else mood.amount(prefs.lively)
     val color = remember(accent, mood) { accentFor(accent, mood) }
-    val beat = rememberBeat(now.playing && !still && prefs.beatSync && !settings.performancePauses(PerformancePart.VISUALIZER), timeline)
+    val beat = rememberBeat(now.playing && !still && prefs.beatSync && !settings.performancePauses(PerformancePart.VISUALIZER), timeline, lighting?.audio)
     val resources = LocalContext.current.resources
     val languageFonts = LanguageFonts.current
     val fonts = remember(resources, style, mood, languageFonts) {
@@ -208,10 +205,12 @@ fun KineticStage(
         onDispose { TvLyricsCounts.kinetic = null }
     }
     Box(
-        Modifier.fillMaxSize().background(Color(0xff07070d).copy(alpha = 0.76f))
+        Modifier.fillMaxSize()
+            .then(if (lyricsGround(prefs.lyricsBackground) == null) Modifier.background(Color(0xff07070d).copy(alpha = 0.76f)) else Modifier)
             .testTag("$TAG_LYRICS/kinetic/${style.name}")
             .semantics { contentDescription = text.orEmpty() },
     ) {
+        TvGlowLayer(lighting)
         if (timeline.words.first().startMs >= 2000L) Column(
             Modifier.align(Alignment.Center).fillMaxWidth(.82f).graphicsLayer {
                 val p = timeline.introProgress(clock.value)

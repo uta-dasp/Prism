@@ -23,6 +23,21 @@ The timing, camera, typography, line grouping and mood rules are adapted from [D
 
 The bundled additional typefaces come from the [Google Fonts repository at 99c71a05](https://github.com/google/fonts/tree/99c71a05dd6b9e1224bd42d3ecef52ad91f72f65/ofl). Each family has its own OFL notice under [assets/licenses](../app/src/main/assets/licenses/).
 
+## Playback in the TV lyrics viewer
+
+Press **Left** from the words to focus Play/Pause. Left or Right selects Previous or Next. Press OK to activate, or Up or Back to return to the lyrics. The buttons hide after two seconds without input and also work while lyrics are loading. Previous uses Prism's usual restart or skip behavior. Up and Down on the words still select a line, and Right still opens the top controls. Video and Sing keep their own controls.
+
+## Glow in the TV lyrics viewer
+
+On the full-screen audio **Lyrics** page, press Right to reach the buttons, then move to **Glow**. Use Left or Right to preview an option, OK to cycle, and Back to return to the words. These settings work with both scrolling and Kinetic lyrics. The lights start off. Your choices persist across songs.
+
+- **Edge glow** offers Soft for a wash of light or Immersive for the wave contours and drifting dots from Listening Room. Off leaves the lyrics unchanged. Reduce motion keeps a static wash.
+- **Color** follows the album cover. Tide blends in cyan and Ember blends in orange.
+- **Background** keeps the original Album art or replaces it with OLED black (#000000), Midnight or Ember. Solid backgrounds work even when both lights are off. The lighting color and brightness are independent of this choice.
+- **LED sync** in Prism Dev controls the physical strip independently. Pair the strip with LED Studio and use the matching signed DAS TV launcher, build 154 or later. The panel reports the connection. Pausing or leaving the lyrics viewer releases the lights. The on-screen effect works without either companion.
+
+The lights use the same local spectrum as Prism's beat accents. The renderer keeps the lyric clock and original text effects. Only a color and strength go to the verified launcher, at most once every 83 ms. No microphone or Bluetooth permission is added to Prism. Performance mode can pause the visualizer. The edge renderer is adapted from DAS TV under its [MIT license](../app/src/main/assets/licenses/das-tv.txt).
+
 ## Listening Room in DAS TV
 
 The side-by-side Prism Dev build can supply timing to **Edit** in Listening Room. Enable the existing media-session lyric display so the current lyric is available as text. The signed launcher requests only the active media ID. The regular Prism package, disabled session lyrics and artwork-only lyrics with the title retained do not share timing.
@@ -34,7 +49,7 @@ The launcher and Prism Dev check package names and signing certificates. The art
 Run the JVM suite with the repository wrapper. The renderer tests write a synthetic preview sheet under `app/build/kinetic-previews/`.
 
 ```sh
-./gradlew :app:testDebugUnitTest -PsideBySide --tests '*Kinetic*' --tests '*TvLyrics*'
+./gradlew :app:testDebugUnitTest -PsideBySide --tests '*Kinetic*' --tests '*TvLyrics*' --tests '*TvGlow*'
 ```
 
 For timing and frame measurements use a disposable Android TV test device with matching app and Android test APKs. The probe changes playback, creates local test audio and sets up test preferences. It uses the same playhead for every sample and reverses the style order on alternating runs.

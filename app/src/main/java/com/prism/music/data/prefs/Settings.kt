@@ -861,6 +861,11 @@ data class TvKineticPrefs(
     val beatSync: Boolean = false,
     val beatOffsetMs: Int = 0,
     val reduceMotion: Boolean = false,
+    // Independent of kinetic text. Keep earlier profiles visually unchanged until opted in.
+    val edgeGlow: Int = 0, // off, soft, immersive
+    val glowColor: Int = 0, // art, tide, ember
+    val syncLights: Boolean = false,
+    val lyricsBackground: Int = 0, // album art, OLED black, midnight, ember
 )
 
 /**
