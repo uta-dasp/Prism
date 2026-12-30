@@ -6080,4 +6080,11 @@
     <string name="tv_font_downloading">Đang tải phông chữ xuống…</string>
     <string name="tv_font_download_failed">Không thể tải xuống hoặc xác minh phông chữ này. Phông chữ hiện tại của bạn vẫn được giữ nguyên.</string>
     <string name="tv_bangla_sample">%1$s · আমার বাংলা</string>
+    <string name="tv_surround_audio">Âm thanh vòm</string>
+    <string name="tv_surround_auto">Dolby tự động</string>
+    <string name="tv_surround_upmix">Nâng trộn âm vòm</string>
+    <string name="tv_surround_smart">Âm thanh vòm thông minh</string>
+    <string name="tv_surround_stereo_fallback">Chuyển về âm thanh nổi</string>
+    <string name="tv_surround_channels">%1$d kênh</string>
+    <string name="tv_surround_info">%1$s ưu tiên bản nhạc có âm thanh vòm. %2$s mô phỏng âm thanh 5.1 từ âm thanh nổi. %3$s phát bản phối âm vòm gốc nếu có, nếu không sẽ nâng trộn âm thanh nổi.</string>
 </resources>

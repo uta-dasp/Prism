@@ -15,7 +15,7 @@ Logs help a lot with playback problems. With USB debugging on, `adb logcat` whil
 
 ## Building
 
-You need JDK 17+ and the Android SDK (compile SDK 37). On Windows use `.\gradlew.bat`.
+You need JDK 17+, Android SDK Platform 37 and Android NDK 27.2.12479018. Gradle uses the NDK to build the [TV surround encoder](app/src/main/cpp/surround/README.md). On Windows use `.\gradlew.bat`.
 
 ```bash
 ./gradlew :app:assembleDebug
@@ -34,6 +34,14 @@ For a release build, the APK lands in `app/build/outputs/apk/release/`:
 ```
 
 Without a `keystore.properties` (and its keystore) in the project root, release builds are signed with the debug key so they install directly. Official releases use Prism's own key, so to install a self-built APK you first need to uninstall the official one. Release builds are deliberately unminified, because NewPipe Extractor and Rhino rely on reflection.
+
+### TV surround playback
+
+Under **Settings → Sound → Surround audio**, Original leaves the playback path unchanged. Dolby Auto prefers genuine multichannel sources from configured audio add-ons. Surround Upmix keeps the usual source selection and creates a simulated 5.1 mix from stereo. Smart Surround combines both. The player distinguishes source channels from the output submitted to Android.
+
+On compatible digital outputs, Prism encodes stereo upmixes and decoded six-channel PCM to 48 kHz, 448 kb/s AC-3. Optical output cannot carry Atmos metadata. The receiver and TV determine the final sound. Hardware passthrough may use the receiver's volume control. Casting, crossfade and DJ playback use their standard paths. Without a supported output, the regular player remains available.
+
+For a device check, use the side-by-side APK and a local stereo test file. Verify that the player identifies an upmix, that Android reports AC-3 on the intended digital output, and that pause, seek, resume and the end of the file work. Switch to Original and verify the usual output returns. Use a channel identification file for native 5.1 checks.
 
 ## Where things are
 

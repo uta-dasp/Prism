@@ -40,6 +40,8 @@ internal class AddonAudioPreload(
     original: Format,
     originalDurationMs: Long,
     positionMs: Long,
+    preferSurround: Boolean = false,
+    requireSurround: Boolean = false,
 ) {
     enum class WarmResult(val description: String) {
         READY("ready"),
@@ -102,7 +104,7 @@ internal class AddonAudioPreload(
             override fun onSourcePrepared(mediaSource: PreloadMediaSource) = true
 
             override fun onTracksSelected(mediaSource: PreloadMediaSource): Boolean {
-                val eligible = isAddonAudioUpgrade(original, selectedFormat)
+                val eligible = isAddonAudioUpgrade(original, selectedFormat, preferSurround, requireSurround)
                 traceAddonPlayback {
                     val format = selectedFormat
                     "Candidate input: ${format?.sampleMimeType ?: "unknown"}, ${format?.sampleRate ?: 0} Hz, " +
@@ -155,14 +157,26 @@ internal class AddonAudioPreload(
     }
 }
 
-internal fun isAddonAudioUpgrade(original: Format, candidate: Format?): Boolean {
+internal fun isAddonAudioUpgrade(
+    original: Format,
+    candidate: Format?,
+    preferSurround: Boolean = false,
+    requireSurround: Boolean = false,
+): Boolean {
     if (candidate == null || candidate.sampleRate < 44_100 || candidate.channelCount < 1 ||
+        candidate.drmInitData != null || candidate.cryptoType != C.CRYPTO_TYPE_NONE ||
         original.sampleRate <= 0 || original.channelCount < 1 || candidate.channelCount < original.channelCount) return false
     val lossless = candidate.sampleMimeType in setOf(MimeTypes.AUDIO_FLAC, MimeTypes.AUDIO_ALAC, MimeTypes.AUDIO_RAW)
-    if (!lossless || (candidate.sampleMimeType == MimeTypes.AUDIO_RAW && candidate.pcmEncoding == C.ENCODING_PCM_8BIT)) return false
+    if (candidate.sampleMimeType == MimeTypes.AUDIO_RAW && candidate.pcmEncoding == C.ENCODING_PCM_8BIT) return false
+    if (preferSurround && candidate.channelCount in 3..8 && candidate.channelCount > original.channelCount &&
+        (lossless || candidate.sampleMimeType in SURROUND_INPUTS)) return true
+    if (requireSurround || !lossless) return false
     return if (original.sampleMimeType in setOf(MimeTypes.AUDIO_FLAC, MimeTypes.AUDIO_ALAC, MimeTypes.AUDIO_RAW)) {
         candidate.sampleRate > original.sampleRate
     } else candidate.sampleRate >= minOf(original.sampleRate, 44_100)
 }
+
+private val SURROUND_INPUTS = setOf(MimeTypes.AUDIO_AC3, MimeTypes.AUDIO_E_AC3, MimeTypes.AUDIO_E_AC3_JOC,
+    MimeTypes.AUDIO_AAC, MimeTypes.AUDIO_OPUS, MimeTypes.AUDIO_VORBIS)
 
 internal class AddonAudioReadException(val songId: String, cause: IOException) : IOException("Audio add-on source failed", cause)

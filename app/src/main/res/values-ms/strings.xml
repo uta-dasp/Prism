@@ -6080,4 +6080,11 @@
     <string name="tv_font_downloading">Memuat turun fon…</string>
     <string name="tv_font_download_failed">Fon tidak dapat dimuat turun atau disahkan. Fon semasa anda tidak berubah.</string>
     <string name="tv_bangla_sample">%1$s · আমার বাংলা</string>
+    <string name="tv_surround_audio">Audio keliling</string>
+    <string name="tv_surround_auto">Dolby Automatik</string>
+    <string name="tv_surround_upmix">Upmix Keliling</string>
+    <string name="tv_surround_smart">Bunyi Keliling Pintar</string>
+    <string name="tv_surround_stereo_fallback">Kembali ke stereo</string>
+    <string name="tv_surround_channels">%1$d saluran</string>
+    <string name="tv_surround_info">%1$s mengutamakan trek bunyi keliling. %2$s menghasilkan simulasi 5.1 daripada stereo. %3$s menggunakan adunan keliling asal jika ada dan menukar stereo jika tiada.</string>
 </resources>

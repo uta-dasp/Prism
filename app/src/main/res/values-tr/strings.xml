@@ -6171,4 +6171,11 @@
     <string name="tv_font_downloading">Yazı tipi indiriliyor…</string>
     <string name="tv_font_download_failed">Yazı tipi indirilemedi veya doğrulanamadı. Mevcut yazı tipin değişmedi.</string>
     <string name="tv_bangla_sample">%1$s · আমার বাংলা</string>
+    <string name="tv_surround_audio">Çevresel ses</string>
+    <string name="tv_surround_auto">Otomatik Dolby</string>
+    <string name="tv_surround_upmix">Çevresel sese dönüştür</string>
+    <string name="tv_surround_smart">Akıllı çevresel ses</string>
+    <string name="tv_surround_stereo_fallback">Stereoya dönüldü</string>
+    <string name="tv_surround_channels">%1$d kanal</string>
+    <string name="tv_surround_info">%1$s çevresel sesli parçaları tercih eder. %2$s stereodan sanal 5.1 ses üretir. %3$s varsa özgün çevresel ses miksini kullanır, yoksa stereoyu dönüştürür.</string>
 </resources>

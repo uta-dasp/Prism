@@ -6262,4 +6262,11 @@
     <string name="tv_font_downloading">Téléchargement de la police…</string>
     <string name="tv_font_download_failed">Impossible de télécharger ou de vérifier cette police. Votre police actuelle reste inchangée.</string>
     <string name="tv_bangla_sample">%1$s · আমার বাংলা</string>
+    <string name="tv_surround_audio">Son surround</string>
+    <string name="tv_surround_auto">Dolby automatique</string>
+    <string name="tv_surround_upmix">Conversion surround</string>
+    <string name="tv_surround_smart">Surround intelligent</string>
+    <string name="tv_surround_stereo_fallback">Retour en stéréo</string>
+    <string name="tv_surround_channels">%1$d canaux</string>
+    <string name="tv_surround_info">%1$s privilégie les pistes surround. %2$s simule un son 5.1 à partir de la stéréo. %3$s utilise le mixage surround original si disponible, sinon il convertit la stéréo.</string>
 </resources>

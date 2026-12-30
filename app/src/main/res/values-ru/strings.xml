@@ -6353,4 +6353,11 @@
     <string name="tv_font_downloading">Скачивание шрифта…</string>
     <string name="tv_font_download_failed">Не удалось скачать или проверить шрифт. Текущий шрифт не изменился.</string>
     <string name="tv_bangla_sample">%1$s · আমার বাংলা</string>
+    <string name="tv_surround_audio">Объёмный звук</string>
+    <string name="tv_surround_auto">Dolby Авто</string>
+    <string name="tv_surround_upmix">Преобразование в 5.1</string>
+    <string name="tv_surround_smart">Умный объёмный звук</string>
+    <string name="tv_surround_stereo_fallback">Переход на стерео</string>
+    <string name="tv_surround_channels">%1$d кан.</string>
+    <string name="tv_surround_info">Режим «%1$s» предпочитает записи с объёмным звуком. «%2$s» имитирует 5.1 из стерео. «%3$s» воспроизводит исходный объёмный микс, а если его нет, преобразует стерео.</string>
 </resources>

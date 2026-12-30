@@ -6080,4 +6080,11 @@
     <string name="tv_font_downloading">Mengunduh font…</string>
     <string name="tv_font_download_failed">Font tidak dapat diunduh atau diverifikasi. Font saat ini tidak berubah.</string>
     <string name="tv_bangla_sample">%1$s · আমার বাংলা</string>
+    <string name="tv_surround_audio">Audio surround</string>
+    <string name="tv_surround_auto">Dolby Otomatis</string>
+    <string name="tv_surround_upmix">Upmix Surround</string>
+    <string name="tv_surround_smart">Surround Cerdas</string>
+    <string name="tv_surround_stereo_fallback">Kembali ke stereo</string>
+    <string name="tv_surround_channels">%1$d kanal</string>
+    <string name="tv_surround_info">%1$s mengutamakan trek surround. %2$s menyimulasikan 5.1 dari stereo. %3$s memutar campuran surround asli jika tersedia, atau mengubah stereo menjadi surround.</string>
 </resources>

@@ -6171,4 +6171,11 @@
     <string name="tv_font_downloading">Λήψη γραμματοσειράς…</string>
     <string name="tv_font_download_failed">Η λήψη ή η επαλήθευση της γραμματοσειράς απέτυχε. Η τρέχουσα γραμματοσειρά δεν άλλαξε.</string>
     <string name="tv_bangla_sample">%1$s · আমার বাংলা</string>
+    <string name="tv_surround_audio">Ήχος surround</string>
+    <string name="tv_surround_auto">Αυτόματο Dolby</string>
+    <string name="tv_surround_upmix">Μετατροπή σε surround</string>
+    <string name="tv_surround_smart">Έξυπνο surround</string>
+    <string name="tv_surround_stereo_fallback">Επιστροφή σε στερεοφωνικό ήχο</string>
+    <string name="tv_surround_channels">%1$d καν.</string>
+    <string name="tv_surround_info">Η επιλογή %1$s προτιμά κομμάτια surround. Η επιλογή %2$s προσομοιώνει 5.1 από στερεοφωνικό ήχο. Η επιλογή %3$s χρησιμοποιεί την αρχική μίξη surround όταν υπάρχει, αλλιώς μετατρέπει τον στερεοφωνικό ήχο.</string>
 </resources>

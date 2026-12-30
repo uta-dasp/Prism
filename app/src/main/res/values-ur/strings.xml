@@ -6171,4 +6171,11 @@
     <string name="tv_font_downloading">فونٹ ڈاؤن لوڈ ہو رہا ہے…</string>
     <string name="tv_font_download_failed">فونٹ ڈاؤن لوڈ نہیں ہو سکا یا اس کی تصدیق نہیں ہو سکی۔ آپ کا موجودہ فونٹ تبدیل نہیں ہوا۔</string>
     <string name="tv_bangla_sample">%1$s · আমার বাংলা</string>
+    <string name="tv_surround_audio">سراؤنڈ آڈیو</string>
+    <string name="tv_surround_auto">ڈولبی آٹو</string>
+    <string name="tv_surround_upmix">سراؤنڈ اپ مکس</string>
+    <string name="tv_surround_smart">سمارٹ سراؤنڈ</string>
+    <string name="tv_surround_stereo_fallback">اسٹیریو پر واپسی</string>
+    <string name="tv_surround_channels">%1$d چینل</string>
+    <string name="tv_surround_info">%1$s سراؤنڈ ٹریک کو ترجیح دیتا ہے۔ %2$s اسٹیریو سے 5.1 جیسی آواز بناتا ہے۔ %3$s اصل سراؤنڈ مکس دستیاب ہو تو اسے چلاتا ہے، ورنہ اسٹیریو کو اپ مکس کرتا ہے۔</string>
 </resources>

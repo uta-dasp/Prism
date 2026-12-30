@@ -124,6 +124,13 @@ fun TvNowPlayingScreen(
                             )
                         }
                     }
+                    details.output?.let { output ->
+                        Text(
+                            "${tr(R.string.output)} · $output", Modifier.testTag("$TAG_PLAYER/audio/output"),
+                            style = MaterialTheme.typography.labelLarge, color = scheme.onSurfaceVariant,
+                            maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                 }
                 TvFitGap(22.dp)
                 // Up from the controls lands on it; ← → seek, OK pauses; Down goes back to the controls. A live

@@ -6171,4 +6171,11 @@
     <string name="tv_font_downloading">Betűtípus letöltése…</string>
     <string name="tv_font_download_failed">Nem sikerült letölteni vagy ellenőrizni a betűtípust. A jelenlegi betűtípusod nem változott.</string>
     <string name="tv_bangla_sample">%1$s · আমার বাংলা</string>
+    <string name="tv_surround_audio">Térhangzás</string>
+    <string name="tv_surround_auto">Automatikus Dolby</string>
+    <string name="tv_surround_upmix">Térhangzásra keverés</string>
+    <string name="tv_surround_smart">Intelligens térhangzás</string>
+    <string name="tv_surround_stereo_fallback">Visszaváltás sztereóra</string>
+    <string name="tv_surround_channels">%1$d csat.</string>
+    <string name="tv_surround_info">A(z) %1$s a térhangzású számokat részesíti előnyben. A(z) %2$s sztereóból szimulál 5.1-es hangot. A(z) %3$s az eredeti térhangzású keverést játssza le, ha elérhető, egyébként átalakítja a sztereót.</string>
 </resources>

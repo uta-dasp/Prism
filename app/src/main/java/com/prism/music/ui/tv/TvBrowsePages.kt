@@ -137,12 +137,13 @@ fun TvSearchPlace(nav: TvNav) {
         }
     }
     var retry by remember { mutableIntStateOf(0) }
-    var addonResults by remember(addon, searchText, retry) { mutableStateOf<TvAddonResults>(TvAddonResults.Loading) }
-    LaunchedEffect(addon, searchText, retry) {
+    val preferSurround = settings.surroundMode.prefersSource
+    var addonResults by remember(addon, searchText, retry, preferSurround) { mutableStateOf<TvAddonResults>(TvAddonResults.Loading) }
+    LaunchedEffect(addon, searchText, retry, preferSurround) {
         if (addon == null || searchText.isEmpty()) return@LaunchedEffect
         delay(TYPE_PAUSE_MS)
         try {
-            val results = c.audioAddon.search(addon, searchText)
+            val results = c.audioAddon.search(addon, searchText, preferSurround = preferSurround)
             addonResults = TvAddonResults.Found(results.map { track ->
                 Song(
                     id = AddonTrackId.create(addon, track.id),

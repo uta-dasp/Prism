@@ -6080,4 +6080,11 @@
     <string name="tv_font_downloading">正在下载字体…</string>
     <string name="tv_font_download_failed">无法下载或验证此字体。当前字体未更改。</string>
     <string name="tv_bangla_sample">%1$s · আমার বাংলা</string>
+    <string name="tv_surround_audio">环绕声</string>
+    <string name="tv_surround_auto">杜比自动</string>
+    <string name="tv_surround_upmix">环绕声上混</string>
+    <string name="tv_surround_smart">智能环绕声</string>
+    <string name="tv_surround_stereo_fallback">回退到立体声</string>
+    <string name="tv_surround_channels">%1$d 声道</string>
+    <string name="tv_surround_info">%1$s优先播放环绕声音轨。%2$s将立体声转换为模拟 5.1 声道。%3$s在有原始环绕声混音时优先使用，否则对立体声进行上混。</string>
 </resources>

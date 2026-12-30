@@ -6171,4 +6171,11 @@
     <string name="tv_font_downloading">Schrift wird heruntergeladen…</string>
     <string name="tv_font_download_failed">Die Schrift konnte nicht heruntergeladen oder überprüft werden. Deine aktuelle Schrift bleibt unverändert.</string>
     <string name="tv_bangla_sample">%1$s · আমার বাংলা</string>
+    <string name="tv_surround_audio">Surround-Sound</string>
+    <string name="tv_surround_auto">Dolby-Automatik</string>
+    <string name="tv_surround_upmix">Surround-Upmix</string>
+    <string name="tv_surround_smart">Intelligenter Surround-Sound</string>
+    <string name="tv_surround_stereo_fallback">Zurück zu Stereo</string>
+    <string name="tv_surround_channels">%1$d Kanäle</string>
+    <string name="tv_surround_info">%1$s bevorzugt Surround-Titel. %2$s simuliert 5.1 aus Stereo. %3$s verwendet den originalen Surround-Mix, wenn verfügbar, und mischt sonst Stereo hoch.</string>
 </resources>

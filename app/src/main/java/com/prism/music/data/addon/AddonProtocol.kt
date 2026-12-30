@@ -13,7 +13,7 @@ import kotlin.math.roundToInt
 
 enum class AddonError { INVALID_URL, UNREACHABLE, INCOMPATIBLE, AUTH_REQUIRED, BITCHORD_AUTH_REQUIRED, UNAVAILABLE }
 
-class AddonException(val kind: AddonError, message: String) : IOException(message)
+class AddonException(val kind: AddonError, message: String, internal val unsupportedTransport: Boolean = false) : IOException(message)
 
 data class AddonManifest(val id: String, val name: String, val version: String)
 
@@ -25,9 +25,10 @@ data class AddonTrack(
     val durationSec: Int,
     val explicit: Boolean? = null,
     val alternateType: Boolean = false,
+    val surround: Boolean = false,
 )
 
-data class AddonStream(val url: String, val mimeType: String, val bitrateKbps: Int?)
+data class AddonStream(val url: String, val mimeType: String, val bitrateKbps: Int?, val surround: Boolean = false)
 
 /** BitChord's public JSON endpoints, restricted to public progressive playback in Prism. */
 internal object AddonProtocol {
@@ -49,7 +50,7 @@ internal object AddonProtocol {
         val settings = body["settings"] as? JsonArray ?: return Manifest(details, parameters)
         for (setting in settings.take(24).filterIsInstance<JsonObject>()) {
             val key = setting.string("key")?.takeIf { SETTING_KEY.matches(it) } ?: continue
-            if (key in setOf("q", "atmos") || isCredentialSetting(key)) continue
+            if (key.lowercase() in setOf("q", "atmos") || isCredentialSetting(key)) continue
             val default = setting.scalar("default")
             val firstOption = (setting["options"] as? JsonArray)?.firstNotNullOfOrNull { (it as? JsonObject)?.scalar("value") }
             val value = if (key == "quality") firstOption else default
@@ -76,39 +77,62 @@ internal object AddonProtocol {
                 id, title, artists, row.string("album").clean(200), duration,
                 explicit = row.boolean("explicit") ?: row.boolean("isExplicit"),
                 alternateType = ALTERNATE_TRACK_FLAGS.any { row.flag(it) } ||
-                    PREVIEW_TYPE_FIELDS.any { row.string(it)?.lowercase() in PREVIEW_TYPES } ||
-                    row.string("audioMode")?.contains("atmos", ignoreCase = true) == true,
+                    PREVIEW_TYPE_FIELDS.any { row.string(it)?.lowercase() in PREVIEW_TYPES },
+                surround = row.surroundHint(),
             )
         }.distinctBy(AddonTrack::id).take(60).toList()
     }
 
-    fun stream(text: String): AddonStream {
+    fun stream(text: String, preferSurround: Boolean = false): AddonStream {
         val body = objectFrom(text)
         if (DRM_FIELDS.any { body.hasProtection(it) }) incompatible("This add-on returned protected audio.")
-        if (body.string("manifest")?.lowercase().orEmpty() !in DIRECT_TRANSPORTS ||
-            body.string("mediaType")?.lowercase().orEmpty() !in DIRECT_MEDIA_TYPES ||
-            body.flag("atmos") || body.string("audioMode")?.contains("atmos", ignoreCase = true) == true
-        ) incompatible("The add-on returned an unsupported audio stream type.")
+        val manifest = body.string("manifest")?.lowercase().orEmpty()
+        val mediaType = body.string("mediaType")?.lowercase().orEmpty()
+        if (manifest in MANIFEST_HINTS || mediaType in MANIFEST_HINTS) unsupportedTransport()
+        if (manifest !in DIRECT_TRANSPORTS || mediaType !in DIRECT_MEDIA_TYPES) incompatible("The add-on returned an unsupported audio stream type.")
         val rawUrl = body.string("url")?.takeIf { it.isNotBlank() }
             ?: throw AddonException(AddonError.UNAVAILABLE, "The add-on did not provide a playable URL for this track.")
         val url = addonHttpsUrl(rawUrl)
-        if (isManifestFile(url)) incompatible("The add-on returned a streaming manifest instead of an audio file.")
+        if (isManifestFile(url)) unsupportedTransport()
         val extension = url.pathSegments.last().substringAfterLast('.', "").lowercase()
         val format = body.string("format")?.lowercase()
         val container = (body.string("container") ?: body.string("containerFormat"))?.lowercase()
         val codec = (body.string("codec") ?: body.string("fileCodec"))?.lowercase()?.takeIf { it.isNotBlank() }
         val declaredMime = body.string("mimeType")?.substringBefore(';')?.trim()?.lowercase()
-        if (listOf(format, container, declaredMime).any { it in MANIFEST_HINTS }) {
-            incompatible("The add-on returned a streaming manifest instead of an audio file.")
-        }
-        val mime = codec?.let { codecMime(it, container ?: format, extension) }
+        if (listOf(format, container, declaredMime).any { it in MANIFEST_HINTS }) unsupportedTransport()
+        val dolby = listOfNotNull(codec, declaredMime, mediaType, format, container, extension).firstNotNullOfOrNull(::dolbyMime)
+        val surround = dolby != null || body.surroundHint()
+        if (surround && !preferSurround) incompatible("The add-on returned an unsupported audio stream type.")
+        val mime = if (dolby != null && (codec == null || dolbyMime(codec) != null)) {
+            // A Dolby sample inside MP4 needs the MP4 extractor, not the elementary AC-3 extractor.
+            if (listOf(container, format, declaredMime, mediaType, extension).any { AUDIO_TYPES[it] == "audio/mp4" }) "audio/mp4" else dolby
+        } else codec?.let { codecMime(it, container ?: format, extension) }
             ?: if (codec == null) listOf(declaredMime, format, container, extension).firstNotNullOfOrNull { AUDIO_TYPES[it] } else null
         if (mime == null) incompatible("The add-on returned an unsupported audio format.")
         val bitrate = (body["bitrate"] as? JsonPrimitive)?.doubleOrNull
             ?.takeIf { it.isFinite() && it in 1.0..100_000_000.0 }
             ?.let { (if (it >= 16_000) it / 1000 else it).roundToInt() }
-        return AddonStream(url.toString(), mime, bitrate)
+        return AddonStream(url.toString(), mime, bitrate, surround)
     }
+
+    // These are search hints only. Media3 must independently confirm the format and channel count.
+    private fun JsonObject.surroundHint(): Boolean {
+        fun immersive(value: String?): Boolean = value?.let {
+            it.contains("atmos", ignoreCase = true) || it.lowercase() in SURROUND_LABELS
+        } == true
+        return flag("atmos") || immersive(string("audioMode")) || immersive(string("quality")) ||
+            (this["audioModes"] as? JsonArray)?.any { immersive((it as? JsonPrimitive)?.contentOrNull) } == true ||
+            ((scalar("channelCount") ?: scalar("channels"))?.toIntOrNull() ?: 0) in 3..8 ||
+            string("codec")?.let(::dolbyMime) != null
+    }
+
+    private fun dolbyMime(codec: String): String? =
+        when (codec.lowercase().removePrefix("audio/").replace("-", "").replace("_", "")) {
+            "ac3" -> "audio/ac3"
+            "eac3", "ec3" -> "audio/eac3"
+            "eac3joc" -> "audio/eac3-joc"
+            else -> null
+        }
 
     private fun codecMime(codec: String, container: String?, extension: String): String? {
         val storage = AUDIO_TYPES[container] ?: AUDIO_TYPES[extension]
@@ -130,6 +154,8 @@ internal object AddonProtocol {
     }
 
     private fun incompatible(message: String): Nothing = throw AddonException(AddonError.INCOMPATIBLE, message)
+    private fun unsupportedTransport(): Nothing = throw AddonException(AddonError.INCOMPATIBLE,
+        "The add-on returned a streaming manifest instead of an audio file.", unsupportedTransport = true)
     private fun JsonObject.string(key: String): String? = (this[key] as? JsonPrimitive)?.takeIf { it.isString }?.contentOrNull
     private fun JsonObject.scalar(key: String): String? = (this[key] as? JsonPrimitive)?.contentOrNull
         ?.takeIf { it.isNotBlank() && it.length <= 160 && it.none(Char::isISOControl) }
@@ -152,12 +178,14 @@ internal object AddonProtocol {
     }
 
     private val SETTING_KEY = Regex("[A-Za-z][A-Za-z0-9_-]{0,39}")
-    private val ALTERNATE_TRACK_FLAGS = setOf("isLive", "live", "isVideo", "isEpisode", "isPreview", "preview", "previewOnly", "atmos")
+    private val ALTERNATE_TRACK_FLAGS = setOf("isLive", "live", "isVideo", "isEpisode", "isPreview", "preview", "previewOnly")
+    private val SURROUND_LABELS = setOf("surround", "5.1", "7.1")
     private val PREVIEW_TYPE_FIELDS = setOf("type", "mediaType", "format")
     private val PREVIEW_TYPES = setOf("preview", "preview_clip", "preview-clip", "preview_only", "preview-only", "audio_preview", "snippet")
     private val DRM_FIELDS = setOf("encrypted", "drm", "licenseUrl", "licenseURL", "keySystem", "pssh")
     private val DIRECT_TRANSPORTS = setOf("", "none", "progressive", "file")
-    private val DIRECT_MEDIA_TYPES = DIRECT_TRANSPORTS + setOf("audio", "audio/flac", "audio/mp4", "audio/mpeg", "audio/aac", "audio/ogg", "audio/wav", "audio/webm")
+    private val DIRECT_MEDIA_TYPES = DIRECT_TRANSPORTS + setOf("audio", "audio/flac", "audio/mp4", "audio/mpeg", "audio/aac", "audio/ogg", "audio/wav", "audio/webm",
+        "audio/ac3", "audio/eac3", "audio/eac3-joc")
     private val MANIFEST_HINTS = setOf("hls", "dash", "m3u", "m3u8", "mpd", "application/dash+xml", "application/vnd.apple.mpegurl", "application/x-mpegurl")
     private val AUDIO_TYPES = mapOf(
         "flac" to "audio/flac", "audio/flac" to "audio/flac", "audio/x-flac" to "audio/flac",

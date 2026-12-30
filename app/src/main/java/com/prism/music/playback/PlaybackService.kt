@@ -16,6 +16,8 @@ import androidx.annotation.OptIn
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import com.prism.music.data.prefs.SessionButton
+import com.prism.music.data.prefs.SurroundMode
+import com.prism.music.connect.CastState
 import androidx.media3.common.Format
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
@@ -167,6 +169,8 @@ open class PlaybackService : MediaLibraryService(), Player.Listener {
      */
     private val transitionFx = TransitionFx(shiftMs = { edges.skippedMs })
     private val spatial = SpatialAudioProcessor()
+    @Volatile private var surroundFailed = false
+    @Volatile private var surroundRetryPending = false
     /** "Pause when muted" (#157). */
     private val muteWatch by lazy { MuteWatch(this, player) { c.settings.current.behavior.pauseOnMute } }
     /** "Pause when face down" (1.8.5): made only while the setting is on ([faceDownSetting]); null otherwise. */
@@ -289,6 +293,18 @@ open class PlaybackService : MediaLibraryService(), Player.Listener {
                 val floatOutput = enableFloatOutput || c.settings.current.lossless
                 // I106: hi-res PCM skips the chain below on float output, tee included, so the sink taps it itself.
                 return VisualizerSink(DefaultAudioSink.Builder(context)
+                    .apply {
+                        if (com.prism.music.ui.tv.TvDevice.isTv(context)) {
+                            setAudioOutputProvider(SurroundAudioOutputProvider(context, mode = {
+                                val settings = c.settings.current
+                                if (settings.mix.on || c.cast.casting || c.dj.onNow) SurroundMode.ORIGINAL
+                                else settings.surroundMode
+                            }, failed = { surroundFailed }, onFailure = {
+                                surroundFailed = true
+                                surroundRetryPending = true
+                            }))
+                        }
+                    }
                     .setEnableFloatOutput(floatOutput)
                     .setEnableAudioTrackPlaybackParams(enableAudioTrackPlaybackParams)
                     // The visualizer's tap last (1.7.4): what you hear; it passes the sound through untouched and
@@ -354,8 +370,30 @@ open class PlaybackService : MediaLibraryService(), Player.Listener {
         player.addAnalyticsListener(StatsListener())
         player.addAnalyticsListener(DiagnosticsListener())
         scope.launch {
-            c.settings.flow.map { listOf(it.preferAudioAddons, it.audioAddonManifests, it.dataSaver, it.mix.on) }
+            c.settings.flow.map { listOf(it.preferAudioAddons, it.audioAddonManifests, it.dataSaver, it.mix.on, it.surroundMode) }
                 .distinctUntilChanged().collect { invalidateAddonPreparation("settings changed") }
+        }
+        if (com.prism.music.ui.tv.TvDevice.isTv(this)) {
+            scope.launch {
+                kotlinx.coroutines.flow.combine(
+                    c.settings.flow.map { it.surroundMode to it.mix.on }.distinctUntilChanged(),
+                    c.dj.on, c.cast.state, c.headphoneEq.output,
+                ) { (selected, mixing), dj, cast, device ->
+                    val mode = if (mixing || dj || cast is CastState.Casting) SurroundMode.ORIGINAL else selected
+                    mode to device?.key?.takeIf { mode != SurroundMode.ORIGINAL }
+                }.distinctUntilChanged().drop(1).collect {
+                    surroundFailed = false
+                    surroundRetryPending = false
+                    invalidateAddonPreparation("output changed")
+                    attemptedAddonOccurrence = -1L
+                    if (!c.cast.casting && !c.queue.followingHost && player.currentMediaItem != null &&
+                        player.playbackState in listOf(Player.STATE_READY, Player.STATE_BUFFERING)) {
+                        // Recreate the sink at the same position, keeping the queue and play/pause state.
+                        player.stop()
+                        player.prepare()
+                    }
+                }
+            }
         }
         if (com.prism.music.BuildConfig.DEBUG) PlaybackServices.playerForTest = player
         // (Its position already counts the silence left out.)
@@ -929,6 +967,7 @@ open class PlaybackService : MediaLibraryService(), Player.Listener {
     override fun onDestroy() {
         // A second service that never played (#569): nothing of its own, and nothing of the running one's to clear.
         if (standby) { super.onDestroy(); return }
+        SurroundStatus.report(SurroundOutput.ORIGINAL)
         invalidateAddonPreparation()
         // Cleared first: a service of another icon connected to while this one is still releasing may take over at once
         // (each session has its own id now, so the two can't collide, #569).
@@ -991,7 +1030,7 @@ open class PlaybackService : MediaLibraryService(), Player.Listener {
         val prefs = c.settings.current
         if (!prefs.preferAudioAddons || prefs.audioAddonManifests.isEmpty() || !player.isPlaying ||
             attemptedAddonOccurrence == addonOccurrence || addonPreparation?.isActive == true) return
-        if (prefs.mix.on || c.cast.casting || c.queue.followingHost) {
+        if (prefs.mix.on || c.dj.onNow || c.cast.casting || c.queue.followingHost) {
             traceAddonPlayback { "Lookup skipped while crossfade, cast or shared playback is enabled" }
             return
         }
@@ -1020,7 +1059,8 @@ open class PlaybackService : MediaLibraryService(), Player.Listener {
                 val index = player.currentPeriodIndex
                 return occurrence == addonOccurrence && player.isPlaying && index in 0 until timeline.periodCount &&
                     timeline.getUidOfPeriod(index) == periodUid && item.localConfiguration?.uri == player.currentMediaItem?.localConfiguration?.uri &&
-                    current.preferAudioAddons && current.audioAddonManifests == prefs.audioAddonManifests && !current.mix.on &&
+                    current.preferAudioAddons && current.audioAddonManifests == prefs.audioAddonManifests &&
+                    current.surroundMode == prefs.surroundMode && !current.mix.on && !c.dj.onNow &&
                     !c.cast.casting && !c.dataSaving() && !c.queue.followingHost && c.network.online.value &&
                     c.network.changes.value == networkVersion && c.versions.of(song.id) == null
             }
@@ -1071,7 +1111,8 @@ open class PlaybackService : MediaLibraryService(), Player.Listener {
                     }
                     val startedAt = SystemClock.elapsedRealtime()
                     val preflight = AddonAudioPreload(this@PlaybackService, player, addonLoadControl, addonBandwidth, candidate,
-                        audio, initialFormat, duration, anchor)
+                        audio, initialFormat, duration, anchor,
+                        preferSurround = prefs.surroundMode.prefersSource, requireSurround = match.stream.surround)
                     addonWarmup = preflight
                     var transferred = false
                     try {
@@ -1421,7 +1462,10 @@ open class PlaybackService : MediaLibraryService(), Player.Listener {
     }
 
     override fun onIsPlayingChanged(isPlaying: Boolean) {
-        if (isPlaying) startAddonPreparation()
+        if (isPlaying) {
+            if (surroundFailed && SurroundStatus.output.value == SurroundOutput.STEREO_FALLBACK) surroundRetryPending = false
+            startAddonPreparation()
+        }
         else if (player.playbackSuppressionReason != Player.PLAYBACK_SUPPRESSION_REASON_NONE) invalidateAddonPreparation("playback suppressed")
         if (isPlaying) setNotificationClosed(false)
         PlayTileService.update(this)
@@ -1580,6 +1624,14 @@ open class PlaybackService : MediaLibraryService(), Player.Listener {
 
     override fun onPlayerError(error: PlaybackException) {
         invalidateAddonPreparation("playback error")
+        if (surroundRetryPending && (error.errorCode == PlaybackException.ERROR_CODE_AUDIO_TRACK_WRITE_FAILED ||
+                error.errorCode == PlaybackException.ERROR_CODE_AUDIO_TRACK_INIT_FAILED)) {
+            surroundRetryPending = false
+            // Retry this exact source with the standard track before blaming an add-on or moving the queue.
+            AudioDiagnostics.log("surround", "Digital output refused a write, retrying with original output")
+            player.prepare()
+            return
+        }
         AudioDiagnostics.session.error(
             error.errorCodeName,
             generateSequence(error as Throwable) { it.cause }.filterIsInstance<HttpDataSource.InvalidResponseCodeException>().firstOrNull()?.responseCode,

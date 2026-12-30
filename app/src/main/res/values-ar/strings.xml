@@ -6535,4 +6535,11 @@
     <string name="tv_font_downloading">جارٍ تنزيل الخط…</string>
     <string name="tv_font_download_failed">تعذّر تنزيل هذا الخط أو التحقّق منه. لم يتغيّر خطك الحالي.</string>
     <string name="tv_bangla_sample">%1$s · আমার বাংলা</string>
+    <string name="tv_surround_audio">الصوت المحيطي</string>
+    <string name="tv_surround_auto">Dolby تلقائي</string>
+    <string name="tv_surround_upmix">تحويل إلى صوت محيطي</string>
+    <string name="tv_surround_smart">صوت محيطي ذكي</string>
+    <string name="tv_surround_stereo_fallback">العودة إلى ستيريو</string>
+    <string name="tv_surround_channels">%1$d قناة</string>
+    <string name="tv_surround_info">يفضّل %1$s المقاطع المحيطية. يحوّل %2$s الستيريو إلى صوت محيطي 5.1 مُحاكى. يستخدم %3$s المزيج المحيطي الأصلي إن توفّر وإلا يحوّل الستيريو.</string>
 </resources>

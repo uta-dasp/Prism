@@ -29,6 +29,7 @@ import com.prism.music.BuildConfig
 import com.prism.music.R
 import com.prism.music.data.addon.BitChordAddon
 import com.prism.music.data.prefs.AudioQuality
+import com.prism.music.data.prefs.SurroundMode
 import com.prism.music.tr
 import com.prism.music.ui.theme.LanguageFonts
 import com.prism.music.ui.theme.LocalContainer
@@ -93,11 +94,25 @@ internal fun tvCrossfadeRows(s: com.prism.music.data.prefs.AppSettings, prefs: c
     }
 }
 
-/** The TV's Sound group (its nearest to the phone's Playback): quality, same loudness, then Crossfade and its length. */
+private fun SurroundMode.tvLabel(): String = tr(when (this) {
+    SurroundMode.ORIGINAL -> R.string.original
+    SurroundMode.DOLBY_AUTO -> R.string.tv_surround_auto
+    SurroundMode.UPMIX -> R.string.tv_surround_upmix
+    SurroundMode.SMART -> R.string.tv_surround_smart
+})
+
+/** TV Sound settings. Source preferences do not turn on add-ons or change their order. */
 internal fun tvSoundRows(s: com.prism.music.data.prefs.AppSettings, prefs: com.prism.music.data.prefs.SettingsRepository): List<TvSettingRow> = listOf(
     TvSettingRow(
         TvSetting(tr(R.string.tv_sound_quality), s.audioQuality.label),
         TvSettingAction.Choose(AudioQuality.entries.map { q -> q.label to { prefs.setAudioQuality(q) } }),
+    ),
+    TvSettingRow(
+        TvSetting(
+            tr(R.string.tv_surround_audio), s.surroundMode.tvLabel(),
+            info = tr(R.string.tv_surround_info, SurroundMode.DOLBY_AUTO.tvLabel(), SurroundMode.UPMIX.tvLabel(), SurroundMode.SMART.tvLabel()),
+        ),
+        TvSettingAction.Choose(SurroundMode.entries.map { mode -> mode.tvLabel() to { prefs.setSurroundMode(mode) } }),
     ),
     TvSettingRow(TvSetting(tr(R.string.tv_same_loudness), on = s.normalize, info = tr(R.string.tv_same_loudness_info)), TvSettingAction.Flip({ prefs.setNormalize(it) }, s.normalize)),
 ) + tvCrossfadeRows(s, prefs)

@@ -181,6 +181,64 @@ class AddonCatalogTest {
         assertTrue(previews.all { it.alternateType })
     }
 
+    @Test fun surroundSelectsOnlyAnUnambiguousMixOfTheSameRecording() {
+        val multi = track.copy(id = "six", surround = true)
+        assertEquals(track, catalogAddonMatch(song, listOf(multi, track)))
+        assertNull(catalogAddonMatch(song, listOf(multi)))
+        assertEquals(multi, catalogAddonMatch(song, listOf(track, multi), preferSurround = true))
+        assertEquals(track, catalogAddonMatch(song, listOf(track, multi.copy(album = "A different album")), preferSurround = true))
+        assertNull(catalogAddonMatch(song, listOf(multi, multi.copy(id = "duplicate")), preferSurround = true))
+        assertNull(catalogAddonMatch(song, listOf(multi.copy(alternateType = true)), preferSurround = true))
+        assertNull(catalogAddonMatch(song, listOf(multi.copy(explicit = true)), preferSurround = true))
+    }
+
+    @Test fun triesSurroundAcrossProvidersBeforeOrderedLosslessFallback() = runBlocking {
+        val addon = BitChordAddon(Interceptor { chain ->
+            val request = chain.request()
+            val encoded = request.url.host == "second.example"
+            when (request.url.pathSegments.first()) {
+                "manifest.json" -> reply(request, """{"id":"fixture","resources":["search","stream"]}""")
+                "search" -> reply(request, """{"tracks":[{"id":"mix","title":"L'ete","artist":"Jamie and Co",
+                    "album":"Studio Release","duration":240}]}""")
+                "stream" -> if (encoded) reply(request, """{"url":"https://media.example/main.ac3","codec":"ac3"}""")
+                    else reply(request, """{"url":"https://media.example/main.flac","codec":"flac"}""")
+                else -> error("Unexpected request")
+            }
+        })
+        val order = listOf("https://first.example", "https://second.example")
+        val preferred = addon.findCatalog(order, song, preferSurround = true)
+        assertEquals("audio/ac3", preferred?.stream?.mimeType)
+        val attempted = mutableListOf<String>()
+        val fallback = addon.findCatalog(order, song, preferSurround = true) { match ->
+            attempted += match.stream.mimeType
+            !match.stream.surround // e.g., Media3 selected a 2ch stream for the supposedly surround URL.
+        }
+        assertEquals(listOf("audio/ac3", "audio/flac"), attempted)
+        assertEquals("https://first.example/manifest.json", fallback?.manifestUrl)
+    }
+
+    @Test fun aSeparateSurroundIdCanFallBackOnTheSameProvider() = runBlocking {
+        val selected = mutableListOf<String>()
+        val addon = BitChordAddon(Interceptor { chain ->
+            val request = chain.request()
+            when (request.url.pathSegments.last()) {
+                "manifest.json" -> reply(request, """{"id":"fixture"}""")
+                "search" -> reply(request, """{"tracks":[
+                    {"id":"stereo","title":"L'ete","artist":"Jamie and Co","album":"Studio Release","duration":240},
+                    {"id":"mix","title":"L'ete","artist":"Jamie and Co","album":"Studio Release","duration":240,"atmos":true}
+                ]}""")
+                "mix", "stereo" -> reply(request, """{"url":"https://media.example/tone.flac","codec":"flac"}""")
+                else -> error("Unexpected request")
+            }
+        })
+        val fallback = addon.findCatalog(listOf("https://first.example"), song, preferSurround = true) {
+            selected += it.trackId
+            !it.stream.surround
+        }
+        assertEquals(listOf("mix", "stereo"), selected)
+        assertEquals("stereo", fallback?.trackId)
+    }
+
     private fun reply(request: Request, text: String, code: Int = 200): Response = Response.Builder().request(request)
         .protocol(Protocol.HTTP_1_1).code(code).message("Fixture").body(text.toResponseBody("application/json".toMediaType())).build()
 }

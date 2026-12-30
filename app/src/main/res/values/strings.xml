@@ -6245,4 +6245,11 @@
     <string name="tv_font_downloading">Downloading font…</string>
     <string name="tv_font_download_failed">Could not download or verify this font. Your current font is unchanged.</string>
     <string name="tv_bangla_sample">%1$s · আমার বাংলা</string>
+    <string name="tv_surround_audio">Surround audio</string>
+    <string name="tv_surround_auto">Dolby Auto</string>
+    <string name="tv_surround_upmix">Surround Upmix</string>
+    <string name="tv_surround_smart">Smart Surround</string>
+    <string name="tv_surround_stereo_fallback">Stereo fallback</string>
+    <string name="tv_surround_channels">%1$d ch</string>
+    <string name="tv_surround_info">%1$s prefers surround tracks. %2$s turns stereo into simulated 5.1. %3$s uses the original surround mix when available and upmixes stereo otherwise.</string>
 </resources>

@@ -1222,7 +1222,8 @@ class AppContainer(val app: Application) {
             traceAddonPlayback { skipped }
             return null
         }
-        return audioAddon.findCatalog(current.audioAddonManifests, song, canContinue, { line -> traceAddonPlayback { line } }, accept)
+        return audioAddon.findCatalog(current.audioAddonManifests, song, canContinue, { line -> traceAddonPlayback { line } },
+            preferSurround = current.surroundMode.prefersSource, accept = accept)
     }
 
     internal fun addonPlaybackFactory(id: String, match: CatalogAddonStream): DataSource.Factory = DataSource.Factory {
@@ -1259,7 +1260,7 @@ class AppContainer(val app: Application) {
                     ?: throw IOException(tr(R.string.couldn_t_resolve_stream))
                 val manifest = settings.current.audioAddonManifests.firstOrNull(track::belongsTo)
                     ?: throw IOException(tr(R.string.couldn_t_resolve_stream))
-                manifest to audioAddon.resolve(manifest, track.trackId)
+                manifest to audioAddon.resolve(manifest, track.trackId, preferSurround = settings.current.surroundMode.prefersSource)
             } catch (error: IOException) {
                 throw com.prism.music.data.stream.SongStreamException(id, error.message ?: tr(R.string.couldn_t_resolve_stream), error)
             }

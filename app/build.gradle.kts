@@ -21,6 +21,10 @@ room {
 android {
     namespace = "com.prism.music"
     compileSdk = 37
+    ndkVersion = "27.2.12479018"
+    externalNativeBuild {
+        ndkBuild { path = file("src/main/cpp/surround/Android.mk") }
+    }
 
     defaultConfig {
         applicationId = "com.prism.music"

@@ -6262,4 +6262,11 @@
     <string name="tv_font_downloading">Se descarcă fontul…</string>
     <string name="tv_font_download_failed">Fontul nu a putut fi descărcat sau verificat. Fontul actual a rămas neschimbat.</string>
     <string name="tv_bangla_sample">%1$s · আমার বাংলা</string>
+    <string name="tv_surround_audio">Sunet surround</string>
+    <string name="tv_surround_auto">Dolby automat</string>
+    <string name="tv_surround_upmix">Conversie surround</string>
+    <string name="tv_surround_smart">Surround inteligent</string>
+    <string name="tv_surround_stereo_fallback">Revenire la stereo</string>
+    <string name="tv_surround_channels">%1$d canale</string>
+    <string name="tv_surround_info">%1$s preferă piesele surround. %2$s simulează sunetul 5.1 din stereo. %3$s folosește mixajul surround original dacă este disponibil, altfel convertește sunetul stereo.</string>
 </resources>

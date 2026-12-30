@@ -6171,4 +6171,11 @@
     <string name="tv_font_downloading">Lettertype downloaden…</string>
     <string name="tv_font_download_failed">Het lettertype kon niet worden gedownload of geverifieerd. Je huidige lettertype blijft ongewijzigd.</string>
     <string name="tv_bangla_sample">%1$s · আমার বাংলা</string>
+    <string name="tv_surround_audio">Surroundgeluid</string>
+    <string name="tv_surround_auto">Dolby automatisch</string>
+    <string name="tv_surround_upmix">Surround-upmix</string>
+    <string name="tv_surround_smart">Slim surroundgeluid</string>
+    <string name="tv_surround_stereo_fallback">Terug naar stereo</string>
+    <string name="tv_surround_channels">%1$d kanalen</string>
+    <string name="tv_surround_info">%1$s geeft voorrang aan surroundtracks. %2$s simuleert 5.1 op basis van stereo. %3$s gebruikt de originele surroundmix als die er is en zet anders stereo om.</string>
 </resources>

@@ -6262,4 +6262,11 @@
     <string name="tv_font_downloading">הורדת הגופן…</string>
     <string name="tv_font_download_failed">לא ניתן להוריד או לאמת את הגופן. הגופן הנוכחי לא השתנה.</string>
     <string name="tv_bangla_sample">%1$s · আমার বাংলা</string>
+    <string name="tv_surround_audio">צליל היקפי</string>
+    <string name="tv_surround_auto">Dolby אוטומטי</string>
+    <string name="tv_surround_upmix">המרה לצליל היקפי</string>
+    <string name="tv_surround_smart">צליל היקפי חכם</string>
+    <string name="tv_surround_stereo_fallback">חזרה לסטריאו</string>
+    <string name="tv_surround_channels">%1$d ערוצים</string>
+    <string name="tv_surround_info">%1$s מעדיף רצועות עם צליל היקפי. %2$s מדמה צליל 5.1 מסטריאו. %3$s משתמש במיקס ההיקפי המקורי כשהוא זמין, ובשאר המקרים ממיר את הסטריאו.</string>
 </resources>

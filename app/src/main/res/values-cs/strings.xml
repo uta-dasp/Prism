@@ -6353,4 +6353,11 @@
     <string name="tv_font_downloading">Stahování písma…</string>
     <string name="tv_font_download_failed">Písmo se nepodařilo stáhnout nebo ověřit. Aktuální písmo se nezměnilo.</string>
     <string name="tv_bangla_sample">%1$s · আমার বাংলা</string>
+    <string name="tv_surround_audio">Prostorový zvuk</string>
+    <string name="tv_surround_auto">Automatické Dolby</string>
+    <string name="tv_surround_upmix">Prostorový upmix</string>
+    <string name="tv_surround_smart">Chytrý prostorový zvuk</string>
+    <string name="tv_surround_stereo_fallback">Přepnuto na stereo</string>
+    <string name="tv_surround_channels">%1$d kan.</string>
+    <string name="tv_surround_info">%1$s upřednostní prostorové nahrávky. %2$s vytvoří ze sterea simulovaný zvuk 5.1. %3$s použije původní prostorový mix, pokud je k dispozici, jinak převede stereo.</string>
 </resources>

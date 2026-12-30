@@ -6080,4 +6080,11 @@
     <string name="tv_font_downloading">フォントをダウンロード中…</string>
     <string name="tv_font_download_failed">フォントのダウンロードまたは検証に失敗しました。現在のフォントは変更されていません。</string>
     <string name="tv_bangla_sample">%1$s · আমার বাংলা</string>
+    <string name="tv_surround_audio">サラウンド音声</string>
+    <string name="tv_surround_auto">Dolby 自動</string>
+    <string name="tv_surround_upmix">サラウンドにアップミックス</string>
+    <string name="tv_surround_smart">スマートサラウンド</string>
+    <string name="tv_surround_stereo_fallback">ステレオに切り替え</string>
+    <string name="tv_surround_channels">%1$d ch</string>
+    <string name="tv_surround_info">%1$s はサラウンド音源を優先します。%2$s はステレオを疑似 5.1ch に変換します。%3$s は元のサラウンド音源があればそれを再生し、なければステレオを変換します。</string>
 </resources>

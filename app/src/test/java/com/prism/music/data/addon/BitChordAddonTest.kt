@@ -70,6 +70,75 @@ class BitChordAddonTest {
         assertEquals("LOSSLESS", AddonProtocol.manifest("""{"id":"p","settings":[{"key":"quality","default":"low"}]}""").parameters["quality"])
     }
 
+    @Test fun surroundHintIsAnOptInOnSearchAndStreamAndNeverLeaksThroughTheManifestCache() = runBlocking {
+        val requests = mutableListOf<Request>()
+        val addon = BitChordAddon(Interceptor { chain ->
+            val request = chain.request()
+            requests += request
+            when (request.url.pathSegments.last()) {
+                "manifest.json" -> answer(request, """{"id":"fixture","settings":[{"key":"atmos","default":"on"}]}""")
+                "search" -> answer(request, """{"tracks":[{"id":"one","title":"Song","audioModes":["DOLBY_ATMOS"]}]}""")
+                else -> if (request.url.queryParameter("atmos") == "auto") {
+                    answer(request, """{"url":"https://media.example/song.m4a","codec":"eac3_joc","audioMode":"DOLBY_ATMOS"}""")
+                } else answer(request, """{"url":"https://media.example/song.flac"}""")
+            }
+        })
+        val track = addon.search(BASE, "Song", preferSurround = true).single()
+        assertTrue(track.surround)
+        assertFalse(track.alternateType)
+        val expected = AddonStream("https://media.example/song.m4a", "audio/mp4", null, surround = true)
+        assertEquals(expected, addon.resolve(BASE, track.id, preferSurround = true))
+        assertEquals(expected, addon.resolveCancellable(BASE, track.id, preferSurround = true))
+        addon.search(BASE, "Song")
+        assertFalse(addon.resolve(BASE, track.id).surround)
+        assertEquals(listOf(null, "auto", "auto", "auto", null, null), requests.map { it.url.queryParameter("atmos") })
+    }
+
+    @Test fun surroundStillRequiresPublicProgressiveUnprotectedAudio() {
+        val media = "https://media.example/track"
+        val codecs = mapOf("ac-3" to "audio/ac3", "ec-3" to "audio/eac3", "E-AC-3_JOC" to "audio/eac3-joc")
+        for ((codec, mime) in codecs) {
+            val body = """{"url":"$media","codec":"$codec"}"""
+            assertThrows(AddonException::class.java) { AddonProtocol.stream(body) }
+            val stream = AddonProtocol.stream(body, preferSurround = true)
+            assertEquals(mime, stream.mimeType)
+            assertTrue(stream.surround)
+        }
+        val flac = AddonProtocol.stream("""{"url":"$media.flac","channels":6}""", preferSurround = true)
+        assertTrue(flac.surround)
+        assertEquals("audio/flac", flac.mimeType)
+        for (extra in listOf(""" "manifest":"dash" """, """ "encrypted":true """, """ "licenseUrl":"x" """,
+            """ "format":"hls" """, """ "drm":{"enabled":true} """)) {
+            assertThrows(AddonException::class.java) {
+                AddonProtocol.stream("""{"url":"$media","codec":"eac3-joc",$extra}""", preferSurround = true)
+            }
+        }
+        for (url in listOf("https://127.0.0.1/track.ac3", "$media.mpd", "$media.m3u8")) {
+            assertThrows(AddonException::class.java) {
+                AddonProtocol.stream("""{"url":"$url","codec":"ac3"}""", preferSurround = true)
+            }
+        }
+    }
+
+    @Test fun unsupportedDolbyManifestFallsBackToProgressiveButDrmNeverRetries() = runBlocking {
+        val hints = mutableListOf<String?>()
+        val addon = BitChordAddon(Interceptor { chain ->
+            val request = chain.request()
+            if (request.url.pathSegments.last() == "manifest.json") return@Interceptor answer(request, """{"id":"fixture"}""")
+            val hint = request.url.queryParameter("atmos")
+            hints += hint
+            when {
+                request.url.pathSegments.last() == "protected" -> answer(request, """{"drm":true,"manifest":"dash"}""")
+                hint != null -> answer(request, """{"manifest":"dash","url":"https://media.example/song.mpd"}""")
+                else -> answer(request, """{"url":"https://media.example/song.flac"}""")
+            }
+        })
+        assertEquals("audio/flac", addon.resolveCancellable(BASE, "one", preferSurround = true).mimeType)
+        assertEquals("audio/flac", addon.resolve(BASE, "one", preferSurround = true).mimeType)
+        assertThrows(AddonException::class.java) { addon.resolve(BASE, "protected", preferSurround = true) }
+        assertEquals(listOf("auto", null, "auto", null, "auto"), hints)
+    }
+
     @Test fun onlyPublicHttpsAddressesAreAllowed() {
         assertEquals("https://catalog.example/prefix/manifest.json", BitChordAddon.manifestUrl(BASE))
         assertEquals("https://catalog.example/prefix/manifest.json", BitChordAddon.manifestUrl("$BASE/manifest.json/"))

@@ -21,6 +21,7 @@ internal suspend fun BitChordAddon.findCatalog(
     song: Song,
     canContinue: () -> Boolean = { true },
     diagnostic: (String) -> Unit = {},
+    preferSurround: Boolean = false,
     accept: suspend (CatalogAddonStream) -> Boolean = { true },
 ): CatalogAddonStream? {
     if (configuredUrls.isEmpty() || !catalogAddonEligible(song)) return null
@@ -31,36 +32,51 @@ internal suspend fun BitChordAddon.findCatalog(
     val urls = configuredUrls.distinct()
     var remaining = CATALOG_LOOKUP_MS.milliseconds
     val providerLimit = if (urls.size == 1) remaining else ONE_ADDON_LOOKUP_MS.milliseconds
+    val stereoFallback = mutableListOf<CatalogAddonStream>()
     for ((index, configuredUrl) in urls.withIndex()) {
         if (remaining <= Duration.ZERO || !canContinue()) break
-        val started = TimeSource.Monotonic.markNow()
-        val limit = minOf(providerLimit, remaining)
         val provider = "Provider ${index + 1}"
-        val found = withTimeoutOrNull(limit) {
-            withContext(Dispatchers.IO) {
-                try {
-                    val url = BitChordAddon.manifestUrl(configuredUrl)
-                    val tracks = search(url, query, title, artist)
-                    val track = catalogAddonMatch(song, tracks)
-                    if (track == null) {
-                        diagnostic("$provider found no unambiguous recording in ${tracks.size} results")
-                        return@withContext null
+        var budget = minOf(providerLimit, remaining)
+        suspend fun <T> lookup(block: suspend () -> T): T? {
+            if (budget <= Duration.ZERO || !canContinue()) return null
+            val started = TimeSource.Monotonic.markNow()
+            val result = withTimeoutOrNull(budget) {
+                withContext(Dispatchers.IO) {
+                    try {
+                        block()
+                    } catch (error: IOException) {
+                        val reason = (error as? AddonException)?.message ?: "I/O error"
+                        diagnostic("$provider could not supply a stream. $reason")
+                        null
                     }
-                    val stream = resolveCancellable(url, track.id)
-                    diagnostic("$provider returned a matching stream")
-                    CatalogAddonStream(url, track.id, stream, providerName(url))
-                } catch (error: IOException) {
-                    val reason = (error as? AddonException)?.message ?: "I/O error"
-                    diagnostic("$provider could not supply a stream. $reason")
-                    null
                 }
             }
+            val elapsed = started.elapsedNow()
+            if (result == null && elapsed >= budget) diagnostic("$provider lookup reached its time limit")
+            budget -= elapsed
+            remaining -= elapsed
+            return result
         }
-        val elapsed = started.elapsedNow()
-        if (found == null && elapsed >= limit) diagnostic("$provider lookup reached its time limit")
-        remaining -= elapsed
-        if (found != null && canContinue() && accept(found)) return found
+        val (url, matches) = lookup {
+            val url = BitChordAddon.manifestUrl(configuredUrl)
+            val tracks = search(url, query, title, artist, preferSurround)
+            val matches = catalogAddonCandidates(song, tracks, preferSurround)
+            if (matches.isEmpty()) diagnostic("$provider found no unambiguous recording in ${tracks.size} results")
+            url to matches
+        } ?: continue
+        for (track in matches) {
+            val stream = lookup { resolveCancellable(url, track.id, preferSurround) } ?: continue
+            // Some providers use the same ID for both mixes and mark only the stream. Others
+            // use separate IDs. Never trust a spatial label as proof of an actual upgrade.
+            val candidate = if (track.surround) stream.copy(surround = true) else stream
+            val found = CatalogAddonStream(url, track.id, candidate, providerName(url))
+            diagnostic("$provider returned a matching stream")
+            if (preferSurround && !candidate.surround) stereoFallback += found
+            else if (canContinue() && accept(found)) return found
+        }
     }
+    // Keep provider priority inside each tier. Only URLs wait here, never audio buffers.
+    for (fallback in stereoFallback) if (canContinue() && accept(fallback)) return fallback
     return null
 }
 
@@ -74,15 +90,18 @@ internal fun catalogAddonEligible(song: Song): Boolean =
         ImportKeys.versionMarks(song.title).none { it in NON_STUDIO_TAKES }
 
 /** No provider rank or runtime tie-break can choose between otherwise plausible recordings. */
-internal fun catalogAddonMatch(song: Song, tracks: List<AddonTrack>): AddonTrack? {
-    if (!catalogAddonEligible(song)) return null
+internal fun catalogAddonMatch(song: Song, tracks: List<AddonTrack>, preferSurround: Boolean = false): AddonTrack? =
+    catalogAddonCandidates(song, tracks, preferSurround).firstOrNull()
+
+private fun catalogAddonCandidates(song: Song, tracks: List<AddonTrack>, preferSurround: Boolean): List<AddonTrack> {
+    if (!catalogAddonEligible(song)) return emptyList()
     val title = matchKey(song.title)
     val artists = song.artists.map { artistKey(it.name) }.filter { it.isNotEmpty() }
     val album = song.album?.title?.let(::matchKey)?.takeIf { it.isNotEmpty() }
     val titleMarks = ImportKeys.versionMarks(song.title)
     val albumMarks = albumVersionMarks(album)
     val matches = tracks.filter { track ->
-        if (track.alternateType || !durationMatches(song.durationSec, track.durationSec)) return@filter false
+        if (track.alternateType || (track.surround && !preferSurround) || !durationMatches(song.durationSec, track.durationSec)) return@filter false
         if (matchKey(track.title) != title || ImportKeys.versionMarks(track.title) != titleMarks) return@filter false
         if (song.explicit != (track.explicit ?: false)) return@filter false
         val credited = track.artists.flatMap(ImportKeys::artists).map(::artistKey).filter { it.isNotEmpty() }
@@ -91,11 +110,17 @@ internal fun catalogAddonMatch(song: Song, tracks: List<AddonTrack>): AddonTrack
         val release = track.album?.let(::matchKey)
         albumVersionMarks(release).all { it in albumMarks || it in titleMarks }
     }
-    if (album == null) return matches.singleOrNull()
-    val onAlbum = matches.filter { it.album?.let(::matchKey) == album }
-    if (onAlbum.isNotEmpty()) return onAlbum.singleOrNull()
-    // An undeclared release can still match a plain studio track. Any contradictory release is a miss.
-    return matches.singleOrNull()?.takeIf { it.album.isNullOrBlank() && titleMarks.isEmpty() && albumMarks.isEmpty() }
+    val sameRelease = if (album == null) {
+        if (matches.map { it.album?.let(::matchKey) }.distinct().size > 1) return emptyList()
+        matches
+    } else {
+        matches.filter { it.album?.let(::matchKey) == album }.ifEmpty {
+            // An undeclared release can still match a plain studio track. Any contradictory release is a miss.
+            if (matches.any { !it.album.isNullOrBlank() } || titleMarks.isNotEmpty() || albumMarks.isNotEmpty()) return emptyList()
+            matches
+        }
+    }
+    return listOfNotNull(sameRelease.singleOrNull { it.surround }, sameRelease.singleOrNull { !it.surround })
 }
 
 private fun matchKey(value: String): String = ImportKeys.norm(value.replace(SPACE, " "))

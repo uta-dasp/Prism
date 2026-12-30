@@ -45,6 +45,14 @@ enum class ArtworkSwatch(val label: String) { VIBRANT(tr(R.string.vibrant)), MUT
 /** How the "Now playing" color moves between songs. */
 enum class ArtworkChange(val label: String, val ms: Int) { INSTANT(tr(R.string.at_once), 0), FADE(tr(R.string.fade), 900), SLOW(tr(R.string.slow_fade), 2400), ALBUM(tr(R.string.new_albums_only), 900) }
 enum class AudioQuality(val label: String) { HIGH(tr(R.string.high)), NORMAL(tr(R.string.normal)), LOW(tr(R.string.low)) }
+/** TV surround processing and source selection are independent. Existing installations keep their original output. */
+enum class SurroundMode(val prefersSource: Boolean, val upmix: Boolean) {
+    ORIGINAL(false, false),
+    DOLBY_AUTO(true, false),
+    UPMIX(false, true),
+    SMART(true, true),
+}
+
 /** How lyrics show on Android Auto's player. */
 enum class CarLyricsStyle(val label: String, val detail: String) {
     KARAOKE(tr(R.string.karaoke_2), tr(R.string.the_line_on_the_cover_art)),
@@ -1947,6 +1955,7 @@ data class AppSettings(
     val losslessLocal: Boolean = false,
     val audioAddonManifests: List<String> = emptyList(),
     val preferAudioAddons: Boolean = true,
+    val surroundMode: SurroundMode = SurroundMode.ORIGINAL,
     val normalize: Boolean = true,
     val skipSilence: Boolean = false,
     val videoMaxHeight: Int = 1080,
@@ -2351,6 +2360,7 @@ class SettingsRepository(
         val losslessLocal = booleanPreferencesKey("lossless_local")
         val audioAddonManifests = stringPreferencesKey("audio_addon_manifests")
         val preferAudioAddons = booleanPreferencesKey("prefer_audio_addons")
+        val surroundMode = stringPreferencesKey("tv_surround_mode")
         val normalize = booleanPreferencesKey("normalize")
         val skipSilence = booleanPreferencesKey("skip_silence")
         val mix = booleanPreferencesKey("mix")
@@ -2807,7 +2817,7 @@ class SettingsRepository(
                 "hold_seek_seconds", "canvas_with_downloads", "canvas_with_downloads_cellular", "audio_quality", "cellular_quality",
                 "premium_stream", "autoplay", "autoplay_source", "radio_songs_only", "songs_everywhere", "show_track_length",
                 "audio_diagnostics", "search_keyboard", "double_tap_seek_seconds", "stop_on_swipe_away", "data_saver",
-                "video_continues", "lossless", "lossless_local", "audio_addon_manifests", "prefer_audio_addons", "normalize", "skip_silence", "mix", "mix_seconds", "mix_auto",
+                "video_continues", "lossless", "lossless_local", "audio_addon_manifests", "prefer_audio_addons", "tv_surround_mode", "normalize", "skip_silence", "mix", "mix_seconds", "mix_auto",
                 "mix_beat_match", "mix_tempo_cellular", "content_country", "video_max_height", "cache_size_mb", "download_wifi_only",
                 "download_likes", "smart_downloads", "smart_download_gb", "offline_gb", "smart_downloads_cellular", "eq",
                 "home_layout", "auto_add_sections", "home_hide_kinds", "home_header_picture", "search_sections", "search_chips", "replay_hours", "greeting_text", "greeting_show_name", "home_shortcuts",
@@ -3041,6 +3051,7 @@ class SettingsRepository(
             losslessLocal = p[K.losslessLocal] ?: d.losslessLocal,
             audioAddonManifests = addonManifests(p[K.audioAddonManifests]),
             preferAudioAddons = p[K.preferAudioAddons] ?: d.preferAudioAddons,
+            surroundMode = p.enum(K.surroundMode, d.surroundMode),
             normalize = p[K.normalize] ?: d.normalize,
             contentCountry = p[K.contentCountry] ?: d.contentCountry,
             skipSilence = p[K.skipSilence] ?: d.skipSilence,
@@ -3866,6 +3877,7 @@ class SettingsRepository(
     fun setVideoContinues(v: Boolean) = edit { it[K.videoContinues] = v }
     fun setLossless(v: Boolean) = edit { it[K.lossless] = v }
     fun setLosslessLocal(v: Boolean) = edit { it[K.losslessLocal] = v }
+    fun setSurroundMode(v: SurroundMode) = edit { it[K.surroundMode] = v.name }
     fun setPreferAudioAddons(v: Boolean) = edit { it[K.preferAudioAddons] = v }
     fun setAudioAddonManifest(value: String, replacing: String? = null) = edit {
         val previous = addonManifests(it[K.audioAddonManifests])

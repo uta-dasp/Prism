@@ -6080,4 +6080,11 @@
     <string name="tv_font_downloading">กำลังดาวน์โหลดฟอนต์…</string>
     <string name="tv_font_download_failed">ดาวน์โหลดหรือยืนยันความถูกต้องของฟอนต์ไม่ได้ ฟอนต์ปัจจุบันยังคงเดิม</string>
     <string name="tv_bangla_sample">%1$s · আমার বাংলা</string>
+    <string name="tv_surround_audio">เสียงรอบทิศทาง</string>
+    <string name="tv_surround_auto">Dolby อัตโนมัติ</string>
+    <string name="tv_surround_upmix">อัปมิกซ์เสียงรอบทิศทาง</string>
+    <string name="tv_surround_smart">เสียงรอบทิศทางอัจฉริยะ</string>
+    <string name="tv_surround_stereo_fallback">กลับไปใช้สเตอริโอ</string>
+    <string name="tv_surround_channels">%1$d ช่อง</string>
+    <string name="tv_surround_info">%1$s เลือกเพลงแบบรอบทิศทางก่อน %2$s จำลองเสียง 5.1 จากสเตอริโอ %3$s ใช้มิกซ์เสียงรอบทิศทางต้นฉบับหากมี หรืออัปมิกซ์สเตอริโอหากไม่มี</string>
 </resources>

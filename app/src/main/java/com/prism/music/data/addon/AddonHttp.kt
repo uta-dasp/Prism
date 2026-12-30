@@ -101,6 +101,7 @@ private val SUPPORTED_AUDIO_CONTENT_TYPES = setOf(
     "audio/mp4", "audio/x-m4a", "video/mp4", "audio/alac", "audio/mpeg", "audio/mp3", "audio/x-mp3",
     "audio/ogg", "audio/x-ogg", "audio/opus", "audio/vorbis", "audio/webm", "video/webm",
     "audio/wav", "audio/wave", "audio/x-wav", "audio/vnd.wave",
+    "audio/ac3", "audio/eac3", "audio/eac3-joc", "audio/x-ac3", "audio/x-eac3",
 )
 
 internal fun isPublicAddress(address: InetAddress): Boolean {

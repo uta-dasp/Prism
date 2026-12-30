@@ -6171,4 +6171,11 @@
     <string name="tv_font_downloading">Laddar ned typsnitt…</string>
     <string name="tv_font_download_failed">Det gick inte att ladda ned eller verifiera typsnittet. Ditt nuvarande typsnitt är oförändrat.</string>
     <string name="tv_bangla_sample">%1$s · আমার বাংলা</string>
+    <string name="tv_surround_audio">Surroundljud</string>
+    <string name="tv_surround_auto">Automatisk Dolby</string>
+    <string name="tv_surround_upmix">Surrounduppmixning</string>
+    <string name="tv_surround_smart">Smart surroundljud</string>
+    <string name="tv_surround_stereo_fallback">Tillbaka till stereo</string>
+    <string name="tv_surround_channels">%1$d kanaler</string>
+    <string name="tv_surround_info">%1$s prioriterar surroundspår. %2$s simulerar 5.1 från stereo. %3$s spelar den ursprungliga surroundmixen om den finns och mixar annars upp stereoljudet.</string>
 </resources>

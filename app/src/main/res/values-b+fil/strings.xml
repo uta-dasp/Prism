@@ -6171,4 +6171,11 @@
     <string name="tv_font_downloading">Dina-download ang font…</string>
     <string name="tv_font_download_failed">Hindi ma-download o ma-verify ang font na ito. Hindi nagbago ang kasalukuyan mong font.</string>
     <string name="tv_bangla_sample">%1$s · আমার বাংলা</string>
+    <string name="tv_surround_audio">Surround na audio</string>
+    <string name="tv_surround_auto">Awtomatikong Dolby</string>
+    <string name="tv_surround_upmix">Surround Upmix</string>
+    <string name="tv_surround_smart">Smart Surround</string>
+    <string name="tv_surround_stereo_fallback">Bumalik sa stereo</string>
+    <string name="tv_surround_channels">%1$d channel</string>
+    <string name="tv_surround_info">Mas gusto ng %1$s ang mga track na surround. Ginagaya ng %2$s ang 5.1 mula sa stereo. Ginagamit ng %3$s ang orihinal na surround mix kung mayroon at ina-upmix ang stereo kung wala.</string>
 </resources>

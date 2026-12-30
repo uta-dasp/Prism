@@ -10,10 +10,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import com.prism.music.AppContainer
 import com.prism.music.data.model.Song
+import com.prism.music.playback.SurroundStatus
 import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.combine
 
 /** How often the TV's progress line moves (it's a thin line seen from across the room: twice a second is smooth). */
 private const val TICK_MS = 500L
@@ -96,9 +97,12 @@ fun rememberTvNow(c: AppContainer, showAudioDetails: Boolean = false): TvNow? {
             c.nerdStats.distinctUntilChanged { a, b ->
                 a.videoId == b.videoId && a.source == b.source && a.addonProvider == b.addonProvider &&
                     a.observedAudio == b.observedAudio
-            }.map { tvAudioDetails(s, it) }.distinctUntilChanged()
+            }.combine(SurroundStatus.output) { stats, output ->
+                tvAudioDetails(s, stats, output)
+            }.distinctUntilChanged()
         }
-        val details by updates.collectAsState(initial = tvAudioDetails(s, c.nerdStats.value))
+        val initial = remember(c, s.id) { tvAudioDetails(s, c.nerdStats.value, SurroundStatus.output.value) }
+        val details by updates.collectAsState(initial = initial)
         details
     }
     return now.copy(audioDetails = audioDetails)

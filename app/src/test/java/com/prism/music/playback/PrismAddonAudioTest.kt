@@ -106,6 +106,26 @@ class PrismAddonAudioTest {
         assertNotEquals(original.localConfiguration?.uri, fallback.localConfiguration?.uri)
     }
 
+    @Test fun surroundHandoffRequiresVerifiedMultichannelAudioAndNoProtection() {
+        fun format(type: String, channels: Int, sampleRate: Int = 48_000) = Format.Builder()
+            .setSampleMimeType(type).setSampleRate(sampleRate).setChannelCount(channels).build()
+        val original = format(MimeTypes.AUDIO_OPUS, 2)
+        for (mime in listOf(MimeTypes.AUDIO_AC3, MimeTypes.AUDIO_E_AC3, MimeTypes.AUDIO_E_AC3_JOC)) {
+            val six = format(mime, 6)
+            assertFalse(isAddonAudioUpgrade(original, six))
+            assertTrue(isAddonAudioUpgrade(original, six, preferSurround = true, requireSurround = true))
+            assertFalse(isAddonAudioUpgrade(original, format(mime, 2), preferSurround = true))
+            assertFalse(isAddonAudioUpgrade(original, format(mime, 6, 32_000), preferSurround = true))
+            assertFalse(isAddonAudioUpgrade(original, six.buildUpon().setCryptoType(C.CRYPTO_TYPE_FRAMEWORK).build(), true))
+        }
+        val stereo = format(MimeTypes.AUDIO_FLAC, 2)
+        assertTrue(isAddonAudioUpgrade(original, stereo, preferSurround = true))
+        assertFalse(isAddonAudioUpgrade(original, stereo, preferSurround = true, requireSurround = true))
+        assertTrue(isAddonAudioUpgrade(stereo, format(MimeTypes.AUDIO_FLAC, 6), preferSurround = true))
+        assertTrue(isAddonAudioUpgrade(original, format(MimeTypes.AUDIO_AAC, 6), preferSurround = true))
+        assertFalse(isAddonAudioUpgrade(original, format(MimeTypes.AUDIO_AAC, 2), preferSurround = true))
+    }
+
     private class ProbeSource : DataSource {
         var opens = 0
         private var current: Uri? = null

@@ -6171,4 +6171,11 @@
     <string name="tv_font_downloading">در حال دانلود فونت…</string>
     <string name="tv_font_download_failed">دانلود یا تأیید این فونت ممکن نشد. فونت فعلی شما تغییر نکرد.</string>
     <string name="tv_bangla_sample">%1$s · আমার বাংলা</string>
+    <string name="tv_surround_audio">صدای فراگیر</string>
+    <string name="tv_surround_auto">دالبی خودکار</string>
+    <string name="tv_surround_upmix">تبدیل به صدای فراگیر</string>
+    <string name="tv_surround_smart">صدای فراگیر هوشمند</string>
+    <string name="tv_surround_stereo_fallback">بازگشت به استریو</string>
+    <string name="tv_surround_channels">%1$d کانال</string>
+    <string name="tv_surround_info">%1$s آهنگ‌های فراگیر را در اولویت قرار می‌دهد. %2$s از استریو صدای ۵٫۱ شبیه‌سازی می‌کند. %3$s در صورت وجود، میکس فراگیر اصلی را پخش می‌کند و در غیر این صورت استریو را تبدیل می‌کند.</string>
 </resources>

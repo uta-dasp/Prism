@@ -6262,4 +6262,11 @@
     <string name="tv_font_downloading">Descargando fuente…</string>
     <string name="tv_font_download_failed">No se pudo descargar o verificar esta fuente. Tu fuente actual no ha cambiado.</string>
     <string name="tv_bangla_sample">%1$s · আমার বাংলা</string>
+    <string name="tv_surround_audio">Sonido envolvente</string>
+    <string name="tv_surround_auto">Dolby automático</string>
+    <string name="tv_surround_upmix">Conversión a envolvente</string>
+    <string name="tv_surround_smart">Envolvente inteligente</string>
+    <string name="tv_surround_stereo_fallback">Vuelta a estéreo</string>
+    <string name="tv_surround_channels">%1$d canales</string>
+    <string name="tv_surround_info">%1$s da prioridad a las pistas envolventes. %2$s simula sonido 5.1 a partir del estéreo. %3$s usa la mezcla envolvente original si existe y, si no, convierte el estéreo.</string>
 </resources>

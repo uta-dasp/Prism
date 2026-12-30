@@ -32,6 +32,7 @@ private val libraries = listOf(
     Library("DAS TV · Lyrics lighting", "Free My TV contributors", "MIT", "das-tv", "https://github.com/uta-dasp/dastv"),
     Library("Dot-Play · Kinetic Lyrics", "Ansh Bhatt", "MIT", "dot-play", "https://github.com/ansh-logics/Dot-Play"),
     Library("Pinyon Script", "The Pinyon Project Authors", tr(R.string.sil_open_font_license_1_1), "kinetic_pinyonscript", "https://github.com/google/fonts/tree/main/ofl/pinyonscript"),
+    Library("Aften", "Justin Ruggles, Prakash Punnoor and FFmpeg contributors", "LGPL 2.1 or later", "aften", "https://github.com/Sound-Linux-More/aften"),
     Library("Anton", "The Anton Project Authors", tr(R.string.sil_open_font_license_1_1), "kinetic_anton", "https://github.com/google/fonts/tree/main/ofl/anton"),
     Library("Archivo Black", "The Archivo Black Project Authors", tr(R.string.sil_open_font_license_1_1), "kinetic_archivoblack", "https://github.com/google/fonts/tree/main/ofl/archivoblack"),
     Library("Unbounded", "The Unbounded Project Authors", tr(R.string.sil_open_font_license_1_1), "kinetic_unbounded", "https://github.com/google/fonts/tree/main/ofl/unbounded"),

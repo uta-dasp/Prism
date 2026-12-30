@@ -34,35 +34,52 @@ class BitChordAddon internal constructor(networkHook: Interceptor?) {
         query: String,
         title: String? = null,
         artist: String? = null,
+        preferSurround: Boolean = false,
     ): List<AddonTrack> {
         val words = query.trim().take(200)
         if (words.isEmpty()) return emptyList()
         val url = manifestUrl(configuredUrl)
-        val request = endpoint(url, manifestFor(url)).addPathSegment("search").addQueryParameter("q", words)
+        val request = endpoint(url, manifestFor(url), preferSurround).addPathSegment("search").addQueryParameter("q", words)
         title?.take(200)?.let { request.setQueryParameter("title", it) }
         artist?.take(160)?.let { request.setQueryParameter("artist", it) }
         return get(request.build(), AddonError.INCOMPATIBLE, AddonProtocol::tracks)
     }
 
     /** Playback's data source calls this off the main thread. Media reads use [audioHttp]. */
-    fun resolve(configuredUrl: String, trackId: String): AddonStream {
+    fun resolve(configuredUrl: String, trackId: String, preferSurround: Boolean = false): AddonStream {
         if (!validTrackId(trackId)) throw AddonException(AddonError.UNAVAILABLE, "The track ID is missing or invalid.")
         val url = manifestUrl(configuredUrl)
         val manifest = cached(url) ?: loadManifest(url)
-        return AddonProtocol.stream(getBlocking(streamEndpoint(url, manifest, trackId), AddonError.UNAVAILABLE))
+        return resolveMix(preferSurround) { surround ->
+            AddonProtocol.stream(getBlocking(streamEndpoint(url, manifest, trackId, surround), AddonError.UNAVAILABLE), surround)
+        }
     }
 
-    internal suspend fun resolveCancellable(configuredUrl: String, trackId: String): AddonStream {
+    internal suspend fun resolveCancellable(configuredUrl: String, trackId: String, preferSurround: Boolean = false): AddonStream {
         if (!validTrackId(trackId)) throw AddonException(AddonError.UNAVAILABLE, "The track ID is missing or invalid.")
         val url = manifestUrl(configuredUrl)
-        return get(streamEndpoint(url, manifestFor(url), trackId), AddonError.UNAVAILABLE, AddonProtocol::stream)
+        val manifest = manifestFor(url)
+        return resolveMix(preferSurround) { surround ->
+            get(streamEndpoint(url, manifest, trackId, surround), AddonError.UNAVAILABLE) {
+                AddonProtocol.stream(it, surround)
+            }
+        }
+    }
+
+    // A single ID can yield DASH for Dolby and a progressive file for the ordinary mix.
+    // Only an unsupported transport grants this one retry, never authentication or DRM errors.
+    private inline fun resolveMix(preferSurround: Boolean, resolve: (Boolean) -> AddonStream): AddonStream = try {
+        resolve(preferSurround)
+    } catch (error: AddonException) {
+        if (!preferSurround || !error.unsupportedTransport) throw error
+        resolve(false)
     }
 
     private suspend fun manifestFor(url: String): AddonProtocol.Manifest =
         cached(url) ?: get(url.toHttpUrl(), AddonError.INCOMPATIBLE, AddonProtocol::manifest).also { cache(url, it) }
 
-    private fun streamEndpoint(url: String, manifest: AddonProtocol.Manifest, trackId: String): HttpUrl =
-        endpoint(url, manifest).addPathSegment("stream").addPathSegment(trackId).build()
+    private fun streamEndpoint(url: String, manifest: AddonProtocol.Manifest, trackId: String, preferSurround: Boolean): HttpUrl =
+        endpoint(url, manifest, preferSurround).addPathSegment("stream").addPathSegment(trackId).build()
 
     private fun loadManifest(url: String): AddonProtocol.Manifest =
         AddonProtocol.manifest(getBlocking(url.toHttpUrl(), AddonError.INCOMPATIBLE)).also { cache(url, it) }
@@ -79,11 +96,14 @@ class BitChordAddon internal constructor(networkHook: Interceptor?) {
         if (manifests.size > MAX_CACHED_MANIFESTS) manifests.remove(manifests.keys.first())
     }
 
-    private fun endpoint(manifestUrl: String, manifest: AddonProtocol.Manifest): HttpUrl.Builder {
+    private fun endpoint(manifestUrl: String, manifest: AddonProtocol.Manifest, preferSurround: Boolean): HttpUrl.Builder {
         val manifestLocation = manifestUrl.toHttpUrl()
         return manifestLocation.newBuilder()
             .removePathSegment(manifestLocation.pathSize - 1)
-            .apply { manifest.parameters.forEach { (key, value) -> addQueryParameter(key, value) } }
+            .apply {
+                manifest.parameters.forEach { (key, value) -> addQueryParameter(key, value) }
+                if (preferSurround) addQueryParameter("atmos", "auto")
+            }
     }
 
     private fun call(url: HttpUrl): Call = metadataHttp.newCall(

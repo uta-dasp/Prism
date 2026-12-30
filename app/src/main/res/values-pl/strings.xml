@@ -6353,4 +6353,11 @@
     <string name="tv_font_downloading">Pobieranie czcionki…</string>
     <string name="tv_font_download_failed">Nie udało się pobrać lub zweryfikować czcionki. Obecna czcionka pozostaje bez zmian.</string>
     <string name="tv_bangla_sample">%1$s · আমার বাংলা</string>
+    <string name="tv_surround_audio">Dźwięk przestrzenny</string>
+    <string name="tv_surround_auto">Dolby Auto</string>
+    <string name="tv_surround_upmix">Upmix przestrzenny</string>
+    <string name="tv_surround_smart">Inteligentny dźwięk przestrzenny</string>
+    <string name="tv_surround_stereo_fallback">Powrót do stereo</string>
+    <string name="tv_surround_channels">%1$d kan.</string>
+    <string name="tv_surround_info">%1$s preferuje utwory przestrzenne. %2$s symuluje dźwięk 5.1 ze stereo. %3$s odtwarza oryginalny miks przestrzenny, jeśli jest dostępny, a w przeciwnym razie przekształca stereo.</string>
 </resources>
