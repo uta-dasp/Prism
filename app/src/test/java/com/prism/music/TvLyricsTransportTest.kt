@@ -67,6 +67,51 @@ class TvLyricsTransportTest {
         compose.waitForIdle()
     }
 
+    @Test fun firstRemotePressOnlyRevealsPlayPause() {
+        show(kinetic = true)
+        for (wake in listOf(Key.DirectionUp, Key.DirectionDown, Key.DirectionRight, Key.DirectionLeft,
+            Key.DirectionCenter, Key.Enter, Key.Back, Key.MediaNext, Key.MediaPlayPause)) {
+            node("playpause").assertDoesNotExist()
+            key("lines", wake)
+            node("playpause").assertIsFocused()
+            node("title").assertDoesNotExist()
+            node("timing").assertDoesNotExist()
+            assertEquals(0, toggles + next + previous)
+            assertEquals(-1L, seek)
+            idle()
+        }
+    }
+
+    @Test fun holdingOkThroughFocusChangeDoesNotPause() {
+        show(kinetic = true)
+        node("lines").performKeyInput { keyDown(Key.DirectionCenter) }
+        compose.waitForIdle()
+        node("playpause").assertIsFocused().performKeyInput {
+            advanceEventTime(800L)
+            keyUp(Key.DirectionCenter)
+        }
+        compose.waitForIdle()
+        assertEquals(0, toggles)
+        key("playpause", Key.DirectionCenter)
+        assertEquals(1, toggles)
+        node("title").assertDoesNotExist()
+        key("playpause", Key.DirectionUp)
+        node("title").assertExists()
+        key("lines", Key.DirectionRight)
+        node("timing").assertIsFocused()
+    }
+
+    @Test fun volumeLeavesTransportHiddenAndSystemBackWakesIt() {
+        show(kinetic = true)
+        key("lines", Key.VolumeDown)
+        key("lines", Key.VolumeUp)
+        node("playpause").assertDoesNotExist()
+        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+        compose.waitForIdle()
+        node("playpause").assertIsFocused()
+        node("title").assertDoesNotExist()
+    }
+
     @Test fun leftRevealsTransportAndPausedIdleReturnsToKinetic() {
         show(kinetic = true)
         node("playpause").assertDoesNotExist()
@@ -93,6 +138,8 @@ class TvLyricsTransportTest {
 
     @Test fun backReturnsToPickedLineAndOkStillSeeks() {
         show()
+        key("lines", Key.DirectionDown)
+        key("playpause", Key.DirectionUp)
         key("lines", Key.DirectionDown)
         key("lines", Key.DirectionLeft)
         node("playpause").assertIsFocused()

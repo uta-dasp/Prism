@@ -1,5 +1,7 @@
 package com.prism.music.ui.tv
 
+import android.view.KeyEvent as RemoteKey
+import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -23,6 +25,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
@@ -519,7 +522,8 @@ private fun TvGapMark(line: LyricLine, until: Long, clock: State<Long>, active: 
 
 /**
  * The lyrics page's states around [TvLyricsScreen]: looking for lyrics, none found, or the lines. The lines take the
- * remote: ↑ ↓ pick a line (it lights up and comes into place), OK plays from the picked line (then the lyrics follow
+ * remote. When the transport is hidden the first key only focuses Play/Pause. ↑ or Back returns to the words.
+ * ↑ ↓ pick a line (it lights up and comes into place), OK plays from the picked line (then the lyrics follow
  * the song from there) or pauses and plays with none picked. With a line picked, Back (or "Back to now", or
  * [TV_PICK_RETURN_MS] without a key) goes back to the sung line, following the song again; a second Back leaves.
  * Right reaches the Timing button: the song's lyrics timing, moved live. [buttons] go before Timing (Sing's key) and
@@ -595,13 +599,28 @@ fun TvLyricsPlace(
     var swallow by remember { mutableStateOf<Key?>(null) }
     var focusControls by remember { mutableStateOf(false) }
     var buttonsFocused by remember { mutableStateOf(false) }
-    // Left from the words opens the transport. Keep it outside the lyric focus target so OK
-    // remains a button click, even while a picked line is waiting to be played.
+    // Keep the transport outside the lyric focus target so OK remains a button click.
     val transport = !overVideo && onPrevious != null && onNext != null
     var showTransport by remember { mutableStateOf(transport) }
     var focusPlay by remember { mutableStateOf(false) }
     var transportFocused by remember { mutableStateOf(false) }
     val playFocus = remember { FocusRequester() }
+    val canWake = transport && !timing && !options && !glowPanel && !buttonsFocused
+    fun revealPlay() {
+        touched = System.nanoTime()
+        showTransport = true
+        focusPlay = true
+        chrome = true
+    }
+    // TvActivity handles hardware transport keys before Compose and consumes their repeats and release.
+    val activity = LocalActivity.current as? com.prism.music.TvActivity
+    if (canWake && activity != null) DisposableEffect(activity) {
+        activity.wakeLyricsTransport = {
+            if (showTransport) false else { revealPlay(); true }
+        }
+        onDispose { activity.wakeLyricsTransport = null }
+    }
+    androidx.activity.compose.BackHandler(enabled = canWake && !showTransport) { revealPlay() }
     androidx.activity.compose.BackHandler(enabled = transportFocused) { linesFocus.requestFocus() }
     LaunchedEffect(now.playing) { if (!now.playing) chrome = true }
     LaunchedEffect(autoHide, chrome, now.playing, timing, touched, options, buttonsFocused, glowPanel) {
@@ -615,22 +634,24 @@ fun TvLyricsPlace(
         showTransport = false
         if (hideChrome) chrome = false
     }
-    androidx.compose.runtime.SideEffect { TvLyricsCounts.chrome = chrome }
+    // Keep the picture clear until the viewer intentionally moves up to the lyrics and their options.
+    val info = chrome && !focusPlay && !transportFocused
+    androidx.compose.runtime.SideEffect { TvLyricsCounts.chrome = info }
     Box(
         Modifier.fillMaxSize().onPreviewKeyEvent { e ->
             if (!autoHide && !transport) return@onPreviewKeyEvent false
             if (swallow == e.key) { if (e.type == KeyEventType.KeyUp) swallow = null; return@onPreviewKeyEvent true }
             if (e.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
-            touched = System.nanoTime()
-            if (transport && !timing && !options && !glowPanel && e.key != Key.Back) {
-                showTransport = true
-                if (e.key == Key.DirectionLeft && !buttonsFocused && !transportFocused) {
-                    chrome = true
-                    focusPlay = true
-                    swallow = e.key
-                    return@onPreviewKeyEvent true
-                }
+            when (e.nativeKeyEvent.keyCode) {
+                RemoteKey.KEYCODE_VOLUME_UP, RemoteKey.KEYCODE_VOLUME_DOWN, RemoteKey.KEYCODE_VOLUME_MUTE,
+                RemoteKey.KEYCODE_MUTE, RemoteKey.KEYCODE_HOME, RemoteKey.KEYCODE_POWER -> return@onPreviewKeyEvent false
             }
+            if (canWake && (!showTransport || (e.key == Key.DirectionLeft && !transportFocused))) {
+                revealPlay()
+                swallow = e.key
+                return@onPreviewKeyEvent true
+            }
+            touched = System.nanoTime()
             if (!autoHide) return@onPreviewKeyEvent false
             // Kinetic keeps Up, Down and OK immediate. Right wakes the row and moves to Timing.
             if (immersive && !chrome && e.key != Key.Back) {
@@ -661,7 +682,7 @@ fun TvLyricsPlace(
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 LyricsBackdrop(now.art, lyricsGround(lightingSession?.prefs?.lyricsBackground), overVideo)
                 TvGlowLayer(lighting)
-                Box(Modifier.align(Alignment.TopStart)) { TvLyricsTitle(now) }
+                if (info) Box(Modifier.align(Alignment.TopStart)) { TvLyricsTitle(now) }
                 var focused by remember { mutableStateOf(false) }
                 val border = if (focused) Modifier.border(TV_RING_THIN, tvRing(), TvShapes.panel) else Modifier
                 Text(
@@ -677,7 +698,7 @@ fun TvLyricsPlace(
                     textAlign = TextAlign.Center,
                 )
                 // Sing's key and how the song's getting ready, with no lyrics too.
-                Column(Modifier.align(Alignment.TopEnd).padding(TvSafe), horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                if (info) Column(Modifier.align(Alignment.TopEnd).padding(TvSafe), horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(Modifier.focusRequester(buttonsFocus).onFocusChanged { buttonsFocused = it.hasFocus }.focusGroup(), horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
                         buttons()
                         if (lightingSession != null) TvButton(tr(R.string.tv_lyrics_glow), { glowPanel = true },
@@ -692,7 +713,7 @@ fun TvLyricsPlace(
         TvLyricsScreen(
             now, TvLyrics(lines, current, 0L, source), clock, picked = picked, accent = accent,
             roman = roman, romanInstead = romanInstead, translations = translations, linesFocus = linesFocus, overVideo = overVideo,
-            toButtons = buttonsFocus, chrome = chrome, kinetic = kinetic, lighting = lighting,
+            toButtons = buttonsFocus, chrome = info, kinetic = kinetic, lighting = lighting,
             showProgress = !showTransport,
             modifier = Modifier.onPreviewKeyEvent { e ->
                 if (e.type != KeyEventType.KeyDown || timing) return@onPreviewKeyEvent false
@@ -715,10 +736,10 @@ fun TvLyricsPlace(
             // A group: Right from the lines lands on its first button. It stays while the buttons in it fade (Right
             // from the lines names it).
             Row(Modifier.focusRequester(buttonsFocus).onFocusChanged { buttonsFocused = it.hasFocus }.focusGroup()) {
-                TvLyricsChrome(chrome) {
+                TvLyricsChrome(info) {
                     Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
                         // Fading out, they can't take focus.
-                        val canFocus = Modifier.focusProperties { canFocus = chrome }
+                        val canFocus = Modifier.focusProperties { canFocus = info }
                         if (picked != null) TvButton(
                             tr(R.string.tv_back_to_now), follow,
                             canFocus.onFocusChanged { nowFocused = it.isFocused }.tvItem("$TAG_LYRICS/now"),
@@ -732,7 +753,7 @@ fun TvLyricsPlace(
                     }
                 }
             }
-            status?.let { TvLyricsChrome(chrome) { TvLyricsStatus(it) } }
+            status?.let { TvLyricsChrome(info) { TvLyricsStatus(it) } }
         }
         if (chrome && focusControls) LaunchedEffect(Unit) {
             runCatching { buttonsFocus.requestFocus() }

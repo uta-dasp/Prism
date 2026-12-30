@@ -73,6 +73,9 @@ class TvActivity : ComponentActivity() {
     /** The key pressed to wake the ambient screen, until it's let go ([NO_KEY]: none). */
     private var wakeKey = NO_KEY
 
+    /** Installed only by the full-screen lyrics viewer. A hidden transport gets the first media press. */
+    internal var wakeLyricsTransport: (() -> Boolean)? = null
+
     /** Any key: the room isn't quiet (the ambient screen waits, or goes). */
     override fun onUserInteraction() {
         super.onUserInteraction()
@@ -100,7 +103,9 @@ class TvActivity : ComponentActivity() {
             }
             return super.dispatchKeyEvent(event)
         }
-        if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) TvMediaKeys.run(action, container.player)
+        if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0 && wakeLyricsTransport?.invoke() != true) {
+            TvMediaKeys.run(action, container.player)
+        }
         return true
     }
 
